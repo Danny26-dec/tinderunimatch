@@ -1,6 +1,6 @@
 ﻿# MatchU · Consolidación del Sprint 1
 
-15 de noviembre de 2026, America/La_Paz. Referencia oficial: MatchU_Version_3.2_Web.docx, 94 historias repartidas 32/35/27. Esta matriz sustituye los estados históricos anteriores. Sprint 2 iniciado posteriormente por autorizaci?n expresa; ver DELIVERY_2026-11-15.md.
+15 de noviembre de 2026, America/La_Paz. Referencia oficial: MatchU_Version_3.2_Web.docx, 94 historias repartidas 32/35/27. Esta matriz sustituye los estados históricos anteriores. Sprint 2 iniciado posteriormente por autorización expresa; ver DELIVERY_2026-11-15.md.
 
 26 historias con criterio comprobado; 6 conservan evidencia final pendiente (08,15,16,20,27,28). No son seis errores conocidos de código: incluyen validación personal/visual no acreditada. No se repiten casos ya realizados; basta confirmar resultados previos. Se mantienen separados los tests de emuladores/widgets y las evidencias reales.
 
