@@ -138,3 +138,7 @@ El arranque generado todavía registraba el service worker de caché de Flutter;
 Tres pruebas aisladas del arranque aprobaron: rutas versionadas, retirada exclusivamente del worker autorizado y continuación del arranque si falla esa consulta. Guía técnica: https://docs.flutter.dev/platform-integration/web/initialization. La comprobación visual corresponde a la responsable por su instrucción; no se automatiza su ventana ni se declara el cierre real de HU-27/28 antes de esa confirmación. Sprint 2/3 pausados; sin cambios del backend, roles, medios ni planes.
 
 Publicación de caché corregida comprobada: release 8128dde5e7bf7950, HTTP 200, bootstrap versionado y SHA-256 público idéntico al build; raíz y JavaScript con no-cache. Enlace de comprobación: https://base-af85d.web.app/?matchu_release=8128dde5e7bf7950
+
+### Cierre oficial Sprint 1: 32/32
+HU-27 confirmada personalmente. HU-28 aprobada por ciclo real autorizado mediante backend/Firebase, ambos estados persistidos y estado inicial restaurado; fotos y roles intactos. Sesión técnica, no prueba nueva de contraseña. Matriz actual en SPRINT1_STATUS.md. Único ajuste visual solicitado: imagen circular 96 px, sin modificar los demás elementos. Desarrollo de Sprint 2 reautorizado; se conservan las funciones existentes.
+

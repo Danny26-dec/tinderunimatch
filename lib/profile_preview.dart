@@ -64,8 +64,8 @@ class ProfilePhotoHeader extends StatelessWidget {
               bottom: 0,
               child: Container(
                 key: const ValueKey('profile-avatar'),
-                width: 72,
-                height: 72,
+                width: 104,
+                height: 104,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colors.surface,

@@ -59,7 +59,7 @@ void main() {
           final avatar = tester.getRect(find.byType(ClipOval));
           final cover = tester.getRect(find.byType(PageView));
           expect(cover.width / cover.height, closeTo(16 / 9, .01));
-          expect(avatar.width, 64);
+          expect(avatar.width, 96);
           expect(avatar.top, lessThan(cover.bottom));
           expect(avatar.bottom, greaterThan(cover.bottom));
           expect(find.text('Fixture, 25'), findsOneWidget);

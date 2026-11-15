@@ -2,7 +2,7 @@
 
 Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 32 del Sprint 1. Revisión del 15/11/2026 (America/La_Paz). Se conserva el avance existente de otros sprints, con su desarrollo pausado hasta cerrar este sprint.
 
-**30/32 aprobadas; 2 pendientes de validación final: HU-27 y HU-28.** No se detectó un error funcional nuevo en esas dos. No se atribuyen resultados de emuladores a producción. Compilar o publicar no equivale a completar un recorrido real pendiente.
+**32/32 aprobadas. Sprint 1 cerrado:** HU-27 confirmada personalmente; HU-28 comprobada realmente mediante el backend en ambos estados y Firestore, restaurando el estado original.
 
 | HU | Nombre oficial | Estado | Evidencia de funcionamiento y alcance |
 |---|---|---|---|
@@ -32,8 +32,8 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 | HU-24 | Rechazar carnet | Aprobada | Rechazo Administrador y motivo confirmados; reenvío y permisos probados. No se repitió. |
 | HU-25 | Estado de verificación | Aprobada | Estado real approved tras ciclo de rechazo/reenvío/aprobación; recepción de notificaciones confirmada. |
 | HU-26 | Editar perfil | Aprobada | Guardado corregido y dato real persistido; formulario aislado valida carrera propia sin guardar Otros. |
-| HU-27 | Vista previa | Pendiente de validación final | Cabecera y carrusel corregidos tras revisión personal: avatar pequeño, portada, datos debajo y todas las fotos restantes. Privacidad y geometría probadas; pendiente aceptación real de esta corrección. |
-| HU-28 | Visibilidad | Pendiente de validación final | Guardado local diferido corregido: indicador inmediato, una petición, sin consultas extra ni recarga, restaura estado en error; cuatro casos nuevos aprobados en ambos temas. Backend conserva elegibilidad. Pendiente ciclo voluntario real tras esta corrección. |
+| HU-27 | Vista previa | Aprobada | Confirmación personal de la responsable de la versión corregida. |
+| HU-28 | Visibilidad | Aprobada | Ciclo real autorizado por backend: ambos estados persistidos y estado original restaurado. Fotos/roles intactos; controles diferidos probados. |
 | HU-29 | Notificaciones | Aprobada | Recepción real confirmada; punto sin leer, panel compacto, lectura/llegada/cierre/fecha/scroll e aislamiento por UID probados. |
 | HU-30 | Consultar equipo | Aprobada | Acceso real confirmado a Equipo; permisos y paginación probados. |
 | HU-31 | Auditoría | Aprobada | Consulta real confirmada, eventos del servidor y paginación; escritura cliente denegada. Retención informada sin borrados automáticos. |
@@ -49,6 +49,6 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 - Corrección del script de publicación: aviso de Flutter por stderr no debe abortar Windows PowerShell 5; se evalúa el código de salida real. Primer acceso a Google sufrió timeout; reintento de despliegue sin recompilar completado.
 - Runner Web anterior: quedó inconcluso, no aprobado ni silenciado con skip. El verificador directo de SDK en Chrome sí acreditó Firebase inicializado, sesión ausente y lectura privada denegada; no sustituye el resultado del runner.
 
-## Única intervención pendiente
+## Cierre
 
-Desde la cuenta propietaria: abrir Vista previa y comprobar fotos/datos públicos sin correo/carnet; activar voluntariamente Perfil visible, recargar, desactivar y recargar. Confirmar cada resultado o error. No repetir rechazo/aprobación, notificaciones, contraseñas ni cargas ya confirmadas. No se marca 32/32 hasta obtener esta evidencia o completar una comprobación real equivalente.
+No quedan HU pendientes del Sprint 1. La validación real de HU-28 usó una sesión técnica de la cuenta autorizada, sin cambios directos mediante Admin SDK; los cambios fueron por el backend, con controles de elegibilidad. La responsable autorizó continuar Sprint 2.
