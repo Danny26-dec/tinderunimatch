@@ -1,0 +1,10 @@
+﻿const {test}=require('node:test');const assert=require('node:assert/strict');const {can,profileInput,categoryId,staffInput}=require('../server/policy.cjs');
+const profile={firstName:'Ana',lastName:'Flores',dob:'2000-01-01',city:'La Paz',bio:'Estudiante',gender:'Mujer',semester:1,career:'Ingenier?a de Sistemas'};
+test('permisos activos y revocados',()=>{assert.equal(can({role:'superadministrador',active:true},'team'),true);assert.equal(can({role:'superadministrador',active:false},'team'),false);assert.equal(can({role:'administrador',active:true,permissions:[]},'categories'),false);assert.equal(can(null,'team'),false);});
+test('fechas reales, edad mínima, semestre y género',()=>{assert.equal(profileInput(profile,new Date('2026-11-14')).age,26);for(const patch of [{dob:'2010-01-01'},{dob:'2000-02-30'},{semester:0},{semester:1.5},{gender:'otro'},{firstName:''}])assert.throws(()=>profileInput({...profile,...patch}));});
+test('normalización y listas cerradas de permisos',()=>{assert.equal(categoryId('career','Medicina'),categoryId('career',' medicina '));assert.throws(()=>staffInput({role:'owner',permissions:[]}));assert.throws(()=>staffInput({role:'administrador',permissions:['all']}));});
+test('la mayoría de edad usa el día de America/La_Paz, no el día UTC adelantado',()=>{const p={...profile,dob:'2008-11-15'};assert.throws(()=>profileInput(p,new Date('2026-11-15T01:00:00Z')));assert.equal(profileInput(p,new Date('2026-11-15T04:00:00Z')).age,18);});
+test('carrera propia de texto libre, una sola y sin Otros',()=>{
+ assert.equal(profileInput({...profile,career:'  Arte y Diseño  '}).career,'Arte y Diseño');
+ for(const career of ['', 'Otros', ' otros ', ['Medicina','Derecho'], 'Medicina\nDerecho', 'a'.repeat(101)])assert.throws(()=>profileInput({...profile,career}));
+});

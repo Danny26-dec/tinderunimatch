@@ -1,0 +1,2 @@
+﻿const {services}=require('../server/firebase.cjs');
+(async()=>{const {db}=services();const uid=process.argv[2];if(!uid)throw new Error('UID requerido');const staff=(await db.doc('staff/'+uid).get()).data();const counts={};for(const name of ['categories','auditLogs','securityEvents'])counts[name]=(await db.collection(name).count().get()).data().count;console.log(JSON.stringify({project:'base-af85d',ownerActive:staff?.owner===true&&staff?.active===true,role:staff?.role,counts}));await db.terminate();})().catch(e=>{console.error(e.message);process.exitCode=1});

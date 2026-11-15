@@ -1,17 +1,14 @@
-# tinderunimatch
+# MatchU
 
-A new Flutter project.
+Aplicación universitaria general en Flutter Web. Firebase exclusivo: base-af85d. Cloudinary conectada y lectura privada real comprobada; regresión manual pendiente. No se ha habilitado facturación.
 
-## Getting Started
+- [Documento oficial](docs/MatchU_Version_3.2_Web.docx)
+- [Estado de las 32 historias del Sprint 1](docs/SPRINT1_STATUS.md)
+- [Arranque local, seguridad y pruebas](docs/SPRINT1_TECHNICAL.md)
+- [Resultados comprobados](SPRINT1_RESULTS.md)
 
-This project is a starting point for a Flutter application.
+Para desarrollo local, iniciar node server/index.cjs y flutter run -d chrome --release --no-web-resources-cdn --web-port 5858 --web-hostname localhost desde esta carpeta. El backend necesita la sesión local autorizada de Firebase CLI; no introducir claves privadas en Flutter ni publicar este servidor de desarrollo.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+El Sprint 1 todavía no está cerrado. Las historias de multimedia y revisión de carnets requieren todavía el recorrido real con los medios de la responsable; las pruebas reales pendientes y límites se indican por historia. No hay funciones del Sprint 2 implementadas.
+- [Checklist manual consolidado](docs/SPRINT1_MANUAL_QA.md)
+- [Arranque estable en Chrome](docs/STARTUP_FIX.md)

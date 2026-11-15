@@ -1,0 +1,606 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+class MatchPageBackground extends StatelessWidget {
+  const MatchPageBackground({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: Theme.of(context).brightness == Brightness.dark
+            ? const [Color(0xFF181024), Color(0xFF181024)]
+            : [
+                Color.alphaBlend(
+                  const Color(0xFFA13BAA).withValues(alpha: 0.20),
+                  const Color(0xFFE8DAF5),
+                ),
+                Color.alphaBlend(
+                  const Color(0xFFC33278).withValues(alpha: 0.18),
+                  const Color(0xFFF5DCE9),
+                ),
+                const Color(0xFFFFDED1),
+              ],
+      ),
+    ),
+    child: child,
+  );
+}
+
+class ProfileSection extends StatelessWidget {
+  const ProfileSection({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
+  final String title;
+  final IconData icon;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 20),
+    elevation: 0,
+    color: Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF251B36)
+        : Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(24),
+      side: BorderSide(
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                size: 21,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
+class ProfileActions extends StatelessWidget {
+  const ProfileActions({
+    super.key,
+    required this.onSave,
+    required this.onPreview,
+  });
+  final VoidCallback? onSave, onPreview;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: SizedBox(
+      width: 220,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            key: const ValueKey('profile-save'),
+            onPressed: onSave,
+            icon: const Icon(Icons.check, size: 20),
+            label: const Text('Guardar perfil'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const ValueKey('profile-preview'),
+            onPressed: onPreview,
+            icon: const Icon(Icons.visibility_outlined, size: 20),
+            label: const Text('Vista previa'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+List<Color> matchActionColors(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const [Color(0xFF963AB5), Color(0xFFC52C79)]
+    : const [Color(0xFFA13BAA), Color(0xFFC33278), Color(0xFFB94E40)];
+
+class MatchBrand extends StatelessWidget {
+  const MatchBrand({super.key, this.compact = false, this.campus = false});
+  final bool compact, campus;
+  @override
+  Widget build(BuildContext context) {
+    final side = compact ? 40.0 : 44.0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: side,
+          height: side,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(compact ? 14 : 18),
+            gradient: LinearGradient(colors: matchActionColors(context)),
+          ),
+          child: Icon(
+            Icons.favorite_rounded,
+            color: Colors.white,
+            size: side * 0.57,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'MatchU',
+                style: TextStyle(
+                  fontSize: compact ? 27 : 30,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.6,
+                  height: 1.05,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                campus
+                    ? 'TU CAMPUS. TU GENTE. TU HISTORIA.'
+                    : 'CONEXIONES UNIVERSITARIAS',
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: compact ? 8 : 9,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.5,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.65),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class GradientAction extends StatelessWidget {
+  const GradientAction({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.icon,
+  });
+  final String text;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onPressed != null,
+    child: Opacity(
+      opacity: onPressed == null ? 0.5 : 1,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: matchActionColors(context)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, color: Colors.white, size: 22),
+                    const SizedBox(width: 10),
+                  ],
+                  Flexible(
+                    child: Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class MatchAuthShell extends StatelessWidget {
+  const MatchAuthShell({super.key, required this.child, this.showIntro = true});
+  final Widget child;
+  final bool showIntro;
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Center(child: MatchBrand(campus: true)),
+            ),
+            if (showIntro) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Conecta con alguien\nque te entienda.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.2,
+                  height: 1.12,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.65),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            Card(
+              margin: EdgeInsets.zero,
+              elevation: 0,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF251B36)
+                  : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Padding(padding: const EdgeInsets.all(24), child: child),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class CampusCards extends StatelessWidget {
+  const CampusCards({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final base = dark ? const Color(0xFF251B36) : Colors.white;
+    Widget card(IconData icon, {required bool front}) => Container(
+      width: 88,
+      height: 116,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: base,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                gradient: LinearGradient(
+                  colors: front
+                      ? matchActionColors(context)
+                      : dark
+                      ? const [Color(0xFF38214F), Color(0xFF78265C)]
+                      : const [Color(0xFFE8DAF5), Color(0xFFFFDED1)],
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  icon,
+                  size: front ? 43 : 37,
+                  color: front
+                      ? Colors.white
+                      : dark
+                      ? const Color(0xFFF68CC3)
+                      : const Color(0xFFC33278),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: 46,
+            height: 4,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF38214F) : const Color(0xFFF5DCE9),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            width: 31,
+            height: 4,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF38214F) : const Color(0xFFF5DCE9),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ],
+      ),
+    );
+    return SizedBox(
+      height: 140,
+      child: Center(
+        child: SizedBox(
+          width: 270,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 60,
+                top: 22,
+                child: Transform.rotate(
+                  angle: -0.22,
+                  child: card(Icons.school_outlined, front: false),
+                ),
+              ),
+              Positioned(
+                right: 60,
+                top: 7,
+                child: Transform.rotate(
+                  angle: 0.16,
+                  child: card(Icons.favorite_rounded, front: true),
+                ),
+              ),
+              Positioned(
+                left: 15,
+                top: 40,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 21,
+                  color: dark
+                      ? const Color(0xFFF68CC3)
+                      : const Color(0xFFC33278),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                bottom: 22,
+                child: Icon(
+                  Icons.favorite,
+                  size: 22,
+                  color:
+                      (dark ? const Color(0xFFF68CC3) : const Color(0xFFC33278))
+                          .withValues(alpha: 0.55),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MatchHomeWelcome extends StatelessWidget {
+  const MatchHomeWelcome({
+    super.key,
+    required this.firstName,
+    required this.onDiscover,
+    required this.onEdit,
+  });
+  final String firstName;
+  final VoidCallback onDiscover, onEdit;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Hola, $firstName ♡',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(26),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(34),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? const [Color(0xFF38214F), Color(0xFF78265C)]
+                  : const [
+                      Color(0xFFE8DAF5),
+                      Color(0xFFF5DCE9),
+                      Color(0xFFFFDED1),
+                    ],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const CampusCards(),
+              const SizedBox(height: 8),
+              Text(
+                '✦  EL COMIENZO DE ALGO BONITO',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: dark
+                      ? const Color(0xFFF68CC3)
+                      : const Color(0xFFC33278),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Personas reales.\nConexiones que cuentan.',
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.4,
+                  height: 1.12,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Tu próxima conexión puede estar más cerca de lo que imaginas',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  height: 1.5,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.72),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: GradientAction(
+                  text: 'Descubrir personas',
+                  icon: Icons.favorite_rounded,
+                  onPressed: onDiscover,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 26),
+        Text(
+          'A tu manera',
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Sé tú. Conecta con quien va contigo.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.7),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Editar mi perfil'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Intrinsic-width option button; the arrow stays next to the selected label.
+class CompactDropdown<T> extends StatelessWidget {
+  const CompactDropdown({
+    super.key,
+    this.initialValue,
+    this.decoration,
+    this.items,
+    this.onChanged,
+  });
+  final T? initialValue;
+  final InputDecoration? decoration;
+  final List<DropdownMenuItem<T>>? items;
+  final ValueChanged<T?>? onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final options = items ?? [];
+    final selected = options
+        .where((item) => item.value == initialValue)
+        .firstOrNull;
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: math.min(360, MediaQuery.sizeOf(context).width - 40),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (decoration?.labelText != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 6),
+                child: Text(
+                  decoration!.labelText!,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            PopupMenuButton<T>(
+              enabled: onChanged != null,
+              tooltip: decoration?.labelText ?? 'Seleccionar opción',
+              position: PopupMenuPosition.under,
+              onSelected: (value) => onChanged?.call(value),
+              itemBuilder: (_) => [
+                for (final item in options)
+                  PopupMenuItem<T>(
+                    value: item.value,
+                    enabled: item.enabled,
+                    child: item.child,
+                  ),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: selected?.child ?? const Text('Seleccionar'),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.expand_more, size: 21, color: colors.onSurface),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

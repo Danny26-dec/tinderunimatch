@@ -1,0 +1,116 @@
+﻿const http=require('node:http');
+const crypto=require('node:crypto');
+const {classifyError}=require('./errors.cjs');
+const {services}=require('./firebase.cjs');
+const {check,can,staffInput,categoryId,profileInput,careers,permissions}=require('./policy.cjs');
+const {auth,db,FieldValue:F,Timestamp}=services();
+const time=()=>F.serverTimestamp();
+const {createMediaService,MAX_BYTES}=require('./media.cjs');
+const media=createMediaService({db,F});
+const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
+async function identity(req){
+ const match=/^Bearer (.+)$/.exec(req.headers.authorization||'');check(match,'Inicia sesión',401);
+ const token=await auth.verifyIdToken(match[1],true);
+ const user=await auth.getUser(token.uid);check(user.emailVerified&&!user.disabled,'Verifica tu correo',403);
+ const userDoc=await db.doc('users/'+user.uid).get();check(userDoc.data()?.status===undefined||userDoc.data()?.status==='active','Cuenta restringida');
+ let staff=(await db.doc('staff/'+user.uid).get()).data();
+ if(staff && (token.role!==staff.role || (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
+ return {uid:user.uid,user,token,staff};
+}
+async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
+async function route(path,b,i){
+ const {uid,user,staff,token}=i;
+ if(path==='/media/status')return media.status();
+ if(path==='/media/photos')return media.photos(uid);
+ if(path==='/media/select')return media.select(uid,b);
+ if(path==='/media/remove')return media.remove(uid,b.id);
+ if(path==='/media/card')return media.card(i,b.id);
+ const need=p=>check(can(staff,p));
+ if(path==='/session'){
+  await db.runTransaction(async tx=>{const ref=db.doc('users/'+uid);const account=await tx.get(ref);if(!account.exists){tx.create(ref,{uid,email:user.email,displayName:user.displayName?.trim().slice(0,80)||'Estudiante',role:'estudiante',status:'active',createdAt:time(),updatedAt:time()});}else if(account.data().status===undefined){tx.update(ref,{status:'active',updatedAt:time()});}});
+  const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
+  const ref=db.doc('securityEvents/login_'+session);
+  await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
+  return {role:staff?.active ? staff.role:'estudiante',owner:staff?.owner===true,permissions:staff?.active&&staff.role==='superadministrador'?permissions:staff?.permissions??[]};
+ }
+ if(path==='/logout'){await db.collection('securityEvents').add(audit(uid,'logout_requested',uid));return {ok:true};}
+ if(path==='/profile/save'){
+  const p=profileInput(b);
+  await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const current=await tx.get(publicRef);const old=current.data()??{};
+   tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,updatedAt:time()},{merge:true});
+   const {dob,...publicFields}=p;
+   const complete=Array.isArray(old.photos)&&old.photos.length>=1&&old.photos.length<=4;
+   const eligible=complete&&old.verificationStatus==='approved'&&user.emailVerified;
+   tx.set(publicRef,{...publicFields,uid,displayName:p.firstName+' '+p.lastName,photos:old.photos??[],verificationStatus:old.verificationStatus??'not_submitted',complete,eligible,visible:old.visible===true&&eligible,updatedAt:time()},{merge:true});
+   tx.create(db.collection('auditLogs').doc(),audit(uid,'profile_saved',uid));
+  });return {ok:true};
+ }
+ if(path==='/profile/visibility'){
+  check(typeof b.visible==='boolean','Estado inválido',400);
+  await db.runTransaction(async tx=>{const ref=db.doc('profiles/'+uid);const p=(await tx.get(ref)).data();check(p,'Completa tu perfil',400);
+   const eligible=user.emailVerified&&p.verificationStatus==='approved'&&p.complete===true&&p.photos?.length>=1&&p.photos?.length<=4;
+   check(!b.visible||eligible,'Necesitas perfil completo, fotos y carnet aprobado',400);tx.update(ref,{visible:b.visible,eligible,updatedAt:time()});
+  });return {ok:true};
+ }
+ if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
+ if(path==='/staff/grant'||path==='/staff/revoke'){
+  check(staff?.active&&staff.role==='superadministrador');check(typeof b.email==='string','Correo inválido',400);
+  let target;try{target=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('La cuenta debe registrarse con un correo válido antes de autorizarla.'),{status:400});throw error;}check(target.emailVerified&&!target.disabled,'El correo debe estar verificado',400);
+  const ref=db.doc('staff/'+target.uid);const old=(await ref.get()).data();check(!old?.owner&&!target.customClaims?.owner,'No se puede modificar el acceso de la propietaria');
+  const granting=path.endsWith('grant');const input=granting?staffInput(b):{role:'estudiante',permissions:[]};
+  // Deny access first; failure leaves the target safely inactive, never privileged by stale state.
+  await ref.set({active:false,updatedAt:time()},{merge:true});
+  const accessVersion=crypto.randomUUID();
+  await auth.setCustomUserClaims(target.uid,{...target.customClaims,role:input.role,owner:false,accessVersion});
+  await auth.revokeRefreshTokens(target.uid);
+  const batch=db.batch();batch.set(ref,{uid:target.uid,email:target.email,...input,accessVersion,owner:false,active:granting,updatedAt:time()},{merge:true});batch.create(db.collection('auditLogs').doc(),audit(uid,granting?'staff_granted':'staff_revoked',target.uid));await batch.commit();return {ok:true};
+ }
+ if(path==='/categories/seed'){
+  need('categories');const entries=[...careers.map(label=>['career',label]),...['interests','hobbies','reportReason'].map(t=>[t,'Otros']),...['Amistad','Relación','Estudio'].map(l=>['intention',l])];
+  await db.runTransaction(async tx=>{const refs=entries.map(([type,label])=>db.doc('categories/'+categoryId(type,label)));const docs=await tx.getAll(...refs);entries.forEach(([type,label],idx)=>{if(!docs[idx].exists)tx.create(refs[idx],{type,label,normalized:label.toLocaleLowerCase('es'),enabled:true,order:label==='Otros'?99999:idx,protected:label==='Otros',updatedAt:time()});});tx.create(db.collection('auditLogs').doc(),audit(uid,'categories_seeded','categories'));});return {ok:true};
+ }
+ if(path==='/categories/save'){
+  need('categories');check(['career','interests','hobbies','reportReason','intention'].includes(b.type),'Tipo inválido',400);check(typeof b.label==='string'&&b.label.trim().length>=2&&b.label.length<=80,'Nombre inválido',400);
+  const label=b.label.trim();check(label.toLocaleLowerCase('es')!=='otros','Otros está protegido',400);const id=b.id??categoryId(b.type,label);check(/^[a-zA-Z0-9_]+$/.test(id),'ID inválido',400);
+  const key=categoryId(b.type,label);await db.runTransaction(async tx=>{const ref=db.doc('categories/'+id),unique=db.doc('categoryKeys/'+key);const [old,collision]=await tx.getAll(ref,unique);const duplicates=await tx.get(db.collection('categories').where('type','==',b.type).where('normalized','==',label.toLocaleLowerCase('es')).limit(2));check(!duplicates.docs.some(d=>d.id!==id),'Categoría duplicada',400);check(b.id||!old.exists,'Categoría duplicada',400);check(!old.data()?.protected,'Otros está protegido');check(!collision.exists||collision.data().id===id,'Categoría duplicada',400);check(!old.exists||old.data().type===b.type,'No se puede cambiar el tipo',400);tx.set(unique,{id});tx.set(ref,{type:b.type,label,normalized:label.toLocaleLowerCase('es'),enabled:b.enabled!==false,order:old.data()?.order??100,protected:false,updatedAt:time()},{merge:true});tx.create(db.collection('auditLogs').doc(),audit(uid,'category_saved',id));});return {ok:true};
+ }
+ if(path==='/verifications/list'){need('verifications');check(['pending','approved','rejected'].includes(b.status),'Estado inválido',400);let q=db.collection('verificationRequests').where('status','==',b.status).limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc('verificationRequests/'+b.cursor).get();check(cursor.exists&&cursor.data().status===b.status,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();const profiles=rows.empty?[]:await db.getAll(...rows.docs.map(d=>db.doc('profiles/'+d.data().uid)));return {items:rows.docs.map((d,index)=>{const p=profiles[index]?.data()??{};return {id:d.id,...d.data(),student:{displayName:p.displayName??'Estudiante',age:p.age,career:p.careerLabel,semester:p.semester}};}),cursor:rows.size===25?rows.docs.at(-1).id:null};}
+ if(path==='/verifications/review'){return media.review(i,b,auth);}
+ if(path==='/audit/list'){need('audit');return page('auditLogs',b);}
+ if(path==='/security/list'){need('security');return {...await page('securityEvents',b),coverage:'Sesiones verificadas, solicitudes de salida y denegaciones con identidad verificada de este backend. No cubre exhaustivamente los intentos fallidos directos de Firebase.'};}
+ throw Object.assign(new Error('Ruta no disponible'),{status:404});
+}
+const server=http.createServer(async(req,res)=>{
+ const requestId=crypto.randomBytes(8).toString('hex');
+ const origin=req.headers.origin;
+ const allowed=origin&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+ if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
+ res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
+ if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.writeHead(204);return res.end();}
+ let trustedIdentity;
+ try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
+  if(['/media/photo','/media/card-upload'].includes(req.url)){
+   const i=await identity(req);trustedIdentity=i;check(Number(req.headers['content-length']??0)<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;check(size<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);chunks.push(chunk);}
+   const result=await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
+  }
+  let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}
+  const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);res.writeHead(200);res.end(JSON.stringify(result));
+ }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
+});
+server.listen(Number(process.env.MATCHU_ENV==='emulator'?8788:8787),'127.0.0.1',()=>console.log(process.env.MATCHU_ENV==='emulator'?'MatchU backend de pruebas: 127.0.0.1:8788 — demo-matchu':'MatchU backend local: 127.0.0.1:8787 — base-af85d'));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

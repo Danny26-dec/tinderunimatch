@@ -1,0 +1,821 @@
+﻿PROYECTO DE SISTEMAS IPLANTILLA DE DEFINICIÓN, ALCANCE Y ORGANIZACIÓN DEL PROYECTO
+Documento actualizado del proyecto individual – Versión 3.2
+1. Datos generales del proyecto
+Título del proyecto
+MatchU — Tinder Universitario (TinderUni)
+Nombre de la organización / cliente
+Proyecto de sistemas l
+Responsable – Nombre completo
+Flores Arroyo Eva Daniela
+Fecha de elaboración
+24/08/2026
+Docente
+Ing. Christian Max Montaño Salvatierra
+Versión del documento
+3.2 – prioridad web
+2. Descripción general del Proyecto
+Tinder Universitario es una aplicación web y móvil orientada a estudiantes de distintas universidades, cuyo propósito es facilitar la conexión entre estudiantes de diferentes carreras que tengan intereses y preferencias en común.
+La aplicación permite crear y completar perfiles, seleccionar una carrera y semestre, gestionar fotografías e intereses y configurar preferencias de descubrimiento. Los usuarios pueden visualizar perfiles compatibles y realizar acciones LIKE, PASS o SUPERLIKE.
+Cuando existe interés recíproco se genera un Match, habilitando la comunicación mediante chat. El sistema incorpora además historial de mensajes, finalización de Match (Unmatch), bloqueo, reporte de usuarios y protección de información privada. La solución se desarrolla con Flutter y servicios de Firebase.
+Prioridad de entrega: ejecutar y validar los tres roles en Flutter Web mediante Chrome. Android permanece en el alcance general, pero su compilación, permisos y pruebas se realizarán después de validar la web. La presentación inicial mostrará únicamente funcionalidades comprobadas; las pendientes se identificarán explícitamente.
+3. Problema o necesidad
+Los estudiantes universitarios no siempre cuentan con un medio específico para conocer e interactuar con otros estudiantes de distintas universidades de acuerdo con intereses y preferencias personales. El proyecto busca proporcionar una plataforma intuitiva, segura y accesible que facilite estas conexiones dentro del contexto universitario, tomando como referencia patrones de interacción de aplicaciones de descubrimiento social.
+4. Objetivo general
+Desarrollar una aplicación web y móvil para estudiantes universitarios, que facilite el descubrimiento de perfiles y la generación de conexiones mediante intereses, preferencias, LIKE, Match y comunicación privada.
+5. Objetivos específicos
+
+Implementar autenticación y gestión de usuarios mediante Firebase Authentication.
+Permitir la creación y edición de perfiles con información personal, una carrera, fotografías e intereses.
+Implementar preferencias de descubrimiento y compatibilidad entre perfiles.
+Implementar las acciones LIKE, PASS y SUPERLIKE y la creación automática de Match ante interés recíproco.
+Implementar mensajería privada entre usuarios con Match activo y conservar el historial de mensajes.
+Incorporar mecanismos de seguridad mediante Unmatch, bloqueo, reporte y protección de datos privados.
+6. Usuarios y actores del sistema
+Identifique quiénes utilizarán o interactuarán con el sistema y qué función tendrá cada uno.
+Actor / Usuario
+Descripción
+Acciones principales
+Nivel de acceso
+Usuario
+Es el estudiante que utiliza la aplicación para crear su perfil y conectar con otros estudiantes. 
+Registro con correo y contraseña; verificación mediante enlace de Firebase, inicio de sesión, recuperación de contraseña. Inicio con saludo por primer nombre, botones Descubrir personas y Editar mi perfil. Barra inferior fija: Inicio, Descubrir, Match, Chats, Perfil. Campana y engranaje arriba a la derecha. Radar con círculos y corazones seleccionables que representan perfiles reales compatibles; botón Buscar nuevamente. Perfil vertical con foto y datos. LIKE, PASS, SUPERLIKE; excluir perfiles ya votados, bloqueados o no elegibles. Dos votos positivos recíprocos crean un único Match. Animación de corazones ascendentes de aproximadamente un segundo, mensaje Es un Match y opciones Enviar mensaje o Continuar. Listado de matches separado de Chats. Chat estilo WhatsApp: texto en tiempo real, imágenes, archivos, emojis, micrófono para audio, separadores Hoy/fecha, hora y estados de lectura propuestos. Flecha para volver y menú de tres puntos con unmatch, bloquear y denunciar. Bloquear impide nuevas interacciones; unmatch finaliza la conexión. Denuncias con motivo y evidencia opcional.
+Limitado a sus propios datos y a las funciones disponibles para usuarios. 
+Administrador
+Encargado de supervisar y moderar funciones administrativas.
+Ocho módulos: panel, usuarios, denuncias, verificaciones, categorías, seguridad, equipo/auditoría y reportes.
+Acceso administrativo según los permisos asignados.
+Superadministrador
+
+Con acceso administrativo superior para la gestión controlada de privilegios.
+Hereda módulos administrativos; estadísticas, reportes avanzados, PDF, roles y permisos privados.
+Acceso administrativo superior.
+7. Alcance del proyecto – ¿Qué SÍ se desarrollará?
+
+Módulo de registro, inicio y cierre de sesión. 
+Gestión y actualización de perfiles de estudiantes. 
+Selección de una carrera, gestión de fotografías e intereses.
+Configuración de preferencias de descubrimiento. 
+Descubrimiento de perfiles compatibles. 
+Sistema de LIKE, PASS y SUPERLIKE.
+Generación y gestión de Matches. 
+Módulo de mensajería entre usuarios con Match. 
+Historial de mensajes. 
+Bloqueo y reporte de usuarios. 
+Gestión de reportes por parte de administradores. 
+Gestión de roles y permisos. 
+Notificaciones de nuevos Matches y mensajes. 
+Protección y privacidad de los datos personales. 
+Panel administrativo. 
+
+Alcance actualizado: una carrera propia y semestre; carnet universitario privado, hobbies, preferencias, multimedia, reportes, estadísticas y tres roles. Se desarrollará en tres Sprints con QA formal después de cada uno.
+8. Fuera del alcance – ¿Qué NO se desarrollará?
+Videollamadas. 
+Sistema de pagos. 
+Suscripciones Premium. 
+Sistema de publicidad. 
+Uso de inteligencia artificial para realizar recomendaciones automáticas. 
+Integración con redes sociales externas. 
+Sistema de ubicación o geolocalización en tiempo real. 
+
+13. Tecnologías y herramientas
+Lenguaje(s) / Framework(s)
+Flutter / Dart
+Frontend
+Flutter Web (primera entrega); Android (fase posterior)
+Backend
+Firebase Authentication, Cloud Firestore, Admin SDK y backend seguro; Cloudinary para fotografías y multimedia, mediante backend autorizado.
+Base de datos
+Cloud Firestore (NoSQL)
+Control de versiones
+Git / GitHub
+Gestión del proyecto
+Trello
+Diseño / prototipado
+Figma / diseño responsive
+IA utilizada
+ChatGPT / Codex
+Otras herramientas
+Visual Studio Code, Firebase CLI, FlutterFire CLI
+14. Repositorio y herramientas de gestión
+Herramienta
+Enlace
+Observaciones
+GitHub – Repositorio
+Pendiente de confirmar enlace real
+Repositorio donde se almacenará el código fuente del proyecto.
+Trello – Tablero del proyecto
+Pendiente de confirmar enlace real
+Se utilizará para organizar las tareas, historias de usuario y sprints. 
+Figma / Diseño (si corresponde)
+Pendiente de confirmar enlace real
+Se almacenarán los diseños y prototipos de las interfaces.
+Deploy / Hosting (si corresponde)
+Pendiente de confirmar enlace real
+Se definirá durante el desarrollo del proyecto. 
+Documentación adicional
+Manual de usuario (video)Manual técnico (video)Manual de base de datos Firebase/Firestore (Word/PDF)
+Se utilizará para guardar documentos relacionados con el proyecto.
+15. Organización del equipo Scrum
+Integrante
+Rol asignado
+Responsabilidades principales
+Especialidad / apoyo
+Flores Arroyo Eva Daniela
+Responsable individual / Developer / UI/UX / DBA / DevOps
+- Coordinación de tareas, seguimiento del tablero Trello/GitHub, alineación con cliente/docente y redactar la plantilla.- Diseño de prototipos, maquetación de vistas, experiencia de usuario y diseño visual responsive.- Construcción de componentes UI y consumo de APIs.- Modelado de datos en Cloud Firestore, estructura de colecciones y seguridad.- Apoyo en lógica de negocio, configuración Firebase, pruebas y control de versiones.- Integración y revisión técnica del proyecto.
+Todas las funciones técnicas y de gestión
+Proyecto individual: la responsable asume todas las funciones Scrum y técnicas, con apoyo del docente y herramientas de IA.
+17. Product Backlog inicial y especificación funcional
+
+1. Usuario estudiante
+Acceso e inicio
+Registro con correo y contraseña; verificación mediante enlace de Firebase, inicio de sesión, recuperación de contraseña. Inicio con saludo por primer nombre, botones Descubrir personas y Editar mi perfil. Barra inferior fija: Inicio, Descubrir, Match, Chats, Perfil. Campana y engranaje arriba a la derecha.
+Perfil y carnet
+Nombre, apellido, fecha de nacimiento mediante calendario, edad calculada (mínimo 18 años), género Mujer/Hombre/Prefiero no decirlo, carrera, semestre, ciudad y biografía. De una a cuatro fotos personales por cámara o galería; elegir principal y portada (una puede cumplir ambos roles). Carnet estudiantil separado y privado; pendiente, aprobado o rechazado con motivo y reenvío. Aprobar por administrador O superadministrador. Vista previa del perfil y control activo/inactivo; solo perfiles aprobados, completos y activos se muestran.
+Intereses, hobbies y preferencias
+Sección unificada con intereses y hobbies seleccionables en chips de colores y opción Otros con texto libre. Carreras de interés: desplegable con flecha, opciones Medicina, Arquitectura, Filosofía, Derecho, Psicología, Ingeniería de Sistemas, Ingeniería Civil, Ingeniería Industrial, Enfermería, Odontología, Bioquímica y Farmacia, Administración, Veterinaria, Nutrición, Fisioterapia y al FINAL Otros. Nunca preseleccionar Otros; solo al elegirlo aparece un campo para escribir y agregar. Debajo aparecen todas las carreras seleccionadas, removibles con X. Ejemplo: Medicina, Arquitectura y Arte (escrita en Otros). Preferencias de edad 18–100, género, ciudad/distancia con permiso, carreras de interés e intenciones de amistad, relación o estudio. Compatibilidad por cumpleaños, signo, intereses, hobbies y carrera; tratar coincidencias como prioridad, no filtros obligatorios salvo preferencias explícitas.
+Descubrir y Match
+Radar con círculos y corazones seleccionables que representan perfiles reales compatibles; botón Buscar nuevamente. Perfil vertical con foto y datos. LIKE, PASS, SUPERLIKE; excluir perfiles ya votados, bloqueados o no elegibles. Dos votos positivos recíprocos crean un único Match. Animación de corazones ascendentes de aproximadamente un segundo, mensaje Es un Match y opciones Enviar mensaje o Continuar. Listado de matches separado de Chats.
+Chats y seguridad
+Chat estilo WhatsApp: texto en tiempo real, imágenes, archivos, emojis, micrófono para audio, separadores Hoy/fecha, hora y estados de lectura propuestos. Flecha para volver y menú de tres puntos con unmatch, bloquear y denunciar. Bloquear impide nuevas interacciones; unmatch finaliza la conexión. Denuncias con motivo y evidencia opcional.
+Notificaciones y ajustes
+Notificaciones de verificación, match, mensaje, superlike, estado de denuncia y suspensión; compatibilidades especiales opcionales. Leídas/no leídas. Engranaje abre menú pequeño a la derecha, no pantalla completa: Sweet Love, Romantic Night, cambiar contraseña, bloqueados, notificaciones, privacidad, términos y cerrar sesión. Persistir tema, sin modo automático.
+2. Administrador — 8 módulos
+1. Panel general
+Botón Actualizar; usuarios registrados, perfiles visibles, matches, verificaciones, denuncias y suspendidos. Actividad del equipo con responsable, acción y fecha/hora a la derecha (12 de noviembre de 2026, 9:35 a. m.).
+2. Usuarios
+Buscar por correo o nombre con botón Buscar; filtros Todos, Activos, Suspendidos, Bloqueados administrativos. Ver detalle, suspender, reactivar y desbloquear según permiso.
+3. Denuncias
+Pestañas Pendientes, En revisión y Resueltas; motivo, evidencia, decisión y responsable.
+4. Verificaciones
+Pendientes, Aprobadas, Rechazadas; revisar foto del carnet, aprobar o rechazar con motivo. Mostrar No hay verificaciones pendientes cuando corresponda.
+5. Categorías
+Gestionar carreras, intereses, hobbies, motivos de denuncia e intenciones de conexión; agregar, editar, deshabilitar. Otros siempre último y protegido; cambios reflejados en app.
+6. Eventos de seguridad
+Inicios exitosos, intentos fallidos, cierres y accesos no autorizados; fecha, hora y resultado.
+7. Equipo y auditoría
+Dos pestañas: integrantes autorizados, propietario, correo privado, rol y permisos de administración/moderación; registro de acciones y cambios con fecha/hora. Administrador no asigna roles.
+8. Reportes
+Generar y consultar reportes operativos, buscar por nombre/correo/tipo y filtrar fechas, estados y categorías. Usuarios registrados, activos, suspendidos, bloqueados, perfiles visibles, verificaciones, denuncias, matches, seguridad y actividad del equipo.
+3. Superadministrador — 10 módulos
+Hereda los ocho módulos anteriores con permisos ampliados. Reportes pasa a Reportes avanzados; añade Estadísticas y gráficos e Informes PDF.
+Equipo, acceso privado y modo Usuario
+Acceso administrativo separado, sin registro público. La propietaria se configura mediante Firebase Admin SDK; el correo se mantiene privado y no se publica en Descubrir. Invitar por correo verificado, asignar administrador o superadministrador, gestionar permisos y revocarlos. Proteger a la propietaria contra eliminación de acceso. Moderador es un permiso, no un cuarto rol. El cambio a modo Usuario no cambia los permisos ni expone el perfil administrativo; para matches reales requiere perfil estudiantil independiente, aprobado y activo. Usar cuentas de prueba para QA.
+Buscador global e historial individual
+Buscar nombre, correo o ID; consultar registro, edad, género, carrera, ciudad, estado, inicios de sesión, búsquedas, likes/pass/superlikes, matches con fecha y hora, cantidades de mensajes y reportes por tipo/fecha. No acceso indiscriminado al contenido privado de chats ni contraseñas.
+Estadísticas, reportes avanzados e informes PDF
+Filtros por periodo, ciudad, carrera y criterios pertinentes. Gráficos de registros por ciudad, género y edad, matches por periodo, interacciones, carreras de interés, hobbies, búsquedas y compatibilidad. Métricas de mensajes por tipo, verificaciones, denuncias, bloqueos, seguridad y equipo. Reportes generales o individuales; vista previa con tablas, gráficos, periodo, responsable y fecha/hora. Exportar PDF confidencial y registrar generación y exportación en auditoría. El administrador consulta reportes operativos; exportación avanzada reservada al superadministrador.
+4. Tecnología, seguridad y reglas
+Flutter/Dart, Firebase Authentication, Cloud Firestore, Security Rules e índices, Custom Claims, Admin SDK y backend seguro (Cloud Functions u otra alternativa). Cloudinary es el proveedor seleccionado para fotografías, carnets y multimedia. Validar configuración y plan; las cargas sensibles requieren autorización del backend y entrega privada con enlaces temporales. El API secret permanece exclusivamente en el servidor. FL Chart, pdf y printing son propuestas. Los eventos de seguridad fiables requieren captura desde backend o fuente autorizada; no asumir que Firebase registra todos automáticamente. Usar timestamps de servidor, reglas por rol y mínimo privilegio. Los carnets son privados, no forman parte de fotos públicas. No almacenar contraseñas ni credenciales en código. Definir retención de auditoría y datos personales.
+Colecciones propuestas: users, profiles, verificationRequests, categories, preferences, votes, matches, chats/messages, blocks, reports, notifications, staff, auditLogs, securityEvents y agregados estadísticos. Validar nombres existentes antes de cambiar esquemas. No borrar datos ni migrar a Supabase.
+5. Identidad visual
+Dos temas exclusivos, persistentes, aplicados a los tres roles. Administrativos con menor decoración. Logo de corazón, tarjetas redondeadas, degradados, textos legibles. La navegación conserva cinco pestañas aunque las referencias muestran cuatro.
+Sweet Love — claro
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+#E8DAF5
+#F5DCE9
+#FFDED1
+#FFFFFF
+#A13BAA
+#C33278
+#B94E40
+#3E243C
+Romantic Night — oscuro
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+#181024
+#251B36
+#38214F
+#78265C
+#963AB5
+#C52C79
+#F68CC3
+#FCECF8
+Colores aproximados de las referencias, sujetos a ajustes de contraste.
+Los nombres se mapearán a las colecciones existentes antes de migrar. Índices compuestos según consultas reales: elegibilidad/ciudad/edad; participantes/estado; destinatario/fecha; denuncias y verificaciones por estado/fecha. Firestore no admite búsqueda arbitraria de subcadenas: usar nombre normalizado por prefijo y correo exacto, paginación y backend autorizado. No descargar toda la base.
+Reglas deny-by-default. Separar campos privados y visibles en documentos distintos; las reglas de Firestore no ocultan campos individuales. Custom Claims emitidos únicamente por Admin SDK; verificar también estado vigente del personal en backend y revocar sesiones al retirar privilegios. No permitir autoasignación ni modificación de estado, rol, contadores o aprobación desde el cliente. Emplear timestamps de servidor, transacciones e identificadores idempotentes.
+19. Reglas de negocio y casos críticos
+Registro: correo verificado mediante enlace y carnet aprobado son requisitos distintos. Edad mínima 18; calcular a partir de la fecha de nacimiento. Carrera propia única y semestre; ciudad y biografía. Antes de aprobar, puede editar y consultar estado, pero no descubrir ni votar. Reenvío crea una revisión identificable; aprobación/rechazo atómico con motivo y auditoría.
+Visibilidad: cuenta activa + correo verificado + perfil completo + carnet aprobado + activación voluntaria. Mantener estos estados separados. Suspensión o bloqueo administrativo revoca interacción; desactivar perfil solo oculta descubrimiento y conserva chats activos.
+Descubrir: excluir UID propio, cuentas no elegibles, bloqueos en cualquiera de las direcciones y votos previos; aplicar edad/género y ciudad si se exige. Ordenar por coincidencias de carreras, hobbies, intereses e intenciones; cumpleaños y signo son distintivos opcionales. No inventar candidatos. Radar no implica ubicación GPS real. Mostrar carga, vacío, error, sin conexión y reintento; actualizar al publicar o votar.
+Votos: LIKE/SUPERLIKE son positivos, PASS no. Dos positivos recíprocos generan exactamente un match y chat mediante operación idempotente; validar elegibilidad y bloqueo en transacción. Reintentos y doble clic no duplican. Buscar nuevamente no borra votos. Animación una vez por nuevo match.
+Chat: solo participantes de match vigente y habilitados pueden escribir. Historial cronológico con paginación y hora servidor. Unmatch o bloqueo detiene nuevos mensajes inmediatamente; desbloquear no restaura match. Propuesta: impedir rematch automático y conservar historial de unmatch en solo lectura; tras bloqueo, ocultar conversación ordinaria y conservar evidencia restringida para denuncias.
+Multimedia: máximo 4 fotos personales; 5 MB por imagen, PDF 10 MB, audio 2 minutos/10 MB como límites iniciales. Validar tipo real y tamaño en backend/almacenamiento; prohibir ejecutables, eliminar metadatos de ubicación, restringir rutas y usar enlaces temporales. Permisos cámara/micrófono y fallback galería; mostrar progreso, fallo y reintento sin duplicar.
+Administración: aprobar/rechazar una sola vez; denuncia pendiente → revisión → resuelta, no suspender automáticamente por denuncia. Motivo obligatorio en sanciones; impedir acciones contra propietario. Categorías normalizadas sin duplicados, deshabilitar sin romper datos históricos; Otros siempre último y no preseleccionado.
+Acceso privado: el propietario se configura mediante Admin SDK por UID, sin correo o contraseña hardcodeados. Sin registro público de personal. Moderador es permiso; administrador no asigna roles. Superadmin invita por correo verificado, revoca permisos y no puede eliminar la cuenta propietaria. Vista previa usuario sin efectos y QA con cuenta estudiantil independiente; no impersonar usuarios reales.
+Privacidad: no mostrar correo, carnet, fecha de nacimiento completa ni ubicación precisa en radar. No acceso general a conversaciones administrativas; solo evidencia aportada para denuncia. Antes de producción acordar retención, eliminación de cuenta/datos y excepciones justificadas; propuesta: eliminar carnet tras revisión y plazo de apelación aprobado, conservar únicamente resultado. No registrar contraseñas ni tokens.
+Reportes: registrados = cuentas estudiantiles únicas; visibles = elegibles con visibilidad activa; matches históricos = pares creados; activos = vigentes; mensajes = documentos válidos por tipo; búsquedas = solicitud registrada con ID, sin duplicar reintentos. Registrar eventos desde Sprint 1/2. Mostrar periodo, zona America/La_Paz, última actualización y fuente. No presentar eventos de login fallido como exhaustivos si la fuente no los registra. PDF solo superadmin, sin carnets, secretos ni chats; auditar exportación.
+Ruta lógica
+Campos principales (tipo)
+Acceso y restricciones
+users/{uid}
+email:string, status:enum, createdAt:timestamp, dob:date
+Titular y operaciones autorizadas; nunca público.
+profiles/{uid}
+displayName:string, age:int, careerId:string, semester:int, city:string, bio:string, photos:list, visible:bool, eligible:bool
+Lectura limitada a candidatos autorizados; elegibilidad calculada por backend.
+verificationRequests/{id}
+uid:string, assetPath:string, status:enum, reason:string, reviewerUid:string, timestamps
+Titular y revisores autorizados; carnet privado.
+preferences/{uid}
+minAge:int, maxAge:int, genders:list, careers:list, interests:list, hobbies:list, city:string, radiusKm:number?
+Titular; backend para compatibilidad.
+categories/{id}
+type:string, label:string, normalized:string, enabled:bool, order:int
+Lectura autorizada; escritura administrativa. Otros protegido.
+votes/{pairDirectedId}
+fromUid, toUid:string, type:enum, createdAt:timestamp
+Emisor/backend; identificador determinista.
+matches/{pairId}
+participants:list, status:enum, createdAt, endedAt:timestamp
+Solo participantes/backend; ID canónico por pareja.
+chats/{matchId}/messages/{id}
+senderUid:string, type:enum, text:string?, assetPath:string?, createdAt:timestamp, readAt:timestamp?
+Participantes autorizados; escritura con match vigente.
+blocks/{directedId}
+fromUid, toUid:string, createdAt:timestamp
+Titular/backend; efecto en ambas direcciones.
+reports/{id}
+reporterUid, targetUid, reason, status, evidencePath, reviewerUid, decision, timestamps
+Denunciante: estado propio; moderación autorizada.
+notifications/{id}
+recipientUid, type, entityId, readAt, createdAt
+Solo destinatario y backend.
+staff/{uid}
+role:enum, permissions:list, active:bool, owner:bool
+Backend y personal autorizado; nunca público.
+auditLogs / securityEvents
+actorUid, action, targetId, outcome, timestamp
+Escritura protegida; lectura por permisos.
+activityEvents / statistics / reportHistory
+eventId, type, uid, period, counters, actorUid, timestamp
+Backend; acceso agregado o avanzado según rol.
+Product Backlog consolidado
+94 historias: 48 Usuario, 23 Administrador y 23 Superadministrador. Numeración consecutiva por Sprint: 32, 35 y 27. Los identificadores anteriores se sustituyen por esta numeración. Prioridad Alta o Media según la funcionalidad.
+Sprint 1 — Fundamentos, autenticación, perfiles y seguridad
+ID / rol
+Historia / función
+Prioridad
+Criterio de aceptación
+Sprint
+HU-01Superadmin
+Acceso propietario
+Alta
+Configurar cuenta propietaria privada y protegida.
+1
+HU-02Admin
+Acceso administrativo
+Alta
+Autenticar exclusivamente cuentas autorizadas.
+1
+HU-03Admin
+Permisos de moderación
+Alta
+Restringir operaciones según permisos.
+1
+HU-04Superadmin
+Invitar equipo
+Alta
+Autorizar correo verificado y asignar rol seguro.
+1
+HU-05Superadmin
+Gestionar permisos
+Alta
+Revocar privilegios y sesiones, proteger propietario; validar en backend.
+1
+HU-06Usuario
+Privacidad
+Alta
+Proteger carnet, datos y acceso desde inicio.
+1
+HU-07Usuario
+Registro
+Alta
+Crear cuenta con correo y contraseña válidos.
+1
+HU-08Usuario
+Verificación de correo
+Alta
+Enviar enlace y exigir correo verificado.
+1
+HU-09Usuario
+Inicio de sesión
+Alta
+Autenticar y mostrar errores claros.
+1
+HU-10Usuario
+Cerrar sesión
+Alta
+Cerrar sesión y limpiar listeners, caché sensible y estado de usuario.
+1
+HU-11Usuario
+Recuperar contraseña
+Alta
+Enviar enlace de recuperación.
+1
+HU-12Usuario
+Cambiar contraseña
+Alta
+Reautenticar y actualizar contraseña.
+1
+HU-13Usuario
+Términos y condiciones
+Alta
+Consultar condiciones y privacidad.
+1
+HU-14Usuario
+Temas
+Alta
+Sweet Love y Romantic Night persistentes.
+1
+HU-15Usuario
+Navegación y ajustes
+Alta
+Cinco pestañas; campana y menú superior derecho.
+1
+HU-16Usuario
+Bienvenida
+Alta
+Mostrar saludo y accesos a descubrir y editar.
+1
+HU-17Admin
+Gestionar categorías
+Alta
+Semillas iniciales y CRUD autorizado; Otros protegido al final.
+1
+HU-18Usuario
+Completar perfil
+Alta
+Guardar nombre, fecha de nacimiento, edad, género, ciudad y biografía.
+1
+HU-19Usuario
+Información académica
+Alta
+Guardar carrera y semestre.
+1
+HU-20Usuario
+Fotos personales
+Alta
+Cámara/galería; 1–4 fotos, principal y portada.
+1
+HU-21Usuario
+Carnet universitario
+Alta
+Subir evidencia privada separada.
+1
+HU-22Admin
+Listar verificaciones
+Alta
+Mostrar pendientes, aprobadas, rechazadas y estado vacío.
+1
+HU-23Admin
+Aprobar carnet
+Alta
+Aprobación atómica por admin O superadmin; notificar; sin aprobación doble.
+1
+HU-24Admin
+Rechazar carnet
+Alta
+Motivo requerido; reenvío y estado actualizado.
+1
+HU-25Usuario
+Estado de verificación
+Alta
+Mostrar pendiente, aprobado o rechazado y permitir reenvío.
+1
+HU-26Usuario
+Editar perfil
+Alta
+Guardar cambios válidos.
+1
+HU-27Usuario
+Vista previa
+Alta
+Mostrar perfil como lo verán otros.
+1
+HU-28Usuario
+Visibilidad
+Alta
+Activar/desactivar solo si cumple requisitos.
+1
+HU-29Usuario
+Notificaciones
+Alta
+Infraestructura y aviso de carnet en S1; eventos de match/chat se conectan en S2.
+1
+HU-30Admin
+Consultar equipo
+Alta
+Ver roles y permisos autorizados.
+1
+HU-31Admin
+Auditoría
+Alta
+Registrar acciones desde S1; consulta paginada y sin edición.
+1
+HU-32Admin
+Eventos de seguridad
+Alta
+Captura desde S1; consulta de eventos fiables, distinguiendo cobertura.
+1
+QA posterior al Sprint 1
+Comprobar registro válido/duplicado, correo sin verificar, contraseña incorrecta, logout, recuperación, 1–4 fotos, quinta rechazada, carnet privado, aprobación/rechazo concurrente, reenvío, visibilidad y acceso no autorizado, revocación de rol, categorías y ambos temas.
+Evidencia: ID de caso/HU, precondición, pasos, esperado, obtenido, fecha, entorno, captura o log y resultado aprobado/fallido. Corregir y repetir los casos fallidos antes de cerrar el Sprint.
+Sprint 2 — Descubrir, interacciones, chat de texto y moderación
+ID / rol
+Historia / función
+Prioridad
+Criterio de aceptación
+Sprint
+HU-33Usuario
+Intereses
+Alta
+Seleccionar chips y agregar Otros.
+2
+HU-34Usuario
+Hobbies
+Media
+Seleccionar opciones y Otros con texto libre.
+2
+HU-35Usuario
+Carreras de interés
+Alta
+Otros al final; al elegirlo aparece texto, agregar y quitar chips; sin duplicados.
+2
+HU-36Usuario
+Preferencias de edad y género
+Alta
+Rango 18–100 y género configurable.
+2
+HU-37Usuario
+Preferencias geográficas
+Alta
+Ciudad obligatoria solo si elegida como filtro; distancia aproximada optativa y consentida.
+2
+HU-38Usuario
+Cumpleaños
+Media
+Identificar coincidencias de día y mes.
+2
+HU-39Usuario
+Signos
+Media
+Calcular y mostrar coincidencias de signo.
+2
+HU-40Usuario
+Intenciones
+Media
+Seleccionar amistad, relación o estudio.
+2
+HU-41Usuario
+Bloquear
+Alta
+Bloqueo en ambos sentidos; impedir mensajes y descubrimiento, comprobar backend.
+2
+HU-42Usuario
+Denunciar
+Alta
+Registrar motivo, evidencia opcional y estado.
+2
+HU-43Usuario
+Descubrir
+Alta
+Excluir propio, no elegibles, bloqueados y votados; distinguir vacío de error.
+2
+HU-44Usuario
+Radar
+Alta
+Corazones seleccionables y búsqueda nueva.
+2
+HU-45Usuario
+LIKE
+Alta
+Registrar interés una sola vez.
+2
+HU-46Usuario
+PASS
+Alta
+Registrar descarte y excluir candidato.
+2
+HU-47Usuario
+SUPERLIKE
+Alta
+Registrar interés especial sin duplicar.
+2
+HU-48Usuario
+Match
+Alta
+Dos votos positivos; transacción, ID único, sin bloqueo y notificaciones idempotentes.
+2
+HU-49Usuario
+Animación Match
+Media
+Corazones ascendentes y opción chat o continuar.
+2
+HU-50Usuario
+Lista de matches
+Alta
+Mostrar conexiones activas separadas de chats.
+2
+HU-51Usuario
+Chat texto
+Alta
+Solo participantes activos; validar reglas y envío/recepción en dos sesiones.
+2
+HU-52Usuario
+Historial chat
+Alta
+Orden cronológico, hora y separadores de fecha.
+2
+HU-53Usuario
+Emojis
+Alta
+Insertar emojis en mensajes.
+2
+HU-54Usuario
+Unmatch
+Alta
+Finalizar conexión y detener nuevos mensajes.
+2
+HU-55Usuario
+Lista de bloqueados
+Alta
+Consultar y desbloquear según reglas.
+2
+HU-56Usuario
+Gestionar notificaciones
+Alta
+Leídas/no leídas y preferencias.
+2
+HU-57Admin
+Panel general
+Alta
+Mostrar contadores reales de usuarios, perfiles y matches.
+2
+HU-58Admin
+Actualizar panel
+Alta
+Recargar indicadores y actividad.
+2
+HU-59Admin
+Buscar usuarios
+Alta
+Buscar nombre/correo y mostrar coincidencias.
+2
+HU-60Admin
+Filtrar usuarios
+Alta
+Todos, activos, suspendidos y bloqueados administrativos.
+2
+HU-61Admin
+Detalle usuario
+Alta
+Consultar información autorizada.
+2
+HU-62Admin
+Suspender cuenta
+Alta
+Registrar motivo, responsable y fecha.
+2
+HU-63Admin
+Reactivar cuenta
+Alta
+Restaurar acceso según reglas.
+2
+HU-64Admin
+Bloqueo administrativo
+Alta
+Bloquear/desbloquear con motivo y auditoría.
+2
+HU-65Admin
+Listar denuncias
+Alta
+Pendientes, en revisión y resueltas.
+2
+HU-66Admin
+Resolver denuncias
+Alta
+Guardar decisión y responsable.
+2
+HU-67Admin
+Moderación de perfiles
+Alta
+Revisar contenido y aplicar medidas autorizadas.
+2
+QA posterior al Sprint 2
+Con al menos 20 perfiles sintéticos y varias sesiones: preferencias persistentes, Otros, candidatos elegibles y vacíos reales, LIKE/PASS/SUPERLIKE, votos simultáneos, match único, chat bidireccional, reconexión, bloqueo/unmatch, denuncia, sanciones y contadores.
+Evidencia: ID de caso/HU, precondición, pasos, esperado, obtenido, fecha, entorno, captura o log y resultado aprobado/fallido. Corregir y repetir los casos fallidos antes de cerrar el Sprint.
+Sprint 3 — Multimedia, estadísticas, reportes y PDF
+Bloque 3A – Multimedia y modo de prueba
+ID / rol
+Historia / función
+Prioridad
+Criterio de aceptación
+Sprint
+HU-68Usuario
+Imágenes chat
+Alta
+Adjuntar imagen con acceso restringido.
+3
+HU-69Usuario
+Archivos chat
+Alta
+Adjuntar archivos permitidos.
+3
+HU-70Usuario
+Audio chat
+Alta
+Grabar y enviar con permiso de micrófono.
+3
+HU-71Usuario
+Estados de lectura
+Media
+Mostrar entrega/lectura según soporte.
+3
+HU-72Superadmin
+Cambiar modo Usuario
+Alta
+Vista previa sin escrituras; pruebas reales con cuenta independiente.
+3
+Bloque 3B – Historial y estadísticas
+ID / rol
+Historia / función
+Prioridad
+Criterio de aceptación
+Sprint
+HU-73Superadmin
+Buscador global
+Alta
+Buscar estudiante por nombre, correo o ID.
+3
+HU-74Superadmin
+Historial individual
+Alta
+Consultar actividad autorizada con fecha y hora.
+3
+HU-75Superadmin
+Detalle de matches
+Alta
+Mostrar conexiones y fechas sin exponer chats.
+3
+HU-76Superadmin
+Detalle de actividad
+Alta
+Consultar cantidades de mensajes, accesos y búsquedas.
+3
+HU-77Superadmin
+Estadísticas generales
+Alta
+Mostrar indicadores agregados.
+3
+HU-78Superadmin
+Estadísticas por ciudad
+Alta
+Comparar registros y matches por ciudad.
+3
+HU-79Superadmin
+Estadísticas demográficas
+Alta
+Distribuir por edad y género.
+3
+HU-80Superadmin
+Estadísticas académicas
+Alta
+Mostrar carreras registradas y de interés.
+3
+HU-81Superadmin
+Estadísticas de intereses
+Alta
+Mostrar hobbies, intereses y compatibilidad.
+3
+HU-82Superadmin
+Estadísticas de búsquedas
+Alta
+Contar búsquedas, filtros y resultados.
+3
+HU-83Superadmin
+Estadísticas de interacciones
+Alta
+Contar likes/pass/superlikes y matches.
+3
+HU-84Superadmin
+Estadísticas de mensajería
+Alta
+Contar mensajes por tipo sin revelar contenido.
+3
+HU-85Superadmin
+Estadísticas operativas
+Alta
+Ver denuncias, verificaciones y seguridad.
+3
+Bloque 3C – Reportes, PDF y auditoría
+ID / rol
+Historia / función
+Prioridad
+Criterio de aceptación
+Sprint
+HU-86Admin
+Reportes administrativos
+Alta
+Generar reportes operativos.
+3
+HU-87Admin
+Búsqueda de reportes
+Alta
+Buscar por nombre, correo o tipo.
+3
+HU-88Admin
+Filtros de reportes
+Alta
+Filtrar fechas, categorías y estados.
+3
+HU-89Superadmin
+Reportes avanzados
+Alta
+Generar reportes detallados exclusivos.
+3
+HU-90Superadmin
+Vista previa
+Alta
+Mostrar tablas y gráficos antes de exportar.
+3
+HU-91Superadmin
+Exportar PDF general
+Alta
+PDF con periodo, tablas, gráficos y responsable; autorización y auditoría.
+3
+HU-92Superadmin
+Exportar PDF individual
+Alta
+Exportar historial permitido con responsable y fecha.
+3
+HU-93Superadmin
+Historial de reportes
+Media
+Guardar tipo, periodo, responsable, fecha y resultado sin contenido sensible.
+3
+HU-94Superadmin
+Auditoría completa
+Alta
+Consultar acciones del equipo y cambios de permisos.
+3
+QA posterior al Sprint 3
+Probar imagen/PDF/audio, permisos denegados, límites, exportación, filtros, estadísticas reconciliadas con datos, auditoría, historial individual, privacidad y regresión completa en Chrome. Repetir QA en Android antes de su futura entrega.
+Evidencia: ID de caso/HU, precondición, pasos, esperado, obtenido, fecha, entorno, captura o log y resultado aprobado/fallido. Corregir y repetir los casos fallidos antes de cerrar el Sprint.
+20. Definition of Done – Acuerdo inicial
+Definan qué condiciones debe cumplir una funcionalidad para considerarla terminada.
+☐ Funcionalidad implementada y funcionando. 
+☐ Validaciones y manejo básico de errores realizados. 
+☐ Pruebas realizadas. 
+☐ Código integrado al repositorio. 
+☐ Sin errores críticos conocidos. 
+☐ Documentación mínima actualizada. 
+☐ Cumple los criterios de aceptación. 
+Otros criterios: 
+La funcionalidad fue revisada por la responsable del proyecto.
+La interfaz funciona correctamente en las pruebas realizadas. 
+La información almacenada corresponde a los datos ingresados por el usuario. 
+Los permisos de acceso fueron comprobados según el tipo de usuario. 
+Cada HU cumple criterios positivos y negativos, reglas de seguridad y pruebas automatizadas cuando corresponda; código revisado, integrado y documentado, sin defectos críticos. Ejecutar flutter pub get, flutter analyze, flutter test, flutter build web y flutter build apk --debug únicamente en la fase móvil posterior; pruebas de integración y emuladores para reglas/backend. Validar con 20 estudiantes sintéticos, 2 admins y 1 superadmin en QA; pruebas finales con correos independientes autorizados, sin contaminar producción.
+Despliegue: verificar proyecto destino, reglas e índices, variables y secretos, almacenamiento, dominios Auth y permisos. Versionar configuración sin claves privadas. Respaldar datos autorizados y probar restauración; documentar rollback de código/reglas y migraciones reversibles. No borrar datos existentes. Registrar evidencias de despliegue y prueba de humo.
+Decisiones pendientes de validación inicial: configuración y plan de Cloudinary/backend, enlaces reales, capacidad y duración de Sprints, distancia aproximada, política de retención/eliminación y límites finales. La eliminación de cuenta se incorpora como requisito transversal de HU-44, sin incrementar el total de historias.
+22. Uso de Inteligencia Artificial
+Indique qué herramientas de IA se utilizarán y para qué actividades. La IA será considerada una herramienta de apoyo; la responsable debe comprender, revisar, probar y poder defender técnicamente el código generado.
+Herramienta IA 
+Uso previsto 
+Cómo se verificará el resultado 
+ChatGPT 
+Análisis de requerimientos, apoyo conceptual, revisión, planificación y propuestas de solución.
+Las propuestas se revisan, comprenden y validan mediante pruebas sobre el proyecto.
+Codex
+Apoyo en implementación, refactorización, generación y ejecución de pruebas y revisión del código.
+Los cambios se verifican con flutter analyze, flutter test, builds y pruebas manuales.
+Figma AI
+Apoyo en ideas de diseño y organización de interfaces.
+Los diseños se revisan y adaptan a las necesidades del proyecto.
+23. Criterios de éxito del proyecto
+El estudiante podrá registrarse e iniciar sesión correctamente dentro de la aplicación. 
+Los usuarios podrán crear y completar su perfil con información académica, fotografías e intereses. 
+El sistema permitirá descubrir perfiles de acuerdo con las preferencias establecidas y realizar acciones de LIKE o PASS. 
+Los LIKE recíprocos generarán un Match y los usuarios podrán comunicarse mediante el chat. 
+Los usuarios podrán utilizar las funciones de Unmatch, bloqueo y reporte. La gestión administrativa de reportes corresponde al Sprint 2.
+El sistema protege la información privada mediante reglas de acceso y separación entre datos privados del usuario y datos públicos necesarios para el descubrimiento. Los roles administrativos completos corresponden a los Sprints 1 a 3.
+
+24. Aprobación y compromiso de la responsable
+La responsable declara que comprende el alcance, límites y responsabilidades del proyecto. Cualquier cambio importante se registrará y justificará.
+
+
+Flores Arroyo Eva DanielaFirma: _______________________    Fecha: _______________________

@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function own(uid) { return signedIn() && request.auth.uid == uid; }
+  function verified() { return signedIn() && request.auth.token.email_verified == true; }
+  function member() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data; }
+  function allowed(permission) {
+   return verified() && member().active == true
+    && request.auth.token.role == member().role
+    && request.auth.token.get('accessVersion','initial') == member().get('accessVersion','initial')
+    && (member().role == 'superadministrador' || (member().role == 'administrador' && permission in member().permissions));
+  }
+  match /users/{uid} {
+   allow get: if own(uid);
+   allow list: if false;
+   allow create: if own(uid)
+    && request.resource.data.keys().hasOnly(['uid','email','displayName','role','createdAt','updatedAt'])
+    && request.resource.data.keys().hasAll(['uid','email','displayName','role','createdAt','updatedAt'])
+    && request.resource.data.uid == uid
+    && request.resource.data.email == request.auth.token.email
+    && request.resource.data.displayName is string
+    && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80
+    && request.resource.data.role == 'estudiante'
+    && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+   allow update: if own(uid)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','updatedAt'])
+    && request.resource.data.displayName is string
+    && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80
+    && request.resource.data.updatedAt == request.time;
+   allow delete: if false;
+  }
+  match /profiles/{uid} { allow get: if own(uid); allow list, write: if false; }
+  match /staff/{uid} { allow get: if own(uid) || allowed('team'); allow list: if allowed('team') && request.query.limit <= 25; allow write: if false; }
+  match /categories/{id} { allow read: if verified(); allow write: if false; }
+  match /verificationRequests/{id} {
+   allow read: if (verified() && resource.data.uid == request.auth.uid) || allowed('verifications');
+   allow write: if false;
+  }
+  match /notifications/{id} {
+   allow read: if verified() && resource.data.recipientUid == request.auth.uid;
+   allow update: if verified() && resource.data.recipientUid == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+    && request.resource.data.readAt == request.time;
+   allow create, delete: if false;
+  }
+  match /auditLogs/{id} { allow read: if allowed('audit') && request.query.limit <= 25; allow write: if false; }
+  match /securityEvents/{id} { allow read: if allowed('security') && request.query.limit <= 25; allow write: if false; }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
+
