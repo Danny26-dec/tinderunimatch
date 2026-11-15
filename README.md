@@ -9,7 +9,7 @@ Aplicación universitaria general en Flutter Web. Firebase exclusivo: base-af85d
 
 Para desarrollo local, iniciar node server/index.cjs y flutter run -d chrome --release --no-web-resources-cdn --web-port 5858 --web-hostname localhost desde esta carpeta. El backend necesita la sesión local autorizada de Firebase CLI; no introducir claves privadas en Flutter ni publicar este servidor de desarrollo.
 
-El Sprint 1 mantiene cinco historias pendientes de validación (15, 16, 20, 27, 28); el ciclo real del carnet ya fue confirmado. El avance esencial del Sprint 2 está conservado, sin ampliaciones durante la estabilización. El backend público https://tinderunimatch.onrender.com está conectado con Firebase y Cloudinary y la web publicada usa esa URL; falta acreditar el recorrido personal en un segundo dispositivo.
+El Sprint 1 mantiene tres historias pendientes de validación (16, 27, 28); el ciclo real del carnet ya fue confirmado. El avance esencial del Sprint 2 está conservado, sin ampliaciones durante la estabilización. El backend público https://tinderunimatch.onrender.com está conectado con Firebase y Cloudinary y la web publicada usa esa URL; falta acreditar el recorrido personal en un segundo dispositivo.
 - [Checklist manual consolidado](docs/SPRINT1_MANUAL_QA.md)
 - [Arranque estable en Chrome](docs/STARTUP_FIX.md)
 
