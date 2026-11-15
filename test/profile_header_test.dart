@@ -32,6 +32,7 @@ void main() {
                           'firstName': 'Fixture',
                           'age': 25,
                           'career': 'Medicina',
+                          'semester': 3,
                           'email': 'PRIVATE_EMAIL',
                           'dob': 'PRIVATE_DOB',
                           'card': 'PRIVATE_CARD',
@@ -52,17 +53,22 @@ void main() {
           final pager = tester.widget<PageView>(find.byType(PageView));
           expect(
             pager.childrenDelegate.estimatedChildCount,
-            2,
-          ); // cover + additional; never duplicate main
+            3,
+          ); // cover + all other stored photos
           expect(find.byType(ClipOval), findsOneWidget);
           final avatar = tester.getRect(find.byType(ClipOval));
           final cover = tester.getRect(find.byType(PageView));
           expect(cover.width / cover.height, closeTo(16 / 9, .01));
-          expect(avatar.width, 76);
+          expect(avatar.width, 64);
           expect(avatar.top, lessThan(cover.bottom));
           expect(avatar.bottom, greaterThan(cover.bottom));
           expect(find.text('Fixture, 25'), findsOneWidget);
           expect(find.text('Medicina'), findsOneWidget);
+          expect(find.text('Semestre 3'), findsOneWidget);
+          expect(
+            tester.getRect(find.text('Fixture, 25')).top,
+            greaterThan(avatar.bottom),
+          );
           expect(find.textContaining('PRIVATE_'), findsNothing);
           expect(find.text('Añadir más fotos'), findsNothing);
           expect(find.byIcon(Icons.add_rounded), findsNothing);
@@ -80,6 +86,62 @@ void main() {
         },
       );
     }
+    testWidgets(
+      'Editor móvil: añadir fotos visible antes de controles, oscuro=$dark',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: matchTheme(dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ProfilePhotosEditor(
+                  profile: const {
+                    'firstName': 'Fixture',
+                    'age': 25,
+                    'career': 'Arte',
+                    'semester': 2,
+                  },
+                  photos: [
+                    {'id': 'main', 'main': true, 'bytes': pixel},
+                    {'id': 'cover', 'cover': true, 'bytes': pixel},
+                  ],
+                  enabled: true,
+                  busy: false,
+                  onGallery: () {},
+                  onCamera: () {},
+                  onSelect: (_, _) {},
+                  onReplace: (_) {},
+                  onRemove: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final add = find.text('Añadir más fotos');
+        expect(add, findsOneWidget);
+        expect(tester.getRect(add).bottom, lessThan(900));
+        expect(
+          tester.getRect(add).top,
+          lessThan(tester.getRect(find.text('Organizar fotografías')).top),
+        );
+        expect(tester.widget<Icon>(find.byIcon(Icons.add_rounded)).size, 48);
+        expect(find.byTooltip('Cambiar fotografía'), findsNothing);
+        expect(
+          tester
+              .widget<PageView>(find.byType(PageView))
+              .childrenDelegate
+              .estimatedChildCount,
+          2,
+        );
+        await tester.tap(find.text('Organizar fotografías'));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Cambiar fotografía'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+      },
+    );
     testWidgets(
       'Sin adicionales: solo portada; principal y portada pueden ser iguales, oscuro=$dark',
       (tester) async {

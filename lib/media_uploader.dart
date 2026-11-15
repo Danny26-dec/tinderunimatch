@@ -245,28 +245,17 @@ class _MediaUploaderState extends State<MediaUploader> {
             'El servicio de imágenes no está disponible temporalmente.',
           ),
         const SizedBox(height: 16),
-        ProfilePhotoHeader(
+        ProfilePhotosEditor(
           profile: widget.profile,
-          photos: photos.map((p) => Map<String, dynamic>.from(p)).toList(),
-        ),
-        const SizedBox(height: 16),
-        PersonalPhotos(
           photos: photos,
+          enabled: enabled,
           busy: busy,
+          onGallery: () => pick('photo', false),
+          onCamera: () => pick('photo', true),
           onSelect: (p, field) =>
               mutate('/media/select', {'id': p['id'], 'field': field}),
           onReplace: (p) => pick('photo', false, replacing: p['id']),
           onRemove: remove,
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AddMorePhotos(
-            enabled: enabled && photos.length < 4,
-            full: photos.length >= 4,
-            onGallery: () => pick('photo', false),
-            onCamera: () => pick('photo', true),
-          ),
         ),
         TextButton.icon(
           onPressed: busy ? null : refresh,
@@ -623,7 +612,7 @@ class AddMorePhotos extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 32, color: colors.onSurface),
+            Icon(Icons.add_rounded, size: 48, color: colors.onSurface),
             const SizedBox(height: 8),
             Text(
               'Añadir más fotos',
@@ -646,4 +635,62 @@ class AddMorePhotos extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keep the add action above the optional, taller photo-management controls.
+class ProfilePhotosEditor extends StatelessWidget {
+  const ProfilePhotosEditor({
+    super.key,
+    required this.profile,
+    required this.photos,
+    required this.enabled,
+    required this.busy,
+    required this.onGallery,
+    required this.onCamera,
+    required this.onSelect,
+    required this.onReplace,
+    required this.onRemove,
+  });
+  final Map<String, dynamic> profile;
+  final List<dynamic> photos;
+  final bool enabled, busy;
+  final VoidCallback onGallery, onCamera;
+  final void Function(dynamic, String) onSelect;
+  final void Function(dynamic) onReplace, onRemove;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ProfilePhotoHeader(
+        profile: profile,
+        photos: photos.map((p) => Map<String, dynamic>.from(p)).toList(),
+      ),
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AddMorePhotos(
+          enabled: enabled && photos.length < 4,
+          full: photos.length >= 4,
+          onGallery: onGallery,
+          onCamera: onCamera,
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (photos.isNotEmpty)
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Organizar fotografías'),
+          subtitle: const Text('Cambiar, quitar o elegir principal y portada'),
+          children: [
+            PersonalPhotos(
+              photos: photos,
+              busy: busy,
+              onSelect: onSelect,
+              onReplace: onReplace,
+              onRemove: onRemove,
+            ),
+          ],
+        ),
+    ],
+  );
 }

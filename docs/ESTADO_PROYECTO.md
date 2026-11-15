@@ -113,3 +113,18 @@ HU-16 confirmada personalmente: saludo y accesos correctos; aprobada. Saludo cam
 El recuadro + / Añadir más fotos vive exclusivamente en edición y ofrece galería/cámara, usando las mismas rutas existentes y el límite de cuatro fotos. La vista pública mantiene una lista explícita de datos permitidos y no incluye botones de edición, correo ni carnet. Se conserva el contraste de ambos temas y la adaptación móvil/escritorio.
 
 9 pruebas nuevas aprobadas (cabecera, geometría, carrusel/gesto, privacidad, selector/límite y saludo). Las 9 pruebas de regresión afectadas de fotos y chips también aprobaron. Se corrigió el desbordamiento descubierto en el menú; se repitieron solo las 9 pruebas nuevas, todas aprobadas. flutter analyze sin incidencias. Son pruebas de componentes con imágenes locales, no nuevas cargas reales ni validación física de cámara. Sprint 2 y 3 continúan pausados; HU-27/28 conservan la validación final pendiente.
+
+### Corrección conjunta HU-27 y HU-28 tras revisión personal
+
+La responsable comunicó problemas en la versión publicada; no se considera cerrado el Sprint 1. Se conservan 30 HU acreditadas y la validación real final de HU-27/28 pendiente después de esta corrección.
+
+Causas encontradas: el recuadro Añadir más fotos estaba debajo de tarjetas altas, fuera de la zona inmediatamente visible; el carrusel excluía la foto principal además de la portada, dejando una sola imagen cuando existían dos. Ahora se presenta portada + todas las demás fotografías guardadas, sin duplicar la portada. Avatar circular de 72 px exteriores/64 px de imagen, superpuesto 36 px abajo a la izquierda; nombre, edad, carrera y semestre debajo, con separación explícita. Los identificadores guardados tienen prioridad para elegir portada y principal. No se alteraron fotografías ni documentos reales.
+
+En edición, el recuadro + de 48 px y Añadir más fotos aparece antes de los controles; Organizar fotografías despliega las acciones existentes de cambiar/quitar/principal/portada. Cámara/galería y máximo cuatro conservan sus rutas/validaciones. Vista pública sin añadir ni editar y con la misma lista permitida de datos públicos.
+
+La visibilidad ejecutaba el guardado y después dos lecturas de Firestore (usuario privado y perfil) mediante refreshPublic, reconstruyendo el formulario. Se eliminó esa recarga: control con estado local, indicador Guardando inmediato, bloqueo de pulsaciones duplicadas, confirmación tras respuesta satisfactoria del backend y restauración del valor anterior con error si falla. Se actualiza la copia confirmada utilizada por Vista previa sin reconstruir fotos/formulario. No se modifica el requisito de elegibilidad ni los roles. La latencia de red/arranque del servidor gratuito no se convierte en una confirmación anticipada.
+
+15 pruebas de componentes afectados aprobadas: geometría, semestre, carrusel con todas las fotos restantes, privacidad y acceso visible a añadir; cuatro casos nuevos diferidos de éxito/fallo y ambos temas verifican una sola petición, cero lecturas adicionales y cero reconstrucciones del bloque multimedia. Son repositorios/imágenes aislados, no cargas ni cambios reales de visibilidad. flutter analyze sin incidencias. Cabeceras no-cache para JavaScript de entrada, bootstrap y service worker evitan reutilizar archivos desactualizados al recargar después del despliegue; sin cambios de reglas, backend o planes. Sprint 2 y 3 siguen pausados.
+
+Corrección HU-27/28 publicada: Hosting 0a55a8325ef39ac2, HTTP 200, SHA-256 idéntico al build local y Cache-Control no-cache confirmado. Sin despliegue ni cambios del backend.
+

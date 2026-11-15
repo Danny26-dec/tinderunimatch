@@ -19,8 +19,12 @@ class ProfilePhotoHeader extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     Map<String, dynamic>? selected(String flag, String field) {
       for (final photo in photos) {
-        if (photo[flag] == true ||
-            (profile[field] != null && photo['id'] == profile[field])) {
+        if (profile[field] != null && photo['id'] == profile[field]) {
+          return photo;
+        }
+      }
+      for (final photo in photos) {
+        if (photo[flag] == true) {
           return photo;
         }
       }
@@ -33,7 +37,7 @@ class ProfilePhotoHeader extends StatelessWidget {
     final cover = selected('cover', 'coverPhotoId') ?? main;
     final slides = <Map<String, dynamic>>[
       ?cover,
-      ...photos.where((p) => p['id'] != cover?['id'] && p['id'] != main?['id']),
+      ...photos.where((p) => p['id'] != cover?['id']),
     ];
     final name = profile['firstName'] ?? profile['displayName'] ?? '';
     final age = profile['age'];
@@ -43,7 +47,7 @@ class ProfilePhotoHeader extends StatelessWidget {
         Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 38),
+              padding: const EdgeInsets.only(bottom: 36),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: AspectRatio(
@@ -59,8 +63,9 @@ class ProfilePhotoHeader extends StatelessWidget {
               left: 20,
               bottom: 0,
               child: Container(
-                width: 84,
-                height: 84,
+                key: const ValueKey('profile-avatar'),
+                width: 72,
+                height: 72,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colors.surface,
@@ -74,7 +79,7 @@ class ProfilePhotoHeader extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -88,6 +93,13 @@ class ProfilePhotoHeader extends StatelessWidget {
                 (profile['career'] ?? profile['careerLabel'] ?? '').toString(),
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
+              if (profile['semester'] != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Semestre ${profile['semester']}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
             ],
           ),
         ),
@@ -391,11 +403,6 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                     Chip(
                       avatar: const Icon(Icons.location_on_outlined, size: 18),
                       label: Text(p['city']),
-                    ),
-                  if (p['semester'] != null)
-                    Chip(
-                      avatar: const Icon(Icons.school_outlined, size: 18),
-                      label: Text('Semestre ${p['semester']}'),
                     ),
                   if (p['gender'] != null) Chip(label: Text(p['gender'])),
                 ],

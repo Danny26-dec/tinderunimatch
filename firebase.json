@@ -1,4 +1,4 @@
-﻿{
+{
     "flutter":  {
                     "platforms":  {
                                       "dart":  {
@@ -43,6 +43,42 @@
                                                         }
                                                     ],
                                         "source":  "/index.html"
+                                    },
+                                    {
+                                        "source":  "/main.dart.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "/flutter_bootstrap.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "/flutter.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "/flutter_service_worker.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache"
+                                                        }
+                                                    ]
                                     }
                                 ],
                     "rewrites":  [

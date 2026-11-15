@@ -32,8 +32,8 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 | HU-24 | Rechazar carnet | Aprobada | Rechazo Administrador y motivo confirmados; reenvío y permisos probados. No se repitió. |
 | HU-25 | Estado de verificación | Aprobada | Estado real approved tras ciclo de rechazo/reenvío/aprobación; recepción de notificaciones confirmada. |
 | HU-26 | Editar perfil | Aprobada | Guardado corregido y dato real persistido; formulario aislado valida carrera propia sin guardar Otros. |
-| HU-27 | Vista previa | Pendiente de validación final | Tarjeta pública compartida, fotos/carrusel y allowlist; privacidad y tamaños/temas probados. Falta acreditar vista previa con fotos reales en pantalla. |
-| HU-28 | Visibilidad | Pendiente de validación final | Backend exige elegibilidad; positivo/negativo en emulador. Cuatro pruebas nuevas de UI comprueban ciclo, recarga y rechazo en ambos temas. Perfil real permanece desactivado: falta ciclo voluntario real. |
+| HU-27 | Vista previa | Pendiente de validación final | Cabecera y carrusel corregidos tras revisión personal: avatar pequeño, portada, datos debajo y todas las fotos restantes. Privacidad y geometría probadas; pendiente aceptación real de esta corrección. |
+| HU-28 | Visibilidad | Pendiente de validación final | Guardado local diferido corregido: indicador inmediato, una petición, sin consultas extra ni recarga, restaura estado en error; cuatro casos nuevos aprobados en ambos temas. Backend conserva elegibilidad. Pendiente ciclo voluntario real tras esta corrección. |
 | HU-29 | Notificaciones | Aprobada | Recepción real confirmada; punto sin leer, panel compacto, lectura/llegada/cierre/fecha/scroll e aislamiento por UID probados. |
 | HU-30 | Consultar equipo | Aprobada | Acceso real confirmado a Equipo; permisos y paginación probados. |
 | HU-31 | Auditoría | Aprobada | Consulta real confirmada, eventos del servidor y paginación; escritura cliente denegada. Retención informada sin borrados automáticos. |

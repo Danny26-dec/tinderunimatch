@@ -452,23 +452,13 @@ class _ProfileEditorState extends State<ProfileEditor> {
         ProfileSection(
           title: 'Visibilidad',
           icon: Icons.visibility_outlined,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Perfil visible'),
-            subtitle: const Text(
-              'Requiere correo verificado, perfil completo y carnet aprobado.',
-            ),
-            value: saved?['visible'] == true,
-            onChanged: busy
-                ? null
-                : (v) async {
-                    try {
-                      await repository.setVisible(v);
-                      await refreshPublic();
-                    } catch (e) {
-                      if (mounted) setState(() => message = '$e');
-                    }
-                  },
+          child: ProfileVisibilityControl(
+            enabled: !busy,
+            repository: repository,
+            initialVisible: saved?['visible'] == true,
+            onConfirmed: (visible) {
+              saved = {...?saved, 'visible': visible};
+            },
           ),
         ),
         Card(
@@ -574,5 +564,92 @@ class NotificationsPage extends StatelessWidget {
         );
       },
     ),
+  );
+}
+
+/// Visibility owns its pending state so photo widgets and form fields do not reload.
+class ProfileVisibilityControl extends StatefulWidget {
+  const ProfileVisibilityControl({
+    super.key,
+    required this.repository,
+    required this.initialVisible,
+    required this.onConfirmed,
+    this.enabled = true,
+  });
+  final bool enabled;
+  final ProfileRepository repository;
+  final bool initialVisible;
+  final ValueChanged<bool> onConfirmed;
+  @override
+  State<ProfileVisibilityControl> createState() =>
+      _ProfileVisibilityControlState();
+}
+
+class _ProfileVisibilityControlState extends State<ProfileVisibilityControl> {
+  late bool visible = widget.initialVisible;
+  bool saving = false;
+  String status = '';
+  @override
+  void didUpdateWidget(covariant ProfileVisibilityControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!saving && oldWidget.initialVisible != widget.initialVisible) {
+      visible = widget.initialVisible;
+    }
+  }
+
+  Future<void> change(bool value) async {
+    if (saving || !widget.enabled) return;
+    final previous = visible;
+    setState(() {
+      saving = true;
+      visible = value;
+      status = 'Guardando visibilidad…';
+    });
+    try {
+      await widget.repository.setVisible(value);
+      if (!mounted) return;
+      widget.onConfirmed(value);
+      setState(() {
+        saving = false;
+        status = value
+            ? 'Perfil visible. Cambios guardados.'
+            : 'Perfil oculto. Cambios guardados.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        saving = false;
+        visible = previous;
+        status = 'No se pudo guardar la visibilidad. $error';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Perfil visible'),
+        subtitle: const Text(
+          'Requiere correo verificado, perfil completo y carnet aprobado.',
+        ),
+        value: visible,
+        onChanged: saving || !widget.enabled ? null : change,
+      ),
+      if (saving) const LinearProgressIndicator(minHeight: 3),
+      if (status.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              status,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
+          ),
+        ),
+    ],
   );
 }
