@@ -11,6 +11,8 @@ const {createMediaService,MAX_BYTES}=require('./media.cjs');
 const media=createMediaService({db,F});
 const social=require('./social.cjs').createSocial({db,F,media});
 const reports=require('./reports.cjs').createReports({db,F});
+const administration=require('./administration.cjs').createAdministration({db,F,auth});
+const normalize=require('./administration.cjs').normalize;
 const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
 async function identity(req){
  const match=/^Bearer (.+)$/.exec(req.headers.authorization||'');check(match,'Inicia sesión',401);
@@ -24,6 +26,7 @@ async function identity(req){
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
 async function route(path,b,i){
  const {uid,user,staff,token}=i;
+ if(path.startsWith('/admin/'))return administration.route(path,b,i);
  if(path.startsWith('/social/'))return social.route(path,b,i);
  if(path.startsWith('/reports/'))return reports.route(path,b,i);
  if(path==='/media/status')return media.status();
@@ -33,7 +36,7 @@ async function route(path,b,i){
  if(path==='/media/card')return media.card(i,b.id);
  const need=p=>check(can(staff,p));
  if(path==='/session'){
-  await db.runTransaction(async tx=>{const ref=db.doc('users/'+uid);const account=await tx.get(ref);if(!account.exists){tx.create(ref,{uid,email:user.email,displayName:user.displayName?.trim().slice(0,80)||'Estudiante',role:'estudiante',status:'active',createdAt:time(),updatedAt:time()});}else if(account.data().status===undefined){tx.update(ref,{status:'active',updatedAt:time()});}});
+  await db.runTransaction(async tx=>{const ref=db.doc('users/'+uid);const account=await tx.get(ref);if(!account.exists){tx.create(ref,{uid,email:user.email,emailLower:(user.email??'').trim().toLowerCase(),searchName:normalize(user.displayName),displayName:user.displayName?.trim().slice(0,80)||'Estudiante',role:'estudiante',status:'active',createdAt:time(),updatedAt:time()});}else if(account.data().status===undefined||!account.data().searchName||!account.data().emailLower){tx.update(ref,{status:account.data().status??'active',searchName:normalize([account.data().firstName,account.data().lastName].filter(Boolean).join(' ')||account.data().displayName||user.displayName),emailLower:(user.email??'').trim().toLowerCase(),updatedAt:time()});}});
   const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
   const ref=db.doc('securityEvents/login_'+session);
   await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
@@ -43,10 +46,10 @@ async function route(path,b,i){
  if(path==='/profile/save'){
   const p=profileInput(b);
   await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const current=await tx.get(publicRef);const old=current.data()??{};
-   tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,updatedAt:time()},{merge:true});
+   tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,searchName:normalize(p.firstName+' '+p.lastName),emailLower:(user.email??'').trim().toLowerCase(),displayName:p.firstName+' '+p.lastName,updatedAt:time()},{merge:true});
    const {dob,...publicFields}=p;
    const complete=Array.isArray(old.photos)&&old.photos.length>=1&&old.photos.length<=4;
-   const eligible=complete&&old.verificationStatus==='approved'&&user.emailVerified;
+   const eligible=complete&&old.verificationStatus==='approved'&&user.emailVerified&&old.moderationStatus!=='restricted';
    tx.set(publicRef,{...publicFields,uid,displayName:p.firstName+' '+p.lastName,photos:old.photos??[],verificationStatus:old.verificationStatus??'not_submitted',complete,eligible,visible:old.visible===true&&eligible,updatedAt:time()},{merge:true});
    tx.create(db.collection('auditLogs').doc(),audit(uid,'profile_saved',uid));
   });return {ok:true};
@@ -54,7 +57,7 @@ async function route(path,b,i){
  if(path==='/profile/visibility'){
   check(typeof b.visible==='boolean','Estado inválido',400);
   await db.runTransaction(async tx=>{const ref=db.doc('profiles/'+uid);const p=(await tx.get(ref)).data();check(p,'Completa tu perfil',400);
-   const eligible=user.emailVerified&&p.verificationStatus==='approved'&&p.complete===true&&p.photos?.length>=1&&p.photos?.length<=4;
+   const eligible=user.emailVerified&&p.verificationStatus==='approved'&&p.moderationStatus!=='restricted'&&p.complete===true&&p.photos?.length>=1&&p.photos?.length<=4;
    check(!b.visible||eligible,'Necesitas perfil completo, fotos y carnet aprobado',400);tx.update(ref,{visible:b.visible,eligible,updatedAt:time()});
   });return {ok:true};
  }
@@ -93,7 +96,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);

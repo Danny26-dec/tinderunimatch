@@ -56,7 +56,7 @@ service cloud.firestore {
    match /messages/{messageId} {
     allow read: if activeAccount() && request.auth.uid in get(/databases/$(database)/documents/matches/$(id)).data.members
      && get(/databases/$(database)/documents/matches/$(id)).data.active == true
-     && !exists(/databases/$(database)/documents/socialBlocks/$(id)) && request.query.limit <= 100;
+     && (!exists(/databases/$(database)/documents/socialBlocks/$(id)) || get(/databases/$(database)/documents/socialBlocks/$(id)).data.get('active', true) == false) && request.query.limit <= 100;
     allow write: if false;
    }
   }

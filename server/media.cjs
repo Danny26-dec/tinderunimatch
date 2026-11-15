@@ -68,7 +68,7 @@ function createMediaService({db,F,provider=cloudProvider()}){
     if(kind==='photo'){
      check(!replaceId||p.photos?.some(a=>a.id===replaceId),'La fotografía a sustituir ya no está disponible.',409);
      const photos=replaceId?p.photos.map(a=>a.id===replaceId?asset:a):[...(p.photos??[]),asset];check(photos.length<=4,'Solo puedes tener hasta cuatro fotos personales.',409);
-     const isComplete=complete(p,photos),eligible=isComplete&&emailVerified===true&&p.verificationStatus==='approved';
+     const isComplete=complete(p,photos),eligible=isComplete&&emailVerified===true&&p.verificationStatus==='approved'&&p.moderationStatus!=='restricted';
      tx.update(profileRef,{photos,mainPhotoId:p.mainPhotoId===replaceId?asset.id:p.mainPhotoId??asset.id,coverPhotoId:p.coverPhotoId===replaceId?asset.id:p.coverPhotoId??asset.id,complete:isComplete,eligible,visible:p.visible===true&&eligible,updatedAt:now()});
     }else{
      check(p.verificationStatus!=='approved','El carnet ya fue aprobado.',409);

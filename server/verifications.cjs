@@ -1,4 +1,4 @@
-﻿const {check,can}=require('./policy.cjs');
+const {check,can}=require('./policy.cjs');
 async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmailVerified,proofId,reviewerToken,validateOnly=false}){
  check(['approved','rejected'].includes(status),'Estado inválido',400);check(status!=='rejected'||reason.trim().length>=3,'Indica el motivo',400);
  return db.runTransaction(async tx=>{
@@ -8,7 +8,7 @@ async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmail
   if(proofId){const proof=(await tx.get(db.doc('mediaReviewSessions/'+proofId))).data();check(proof?.reviewerUid===actorUid&&proof.requestId===id&&proof.assetId===request.asset?.assetId&&proof.expiresAt?.toMillis()>Date.now()&&!proof.usedAt,'La revisión de evidencia venció',403);}
   check(profile,'Perfil no disponible',409);check(!profile.latestVerificationId||profile.latestVerificationId===id,'Existe una revisión más reciente',409);
   const active=userDoc.data()?.status===undefined||userDoc.data()?.status==='active';
-  const eligible=status==='approved'&&targetEmailVerified===true&&active&&profile.complete===true&&Array.isArray(profile.photos)&&profile.photos.length>=1&&profile.photos.length<=4;
+  const eligible=status==='approved'&&targetEmailVerified===true&&active&&profile.moderationStatus!=='restricted'&&profile.complete===true&&Array.isArray(profile.photos)&&profile.photos.length>=1&&profile.photos.length<=4;
   if(validateOnly)return {validated:true,decisionNotApplied:true};
   if(proofId)tx.update(db.doc('mediaReviewSessions/'+proofId),{usedAt:F.serverTimestamp()});
   tx.update(requestRef,{status,reason:status==='rejected'?reason.trim():'',reviewerUid:actorUid,reviewedAt:F.serverTimestamp()});

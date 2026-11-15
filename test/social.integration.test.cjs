@@ -13,7 +13,8 @@ test('chat idempotente solo para participantes; bloqueo detiene envío',async()=
 test('PASS persiste una vez y excluye candidato; no crea Match',async()=>{await call('social-c','vote',{uid:'social-a',kind:'pass'});await call('social-c','vote',{uid:'social-a',kind:'like'});assert.equal((await db.doc('votes/social-c/targets/social-a').get()).data().kind,'pass');assert.ok(!(await call('social-c','discover')).items.some(p=>p.uid==='social-a'));});
 
 test('HU-38/39: Descubrir muestra coincidencias privadas sin exponer DOB ni cambiar elegibilidad',async()=>{
- await db.doc('users/social-a').update({dob:'2000-05-17'});await db.doc('users/social-b').update({dob:'2003-05-17'});await db.doc('users/social-c').update({dob:'2001-05-19'});
- const result=await call('social-a','discover');const b=result.items.find(p=>p.uid==='social-b'),c=result.items.find(p=>p.uid==='social-c');assert.ok(b&&c);assert.equal(b.sameBirthday,true);assert.equal(b.sharedZodiac,'Tauro');assert.equal(c.sameBirthday,false);assert.equal(c.sameZodiac,true);assert.equal(b.dob,undefined);assert.ok(!JSON.stringify(result).includes('2003-05-17'));
- await db.doc('users/social-b').update({status:'suspended'});assert.ok(!(await call('social-a','discover')).items.some(p=>p.uid==='social-b'));
+ for(const uid of ['birthday-a','birthday-b','birthday-c']){await db.doc('users/'+uid).set({status:'active'});await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],age:22,career:'Medicina',displayName:uid});}
+ await db.doc('users/birthday-a').update({dob:'2000-05-17'});await db.doc('users/birthday-b').update({dob:'2003-05-17'});await db.doc('users/birthday-c').update({dob:'2001-05-19'});
+ const result=await call('birthday-a','discover');const b=result.items.find(p=>p.uid==='birthday-b'),c=result.items.find(p=>p.uid==='birthday-c');assert.ok(b&&c);assert.equal(b.sameBirthday,true);assert.equal(b.sharedZodiac,'Tauro');assert.equal(c.sameBirthday,false);assert.equal(c.sameZodiac,true);assert.equal(b.dob,undefined);assert.ok(!JSON.stringify(result).includes('2003-05-17'));
+ await db.doc('users/birthday-b').update({status:'suspended'});assert.ok(!(await call('birthday-a','discover')).items.some(p=>p.uid==='birthday-b'));
 });
