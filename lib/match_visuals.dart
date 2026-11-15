@@ -441,7 +441,8 @@ class MatchHomeWelcome extends StatelessWidget {
       children: [
         Text(
           'Hola, $firstName ♡',
-          style: Theme.of(context).textTheme.titleMedium,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 16),
         Container(

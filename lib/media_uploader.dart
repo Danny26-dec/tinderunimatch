@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'backend.dart';
 import 'camera_page.dart';
 import 'verification_status.dart';
+import 'profile_preview.dart';
 
 class MediaUploader extends StatefulWidget {
   const MediaUploader({
@@ -15,8 +16,10 @@ class MediaUploader extends StatefulWidget {
     required this.profileReady,
     required this.verificationStatus,
     this.verificationId,
+    this.profile = const {},
   });
   final bool profileReady;
+  final Map<String, dynamic> profile;
   final String verificationStatus;
   final String? verificationId;
   final Future<void> Function() onChanged;
@@ -242,6 +245,11 @@ class _MediaUploaderState extends State<MediaUploader> {
             'El servicio de imágenes no está disponible temporalmente.',
           ),
         const SizedBox(height: 16),
+        ProfilePhotoHeader(
+          profile: widget.profile,
+          photos: photos.map((p) => Map<String, dynamic>.from(p)).toList(),
+        ),
+        const SizedBox(height: 16),
         PersonalPhotos(
           photos: photos,
           busy: busy,
@@ -251,25 +259,14 @@ class _MediaUploaderState extends State<MediaUploader> {
           onRemove: remove,
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            FilledButton.tonalIcon(
-              onPressed: enabled && photos.length < 4
-                  ? () => pick('photo', false)
-                  : null,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('Agregar desde galería'),
-            ),
-            OutlinedButton.icon(
-              onPressed: enabled && photos.length < 4
-                  ? () => pick('photo', true)
-                  : null,
-              icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('Tomar fotografía'),
-            ),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AddMorePhotos(
+            enabled: enabled && photos.length < 4,
+            full: photos.length >= 4,
+            onGallery: () => pick('photo', false),
+            onCamera: () => pick('photo', true),
+          ),
         ),
         TextButton.icon(
           onPressed: busy ? null : refresh,
@@ -569,6 +566,84 @@ class PersonalPhotos extends StatelessWidget {
       spacing: 12,
       runSpacing: 12,
       children: [for (var i = 0; i < photos.length; i++) tile(photos[i], i)],
+    );
+  }
+}
+
+/// Editor-only action. It is never included in the public profile header.
+class AddMorePhotos extends StatelessWidget {
+  const AddMorePhotos({
+    super.key,
+    required this.enabled,
+    required this.full,
+    required this.onGallery,
+    required this.onCamera,
+  });
+  final bool enabled, full;
+  final VoidCallback onGallery, onCamera;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopupMenuButton<bool>(
+      enabled: enabled,
+      tooltip: full ? 'Límite de 4 fotografías alcanzado' : 'Añadir más fotos',
+      onSelected: (camera) => camera ? onCamera() : onGallery(),
+      itemBuilder: (_) => const [
+        PopupMenuItem(
+          value: false,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.photo_library_outlined),
+              SizedBox(width: 10),
+              Flexible(child: Text('Seleccionar desde galería')),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.camera_alt_outlined),
+              SizedBox(width: 10),
+              Flexible(child: Text('Tomar fotografía')),
+            ],
+          ),
+        ),
+      ],
+      child: Container(
+        width: 148,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          border: Border.all(color: colors.outline),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add_rounded, size: 32, color: colors.onSurface),
+            const SizedBox(height: 8),
+            Text(
+              'Añadir más fotos',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (full)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Límite de 4 fotos',
+                  style: TextStyle(color: colors.onSurface, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

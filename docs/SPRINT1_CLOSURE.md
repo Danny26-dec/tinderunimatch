@@ -1,10 +1,10 @@
-﻿# MatchU · Solo lo indispensable para cerrar el Sprint 1
+# MatchU · Solo lo indispensable para cerrar el Sprint 1
 
-29 HU acreditadas; pendientes HU-16, HU-27 y HU-28. Las confirmaciones personales recibidas desde la web pública con Wi-Fi acreditan las tres vistas, carga de fotos y consulta privada del carnet. No se repiten esos casos ni la aprobación/rechazo, notificaciones o contraseñas ya confirmados.
+30 HU acreditadas; pendientes HU-27 y HU-28. HU-16 confirmada personalmente por la responsable. Las confirmaciones personales recibidas desde la web pública con Wi-Fi acreditan las tres vistas, carga de fotos y consulta privada del carnet. No se repiten esos casos ni la aprobación/rechazo, notificaciones o contraseñas ya confirmados.
 
 ## Cuenta propietaria · únicamente lo que aún no se haya comprobado
 
-- HU-16: Inicio debe mostrar saludo personal y accesos correctos.
+- HU-16 aprobada: no repetir saludo ni accesos ya confirmados.
 - HU-27: Vista previa debe mostrar fotos y datos públicos, sin correo, fecha completa ni carnet.
 - HU-28: activar voluntariamente Perfil visible con el perfil completo/aprobado, recargar para comprobar persistencia; desactivar y recargar. Si ya se probó, basta comunicar el resultado. No se modifica automáticamente la visibilidad para fabricar evidencia.
 

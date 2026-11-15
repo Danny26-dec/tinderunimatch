@@ -436,6 +436,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           builder: (context, snapshot) =>
               widget.mediaBuilder?.call(snapshot.data ?? {}, refreshPublic) ??
               MediaUploader(
+                profile: snapshot.data ?? {},
                 onChanged: refreshPublic,
                 profileReady:
                     (snapshot.data?['career'] ??

@@ -2,7 +2,7 @@
 
 Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 32 del Sprint 1. Revisión del 15/11/2026 (America/La_Paz). Se conserva el avance existente de otros sprints, con su desarrollo pausado hasta cerrar este sprint.
 
-**29/32 aprobadas; 3 pendientes de validación final: HU-16, HU-27 y HU-28.** No se detectó un error funcional nuevo en esas tres. No se atribuyen resultados de emuladores a producción. Compilar o publicar no equivale a completar un recorrido real pendiente.
+**30/32 aprobadas; 2 pendientes de validación final: HU-27 y HU-28.** No se detectó un error funcional nuevo en esas dos. No se atribuyen resultados de emuladores a producción. Compilar o publicar no equivale a completar un recorrido real pendiente.
 
 | HU | Nombre oficial | Estado | Evidencia de funcionamiento y alcance |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 | HU-13 | Términos y condiciones | Aprobada | Consulta y condiciones aprobadas incorporadas: carnet 30 días, auditoría 12 meses; contacto interno pendiente explícito, sin correo inventado ni purgas. |
 | HU-14 | Temas | Aprobada | Oscuro predeterminado, cambio manual y persistencia probados. Paletas originales y contraste semántico AA en ambos temas. |
 | HU-15 | Navegación y ajustes | Aprobada | Cinco pestañas implementadas; tres vistas públicas confirmadas; campana y Configuración compactos cubiertos por pruebas anteriores. |
-| HU-16 | Bienvenida | Pendiente de validación final | Saludo y accesos Descubrir/Editar cubiertos por pruebas adaptables en dos temas. Falta confirmar recorrido real de esta pantalla. |
+| HU-16 | Bienvenida | Aprobada | Responsable confirma saludo y botones Descubrir/Editar funcionando. Saludo ajustado a 24 px seminegrita y probado sin repetir su recorrido personal. |
 | HU-17 | Gestionar categorías | Aprobada | 22 semillas reales; CRUD, duplicados, permiso y Otros protegido al final probados. |
 | HU-18 | Completar perfil | Aprobada | Perfil real completo guardado; fecha privada, edad y validaciones de servidor comprobadas. |
 | HU-19 | Información académica | Aprobada | Carrera propia única de texto libre y semestre persistidos; Guardar y recuperación del formulario probados. |
@@ -51,4 +51,4 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 
 ## Única intervención pendiente
 
-Desde la cuenta propietaria: comprobar saludo y accesos en Inicio; abrir Vista previa y comprobar fotos/datos públicos sin correo/carnet; activar voluntariamente Perfil visible, recargar, desactivar y recargar. Confirmar cada resultado o error. No repetir rechazo/aprobación, notificaciones, contraseñas ni cargas ya confirmadas. No se marca 32/32 hasta obtener esta evidencia o completar una comprobación real equivalente.
+Desde la cuenta propietaria: abrir Vista previa y comprobar fotos/datos públicos sin correo/carnet; activar voluntariamente Perfil visible, recargar, desactivar y recargar. Confirmar cada resultado o error. No repetir rechazo/aprobación, notificaciones, contraseñas ni cargas ya confirmadas. No se marca 32/32 hasta obtener esta evidencia o completar una comprobación real equivalente.

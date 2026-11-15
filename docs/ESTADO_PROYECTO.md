@@ -10,7 +10,7 @@
 Commit ed4be95 conserva el Sprint 1 antes de incorporar Sprint 2. Credenciales de Cloudinary excluidas por .gitignore; comprobación de aislamiento sin filtraciones. No se cambió ningún plan ni se activó facturación.
 
 ### Sprint 1
-29 historias con criterio acreditado. HU-08 validada por Authentication y HU-15/HU-20 por confirmación personal y evidencias previas; siguen pendientes HU-16, HU-27 y HU-28; motivos y evidencias individuales en SPRINT1_STATUS.md. Publicar/compilar no cierra esas validaciones.
+30 historias con criterio acreditado. HU-08 validada por Authentication y HU-15/HU-20 por confirmación personal y evidencias previas; HU-16 confirmada personalmente; siguen pendientes HU-27 y HU-28; motivos y evidencias individuales en SPRINT1_STATUS.md. Publicar/compilar no cierra esas validaciones.
 
 ### Sprint 2: implementación esencial inicial
 - Intereses, pasatiempos, intenciones y preferencias separados del perfil. Chips eliminables, Otros abre texto personalizado; no se guarda literalmente Otros. Carreras múltiples, rango de edad, género y ciudad opcional. Persistencia privada mediante backend.
@@ -62,7 +62,7 @@ Sincronización anterior de estabilización: reglas publicadas en base-af85d; ve
 - Chrome abrió Hosting en un contexto invitado aislado: Flutter/Firebase iniciados, petición real Hosting → Render correcta, preflight con Authorization válido, token inválido denegado, cero peticiones al API local y cero excepciones observadas. Esto es una prueba de navegador y origen público, no evidencia de un teléfono físico.
 - Dos pruebas de configuración HTTPS aprobadas, flutter analyze limpio y build release correcto. Hosting sirve exactamente la compilación publicada, verificada por SHA-256, con el endpoint Render incluido.
 - Registro, enlaces de correo y acceso personal por contraseña conservan sus evidencias anteriores; no se declara una nueva prueba completa de esos flujos desde un móvil. Aprobación y notificaciones conservan las confirmaciones personales existentes. No se elevó una cuenta adicional a administrador para probar: la vista Administrador de la propietaria comparte su sesión privilegiada y los administradores independientes conservan la cobertura previa en emulador.
-- La responsable confirmó las tres vistas, fotos y carnet privados desde la web pública con Wi-Fi. No se exige repetirlo con datos móviles; el cierre restante corresponde únicamente a HU-16/27/28.
+- La responsable confirmó las tres vistas, fotos y carnet privados desde la web pública con Wi-Fi. No se exige repetirlo con datos móviles; el cierre restante corresponde únicamente a HU-27/28.
 - Publicación reproducible: tool/publish-web.ps1 comprueba el backend, compila, verifica aislamiento de secretos y despliega únicamente Hosting de base-af85d; detiene la publicación ante un fallo.
 
 Publicación pública actual confirmada: versión Hosting d9a376356f008e23, endpoint HTTPS https://tinderunimatch.onrender.com. Comprobación de aislamiento con las credenciales locales de Cloudinary y la clave privada Firebase: sin coincidencias en frontend ni archivos versionados; JSON privado excluido de Git. Sin cambios de roles, permisos, reglas ni planes en esta conexión pública.
@@ -70,7 +70,7 @@ Publicación pública actual confirmada: versión Hosting d9a376356f008e23, endp
 
 ### Confirmación de la responsable y contraste global
 
-La responsable confirma personalmente desde la web pública con Wi-Fi: acceso a Estudiante, Administrador y Superadministrador, carga de fotografías y consulta privada del carnet. Se conserva esta evidencia y no se repiten esos recorridos. Con las evidencias previas de persistencia y acciones aisladas, HU-15 y HU-20 quedan acreditadas; permanecen pendientes HU-16, HU-27 y HU-28.
+La responsable confirma personalmente desde la web pública con Wi-Fi: acceso a Estudiante, Administrador y Superadministrador, carga de fotografías y consulta privada del carnet. Se conserva esta evidencia y no se repiten esos recorridos. Con las evidencias previas de persistencia y acciones aisladas, HU-15 y HU-20 quedan acreditadas; HU-16 confirmada posteriormente; permanecen pendientes HU-27 y HU-28.
 
 Colores y componentes centralizados en lib/match_theme.dart. Selección #78356F con blanco (8,28:1); texto #3E243C en superficies claras y #FCECF8 en superficies oscuras. Contenedores, chips, segmentos, navegación, campos, menús, calendarios, diálogos, botones y mensajes comparten colores semánticos explícitos. Se eliminan opacidades del texto secundario que reducían la legibilidad; el texto sobre fotos tiene un fondo oscuro protegido y la hora del mensaje propio usa el color de su burbuja. Se conservan las paletas decorativas y los temas manuales/persistentes.
 
@@ -99,9 +99,17 @@ Pruebas aprobadas: 7 de integración contra emuladores, 1 de rutas HTTP contra A
 Render confirmado y comprobado en da5927bc3656; Hosting actualizado a 6dd276e9f7f1b903 y verificado por SHA-256. Consulta pública autenticada: propietaria 200 y estudiante 403 en listado, sin crear denuncias ficticias. La prueba positiva de evidencia y resolución requiere una denuncia legítima/autorizada; no se simula en producción. La versión pública anterior permanece estable mientras se prepara el despliegue.
 ### Prioridad actual: cierre del Sprint 1
 
-Desarrollo de Sprint 2 y 3 pausado por instrucción de la responsable; se conservan las funciones ya implementadas. Documento oficial leído directamente: 94 HU, 32 del Sprint 1. Matriz consolidada con nombres oficiales y evidencias en [SPRINT1_STATUS.md](SPRINT1_STATUS.md). Continúan 29 aprobadas y 3 pendientes de validación final (16/27/28), sin convertir pruebas aisladas en evidencia de producción.
+Desarrollo de Sprint 2 y 3 pausado por instrucción de la responsable; se conservan las funciones ya implementadas. Documento oficial leído directamente: 94 HU, 32 del Sprint 1. Matriz consolidada con nombres oficiales y evidencias en [SPRINT1_STATUS.md](SPRINT1_STATUS.md). Continúan 30 aprobadas y 2 pendientes de validación final (27/28), sin convertir pruebas aisladas en evidencia de producción.
 
 Verificación actual real de solo lectura: ambas cuentas autorizadas verificadas; dos fotografías y principal/portada persistidas, perfil propietario completo/elegible, visible=false, privilegios owner intactos. No se activó el perfil sin decisión voluntaria. Cuatro pruebas adicionales de UI de visibilidad aprobadas (ciclo, recreación de pantalla y rechazo, ambos temas), flutter analyze limpio. El contraste centralizado conserva la evidencia AA ya obtenida en ambos temas y roles.
 
 Corregido un error del script de publicación en Windows PowerShell 5: un aviso informativo de Flutter por stderr abortaba con ErrorActionPreference=Stop. Ahora se evalúa el código de salida de compilación; el build fallido sigue impidiendo desplegar. Un timeout posterior de Google se resolvió reintentando únicamente el despliegue. Hosting finalmente confirma release completa y el artefacto servido coincide por SHA-256.
 La comprobación visual autenticada adicional de bienvenida/vista previa en Chrome quedó inconclusa (instrumentación/sesión temporal); no se le atribuye aprobación ni se considera un fallo funcional confirmado de la aplicación. Se conserva la confirmación personal pendiente y la cobertura anterior de componentes. No se generaron escrituras de perfil.
+
+### Ajustes visuales de cierre del Sprint 1
+
+HU-16 confirmada personalmente: saludo y accesos correctos; aprobada. Saludo cambiado a 24 px y peso 600. Cabecera compartida entre edición y vista pública: portada 16:9, avatar circular pequeño superpuesto abajo a la izquierda y nombre/edad/carrera debajo. Carrusel con portada y solo fotos adicionales, flechas, indicadores y gesto táctil; sin adicionales muestra solo portada. Principal y portada pueden usar el mismo archivo. No se modificaron fotos ni documentos de producción.
+
+El recuadro + / Añadir más fotos vive exclusivamente en edición y ofrece galería/cámara, usando las mismas rutas existentes y el límite de cuatro fotos. La vista pública mantiene una lista explícita de datos permitidos y no incluye botones de edición, correo ni carnet. Se conserva el contraste de ambos temas y la adaptación móvil/escritorio.
+
+9 pruebas nuevas aprobadas (cabecera, geometría, carrusel/gesto, privacidad, selector/límite y saludo). Las 9 pruebas de regresión afectadas de fotos y chips también aprobaron. Se corrigió el desbordamiento descubierto en el menú; se repitieron solo las 9 pruebas nuevas, todas aprobadas. flutter analyze sin incidencias. Son pruebas de componentes con imágenes locales, no nuevas cargas reales ni validación física de cámara. Sprint 2 y 3 continúan pausados; HU-27/28 conservan la validación final pendiente.

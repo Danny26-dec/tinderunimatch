@@ -1,10 +1,232 @@
-import 'match_theme.dart';
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import 'backend.dart';
+
+/// Shared read-only header; editing actions are deliberately kept outside it.
+class ProfilePhotoHeader extends StatelessWidget {
+  const ProfilePhotoHeader({
+    super.key,
+    required this.profile,
+    required this.photos,
+  });
+  final Map<String, dynamic> profile;
+  final List<Map<String, dynamic>> photos;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Map<String, dynamic>? selected(String flag, String field) {
+      for (final photo in photos) {
+        if (photo[flag] == true ||
+            (profile[field] != null && photo['id'] == profile[field])) {
+          return photo;
+        }
+      }
+      return null;
+    }
+
+    final main =
+        selected('main', 'mainPhotoId') ??
+        (photos.isEmpty ? null : photos.first);
+    final cover = selected('cover', 'coverPhotoId') ?? main;
+    final slides = <Map<String, dynamic>>[
+      ?cover,
+      ...photos.where((p) => p['id'] != cover?['id'] && p['id'] != main?['id']),
+    ];
+    final name = profile['firstName'] ?? profile['displayName'] ?? '';
+    final age = profile['age'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 38),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: _CoverGallery(
+                    key: ValueKey(slides.map((p) => p['id']).join('|')),
+                    photos: slides,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 20,
+              bottom: 0,
+              child: Container(
+                width: 84,
+                height: 84,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: ClipOval(
+                  child: _ProfileImage(photo: main, label: 'Foto de perfil'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                age == null ? '$name' : '$name, $age',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                (profile['career'] ?? profile['careerLabel'] ?? '').toString(),
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileImage extends StatelessWidget {
+  const _ProfileImage({required this.photo, required this.label});
+  final Map<String, dynamic>? photo;
+  final String label;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget fallback() => ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: Icon(Icons.person_outline, color: colors.onSurface, size: 40),
+      ),
+    );
+    return Semantics(
+      label: label,
+      image: true,
+      child: photo?['bytes'] is Uint8List
+          ? Image.memory(
+              photo!['bytes'] as Uint8List,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => fallback(),
+            )
+          : fallback(),
+    );
+  }
+}
+
+class _CoverGallery extends StatefulWidget {
+  const _CoverGallery({super.key, required this.photos});
+  final List<Map<String, dynamic>> photos;
+  @override
+  State<_CoverGallery> createState() => _CoverGalleryState();
+}
+
+class _CoverGalleryState extends State<_CoverGallery> {
+  final pager = PageController();
+  int current = 0;
+  @override
+  void dispose() {
+    pager.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final multiple = widget.photos.length > 1;
+    Widget arrow(bool next) => IconButton.filledTonal(
+      tooltip: next ? 'Foto siguiente' : 'Foto anterior',
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+      ),
+      onPressed: () => pager.animateToPage(
+        (current + (next ? 1 : -1)) % widget.photos.length,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      ),
+      icon: Icon(next ? Icons.chevron_right : Icons.chevron_left),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (widget.photos.isEmpty)
+          const _ProfileImage(photo: null, label: 'Foto de portada')
+        else
+          PageView.builder(
+            controller: pager,
+            itemCount: widget.photos.length,
+            onPageChanged: (value) => setState(() => current = value),
+            itemBuilder: (_, i) => _ProfileImage(
+              photo: widget.photos[i],
+              label: i == 0 ? 'Foto de portada' : 'Fotografía adicional',
+            ),
+          ),
+        if (multiple) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: arrow(false),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: arrow(true),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.photos.length; i++)
+                      Semantics(
+                        label: 'Fotografía ${i + 1} de ${widget.photos.length}',
+                        selected: i == current,
+                        child: Container(
+                          width: i == current ? 16 : 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                            color: i == current
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class ProfilePreview extends StatefulWidget {
   const ProfilePreview({super.key, required this.profile});
@@ -120,14 +342,6 @@ class PublicProfileCard extends StatefulWidget {
 }
 
 class _PublicProfileCardState extends State<PublicProfileCard> {
-  int current = 0;
-  final pager = PageController();
-  @override
-  void dispose() {
-    pager.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = widget.profile;
@@ -135,129 +349,7 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (widget.photos.isEmpty)
-                ColoredBox(
-                  color: colors.surfaceContainerHighest,
-                  child: const Center(
-                    child: Icon(Icons.person_outline, size: 80),
-                  ),
-                )
-              else
-                PageView.builder(
-                  controller: pager,
-                  itemCount: widget.photos.length,
-                  onPageChanged: (v) => setState(() => current = v),
-                  itemBuilder: (ctx, i) => Image.memory(
-                    widget.photos[i]['bytes'] as Uint8List,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const Center(child: Text('Fotografía no disponible')),
-                  ),
-                ),
-              const IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.center,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00181024), Color(0xF2181024)],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < widget.photos.length; i++)
-                      Expanded(
-                        child: Container(
-                          height: 4,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            color: i == current
-                                ? MatchColors.darkText
-                                : const Color(0x6678265C),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (widget.photos.length > 1) ...[
-                Positioned(
-                  left: 4,
-                  top: 120,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Foto anterior',
-                    onPressed: current == 0
-                        ? null
-                        : () => pager.previousPage(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                          ),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                ),
-                Positioned(
-                  right: 4,
-                  top: 120,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Foto siguiente',
-                    onPressed: current == widget.photos.length - 1
-                        ? null
-                        : () => pager.nextPage(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                          ),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ),
-              ],
-              Positioned(
-                left: 24,
-                right: 24,
-                bottom: 24,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: MatchColors.night.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${p['firstName'] ?? p['displayName'] ?? ''}, ${p['age'] ?? ''}',
-                        style: const TextStyle(
-                          color: MatchColors.darkText,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        (p['career'] ?? p['careerLabel'] ?? '').toString(),
-                        style: const TextStyle(
-                          color: MatchColors.darkText,
-                          fontSize: 17,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ProfilePhotoHeader(profile: p, photos: widget.photos),
         Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
