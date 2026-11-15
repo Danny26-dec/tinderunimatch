@@ -77,3 +77,11 @@ Colores y componentes centralizados en lib/match_theme.dart. Selección #78356F 
 Pruebas de esta modificación: 24 pruebas Flutter aprobadas (contraste, componentes efectivos de los tres roles en ambos temas, disposición adaptable y privacidad de vista previa). Tras ajustar estados seleccionados/deshabilitados se repitieron solo las 8 de contraste afectadas: aprobadas. Cálculo WCAG por luminancia relativa: pares semánticos, fondos pastel, degradados muestreados y texto sobre fotos >=4,5:1. No equivale a certificar todos los criterios WCAG ajenos al contraste. Análisis sin incidencias.
 
 Contraste publicado en Firebase Hosting (versión 1d614a5d82f03c0a), revisado visualmente en Chrome con los dos temas mediante contexto invitado aislado. Capturas locales en build/visual, sin datos de usuarios ni cambios de preferencias reales. La comprobación matemática de selección blanco/#78356F es 8,28:1. No se modifican roles, Firebase, Cloudinary ni planes.
+
+### Sprint 2 — HU-38 y HU-39
+
+Implementación conectada a Descubrir: coincidencia por día/mes de cumpleaños y por signo occidental convencional. Se calculan exclusivamente en el backend usando fechas privadas; la respuesta solo agrega sameBirthday, sameZodiac y el nombre del signo compartido. No publica fecha completa, año, correo o carnet, ni guarda datos derivados en los perfiles. Se mantienen todos los filtros de elegibilidad, visibilidad, bloqueos y votos.
+
+Convención de signos por rangos de calendario: https://www.astrology.com/zodiac-signs (no es una carta astronómica con hora/lugar). La interfaz muestra chips compactos con el contraste global corregido; las fechas ausentes o inválidas no generan coincidencias.
+
+Pruebas nuevas: 4 unitarias de fechas/límites/bisiestos/privacidad, 1 de integración real contra Firestore del emulador de Descubrir y 2 de interfaz en ambos temas: aprobadas. Solo fixtures del emulador; no se crearon perfiles de producción ni se modificaron los de las cuentas autorizadas. La comprobación de coincidencias entre dos estudiantes reales sigue pendiente de perfiles elegibles y visibles. Publicación del backend en Render pendiente de verificar después del push; el cliente es compatible con el backend anterior mientras tanto.

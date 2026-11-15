@@ -269,6 +269,32 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (p['sameBirthday'] == true)
+                    Chip(
+                      backgroundColor: colors.primaryContainer,
+                      avatar: Icon(
+                        Icons.cake_outlined,
+                        size: 18,
+                        color: colors.onPrimaryContainer,
+                      ),
+                      label: Text(
+                        'Cumpleaños en común',
+                        style: TextStyle(color: colors.onPrimaryContainer),
+                      ),
+                    ),
+                  if (p['sameZodiac'] == true && p['sharedZodiac'] is String)
+                    Chip(
+                      backgroundColor: colors.primaryContainer,
+                      avatar: Icon(
+                        Icons.auto_awesome_outlined,
+                        size: 18,
+                        color: colors.onPrimaryContainer,
+                      ),
+                      label: Text(
+                        'Mismo signo · ${p['sharedZodiac']}',
+                        style: TextStyle(color: colors.onPrimaryContainer),
+                      ),
+                    ),
                   if (p['city'] != null)
                     Chip(
                       avatar: const Icon(Icons.location_on_outlined, size: 18),
