@@ -7,6 +7,7 @@ const {auth,db,FieldValue:F,Timestamp}=services();
 const time=()=>F.serverTimestamp();
 const {createMediaService,MAX_BYTES}=require('./media.cjs');
 const media=createMediaService({db,F});
+const social=require('./social.cjs').createSocial({db,F,media});
 const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
 async function identity(req){
  const match=/^Bearer (.+)$/.exec(req.headers.authorization||'');check(match,'Inicia sesión',401);
@@ -20,6 +21,7 @@ async function identity(req){
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
 async function route(path,b,i){
  const {uid,user,staff,token}=i;
+ if(path.startsWith('/social/'))return social.route(path,b,i);
  if(path==='/media/status')return media.status();
  if(path==='/media/photos')return media.photos(uid);
  if(path==='/media/select')return media.select(uid,b);
@@ -83,10 +85,10 @@ async function route(path,b,i){
 const server=http.createServer(async(req,res)=>{
  const requestId=crypto.randomBytes(8).toString('hex');
  const origin=req.headers.origin;
- const allowed=origin&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+ const allowed=origin&&(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)||['https://base-af85d.web.app','https://base-af85d.firebaseapp.com'].includes(origin));
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
- if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.writeHead(204);return res.end();}
+ if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
   if(['/media/photo','/media/card-upload'].includes(req.url)){
@@ -94,7 +96,7 @@ const server=http.createServer(async(req,res)=>{
    const result=await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
   }
   let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}
-  const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);res.writeHead(200);res.end(JSON.stringify(result));
+  const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);if(Buffer.isBuffer(result)){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(result);}else{res.writeHead(200);res.end(JSON.stringify(result));}
  }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
 });
 server.listen(Number(process.env.MATCHU_ENV==='emulator'?8788:8787),'127.0.0.1',()=>console.log(process.env.MATCHU_ENV==='emulator'?'MatchU backend de pruebas: 127.0.0.1:8788 — demo-matchu':'MatchU backend local: 127.0.0.1:8787 — base-af85d'));

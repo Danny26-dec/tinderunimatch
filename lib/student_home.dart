@@ -1,3 +1,4 @@
+import 'social_pages.dart';
 import 'match_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -39,18 +40,9 @@ class _StudentHomeState extends State<StudentHome> {
                     onDiscover: () => setState(() => tab = 1),
                     onEdit: () => setState(() => tab = 4),
                   ),
-                if (tab >= 1 && tab <= 3)
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      [
-                        '',
-                        'Descubrir estará disponible próximamente. Puedes completar tu perfil y su verificación.',
-                        'Tus conexiones estarán disponibles próximamente.',
-                        'Los chats estarán disponibles próximamente.',
-                      ][tab],
-                    ),
-                  ),
+                if (tab == 1) const SocialDiscover(),
+                if (tab == 2) const SocialConnections(),
+                if (tab == 3) const SocialConnections(chats: true),
                 if (tab == 4) const ConstrainedProfileEditor(),
                 const SizedBox(height: 20),
               ],
@@ -478,12 +470,15 @@ class _ProfileEditorState extends State<ProfileEditor> {
                   },
           ),
         ),
-        const Card(
+        Card(
           child: ListTile(
-            enabled: false,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const PreferencesPage()),
+            ),
             leading: Icon(Icons.tune),
             title: Text('Mis intereses y preferencias'),
-            subtitle: Text('Disponible en el Sprint 2.'),
+            subtitle: Text('Gustos propios y personas que quieres conocer.'),
           ),
         ),
         const SizedBox(height: 24),

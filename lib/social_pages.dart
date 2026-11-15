@@ -1,0 +1,825 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'backend.dart';
+import 'profile_preview.dart';
+import 'match_visuals.dart';
+
+class SocialDiscover extends StatefulWidget {
+  const SocialDiscover({super.key});
+  @override
+  State<SocialDiscover> createState() => _SocialDiscoverState();
+}
+
+class _SocialDiscoverState extends State<SocialDiscover> {
+  List<Map<String, dynamic>> items = [];
+  String? cursor;
+  bool busy = true;
+  String? error;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load({bool next = false}) async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await Backend.call(
+        '/social/discover',
+        next ? {'cursor': cursor} : {},
+      );
+      if (mounted) {
+        setState(() {
+          items = List<Map<String, dynamic>>.from(result['items']);
+          cursor = result['cursor'];
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> vote(String kind) async {
+    final candidate = items.first;
+    setState(() => busy = true);
+    try {
+      final result = await Backend.call('/social/vote', {
+        'uid': candidate['uid'],
+        'kind': kind,
+      });
+      if (!mounted) return;
+      setState(() => items.removeAt(0));
+      if (result['matched'] == true) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('¡Es un Match!'),
+            content: const Text('El interés es mutuo. Ya pueden conversar.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Seguir descubriendo'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SocialChat(
+                        matchId: result['matchId'],
+                        name: candidate['displayName'] ?? 'Match',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Abrir chat'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Descubrir',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Mis intereses y preferencias',
+            onPressed: () =>
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PreferencesPage(),
+                  ),
+                ).then((_) {
+                  if (mounted) load();
+                }),
+            icon: const Icon(Icons.tune),
+          ),
+          IconButton(
+            tooltip: 'Actualizar',
+            onPressed: busy ? null : () => load(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      if (busy) const LinearProgressIndicator(),
+      if (error != null)
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Text(error!),
+              TextButton(
+                onPressed: () => load(),
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        ),
+      if (!busy && error == null && items.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Icon(Icons.favorite_border, size: 48),
+              const SizedBox(height: 12),
+              const Text(
+                'No hay perfiles disponibles con estos filtros. Nunca mostramos perfiles de prueba.',
+              ),
+              if (cursor != null)
+                TextButton(
+                  onPressed: () => load(next: true),
+                  child: const Text('Buscar más perfiles'),
+                ),
+            ],
+          ),
+        ),
+      if (items.isNotEmpty && error == null)
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            children: [
+              DiscoveredCard(
+                key: ValueKey(items.first['uid']),
+                profile: items.first,
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : () => vote('pass'),
+                    icon: const Icon(Icons.close),
+                    label: const Text('Pass'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : () => vote('superlike'),
+                    icon: const Icon(Icons.star),
+                    label: const Text('Superlike'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: busy ? null : () => vote('like'),
+                    icon: const Icon(Icons.favorite),
+                    label: const Text('Like'),
+                  ),
+                ],
+              ),
+              TextButton.icon(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final target = items.first['uid'];
+                        try {
+                          await Backend.call('/social/block', {'uid': target});
+                          if (mounted) setState(() => items.removeAt(0));
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        }
+                      },
+                icon: const Icon(Icons.block, size: 16),
+                label: const Text('Bloquear perfil'),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+class DiscoveredCard extends StatefulWidget {
+  const DiscoveredCard({super.key, required this.profile});
+  final Map<String, dynamic> profile;
+  @override
+  State<DiscoveredCard> createState() => _DiscoveredCardState();
+}
+
+class _DiscoveredCardState extends State<DiscoveredCard> {
+  late final Future<List<Map<String, dynamic>>> photos = load();
+  Future<List<Map<String, dynamic>>> load() async {
+    final ids = List<String>.from(widget.profile['photoIds'] ?? []);
+    ids.sort(
+      (a, b) => a == widget.profile['mainPhotoId']
+          ? -1
+          : b == widget.profile['mainPhotoId']
+          ? 1
+          : 0,
+    );
+    return Future.wait(
+      ids.map(
+        (id) async => {
+          'id': id,
+          'bytes': await Backend.image('/social/photo', {
+            'uid': widget.profile['uid'],
+            'id': id,
+          }),
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: FutureBuilder<List<Map<String, dynamic>>>(
+      future: photos,
+      builder: (context, s) {
+        if (s.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'No se pudieron abrir las fotos de este perfil. Actualiza para reintentar.',
+            ),
+          );
+        }
+        if (!s.hasData) {
+          return const SizedBox(
+            height: 280,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return PublicProfileCard(profile: widget.profile, photos: s.data!);
+      },
+    ),
+  );
+}
+
+class PreferencesPage extends StatefulWidget {
+  const PreferencesPage({super.key});
+  @override
+  State<PreferencesPage> createState() => _PreferencesPageState();
+}
+
+class _PreferencesPageState extends State<PreferencesPage> {
+  final city = TextEditingController();
+  RangeValues ages = const RangeValues(18, 100);
+  String gender = 'Todos';
+  bool busy = true;
+  String? error;
+  final selections = <String, List<String>>{
+    'interests': [],
+    'hobbies': [],
+    'careers': [],
+    'intentions': [],
+  };
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  @override
+  void dispose() {
+    city.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    try {
+      final r = await Backend.call('/social/preferences/get');
+      final p = r['preferences'] as Map<String, dynamic>?;
+      if (p != null) {
+        for (final k in selections.keys) {
+          selections[k] = List<String>.from(p[k] ?? []);
+        }
+        city.text = p['city'] ?? '';
+        gender = p['gender'] ?? 'Todos';
+        ages = RangeValues(
+          (p['minAge'] ?? 18).toDouble(),
+          (p['maxAge'] ?? 100).toDouble(),
+        );
+      }
+    } catch (e) {
+      error = '$e';
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> save() async {
+    setState(() => busy = true);
+    try {
+      await Backend.call('/social/preferences/save', {
+        ...selections,
+        'city': city.text,
+        'gender': gender,
+        'minAge': ages.start.round(),
+        'maxAge': ages.end.round(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Intereses y preferencias guardados.')),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Mis intereses y preferencias')),
+    body: MatchPageBackground(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (error != null) Text(error!),
+                ProfileSection(
+                  title: 'Sobre mí',
+                  icon: Icons.interests,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      options('interests', 'Mis intereses', 'interests'),
+                      const SizedBox(height: 20),
+                      options('hobbies', 'Mis pasatiempos', 'hobbies'),
+                      const SizedBox(height: 20),
+                      options(
+                        'intentions',
+                        'Busco una conexión de',
+                        'intention',
+                      ),
+                    ],
+                  ),
+                ),
+                ProfileSection(
+                  title: 'Personas que quiero conocer',
+                  icon: Icons.tune,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      options('careers', 'Carreras de interés', 'career'),
+                      const SizedBox(height: 20),
+                      Text('Edad: ${ages.start.round()}–${ages.end.round()}'),
+                      RangeSlider(
+                        values: ages,
+                        min: 18,
+                        max: 100,
+                        divisions: 82,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => ages = v),
+                      ),
+                      CompactDropdown<String>(
+                        initialValue: gender,
+                        decoration: const InputDecoration(labelText: 'Género'),
+                        items:
+                            ['Todos', 'Mujer', 'Hombre', 'Prefiero no decirlo']
+                                .map(
+                                  (s) => DropdownMenuItem(
+                                    value: s,
+                                    child: Text(s),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => gender = v!),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: city,
+                        decoration: const InputDecoration(
+                          labelText: 'Ciudad (opcional)',
+                          helperText: 'Déjala vacía para conocer personas de cualquier ciudad.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: busy ? null : save,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Guardar preferencias'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  Widget options(String key, String title, String type) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: selections[key]!
+            .map(
+              (v) => InputChip(
+                label: Text(v),
+                onDeleted: busy
+                    ? null
+                    : () => setState(() => selections[key]!.remove(v)),
+              ),
+            )
+            .toList(),
+      ),
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('categories')
+            .where('type', isEqualTo: type)
+            .snapshots(),
+        builder: (ctx, s) {
+          if (s.hasError) {
+            return const Text('No se pudieron cargar las categorías.');
+          }
+          final names =
+              (s.data?.docs
+                        .where((d) => d.data()['enabled'] == true)
+                        .map((d) => d.data()['label'] as String)
+                        .where((v) => v != 'Otros')
+                        .toSet()
+                        .toList() ??
+                    [])
+                ..sort();
+          return Wrap(
+            spacing: 6,
+            children: [
+              ...names
+                  .where((n) => !selections[key]!.contains(n))
+                  .map(
+                    (n) => ActionChip(
+                      label: Text(n),
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => selections[key]!.add(n)),
+                    ),
+                  ),
+              ActionChip(
+                label: const Text('Otros'),
+                avatar: const Icon(Icons.add, size: 16),
+                onPressed: busy ? null : () => custom(key),
+              ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+  Future<void> custom(String key) async {
+    final text = TextEditingController();
+    String? validation;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('Agregar opción personalizada'),
+          content: TextField(
+            controller: text,
+            maxLength: 100,
+            decoration: InputDecoration(
+              labelText: 'Escribe una opción',
+              errorText: validation,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final v = text.text.trim();
+                if (v.length < 2 ||
+                    v.toLowerCase() == 'otros' ||
+                    selections[key]!.any(
+                      (s) => s.toLowerCase() == v.toLowerCase(),
+                    )) {
+                  set(
+                    () => validation =
+                        'Escribe una opción válida que no esté repetida.',
+                  );
+                  return;
+                }
+                setState(() => selections[key]!.add(v));
+                Navigator.pop(ctx);
+              },
+              child: const Text('Agregar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    text.dispose();
+  }
+}
+
+class SocialConnections extends StatelessWidget {
+  const SocialConnections({super.key, this.chats = false});
+  final bool chats;
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('matches')
+          .where('members', arrayContains: uid)
+          .limit(50)
+          .snapshots(),
+      builder: (ctx, s) {
+        if (s.hasError) {
+          return const Text(
+            'No se pudieron cargar tus conexiones. Comprueba tu conexión.',
+          );
+        }
+        if (!s.hasData) return const LinearProgressIndicator();
+        final rows = s.data!.docs
+            .where((d) => d.data()['active'] == true)
+            .toList();
+        rows.sort(
+          (a, b) =>
+              ((b.data()['updatedAt'] as Timestamp?)?.millisecondsSinceEpoch ??
+                      0)
+                  .compareTo(
+                    (a.data()['updatedAt'] as Timestamp?)
+                            ?.millisecondsSinceEpoch ??
+                        0,
+                  ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              chats ? 'Chats' : 'Tus matches',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            if (rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Todavía no tienes conexiones activas. Un Match aparece cuando ambos expresan interés.',
+                ),
+              ),
+            ...rows.map((d) {
+              final p = d.data();
+              final other = (p['members'] as List).firstWhere((v) => v != uid);
+              final name = (p['names'] as Map?)?[other] ?? 'Estudiante';
+              return Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.favorite)),
+                  title: Text(name),
+                  subtitle: const Text('Conexión mutua · Abrir conversación'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SocialChat(matchId: d.id, name: name),
+                    ),
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Finalizar conexión',
+                    icon: const Icon(Icons.person_remove_outlined),
+                    onPressed: () async {
+                      final yes = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('¿Finalizar esta conexión?'),
+                          content: const Text('Ya no podrán enviar mensajes.'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancelar'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Finalizar'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (yes == true) {
+                        try {
+                          await Backend.call('/social/unmatch', {'uid': other});
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        }
+                      }
+                    },
+                  ),
+                ),
+              );
+            }),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class SocialChat extends StatefulWidget {
+  const SocialChat({super.key, required this.matchId, required this.name});
+  final String matchId, name;
+  @override
+  State<SocialChat> createState() => _SocialChatState();
+}
+
+class _SocialChatState extends State<SocialChat> {
+  final text = TextEditingController();
+  bool busy = false;
+  String? pendingId;
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> send() async {
+    if (text.text.trim().isEmpty || busy) return;
+    setState(() => busy = true);
+    pendingId ??=
+        '${DateTime.now().microsecondsSinceEpoch}_${FirebaseAuth.instance.currentUser!.uid}';
+    try {
+      await Backend.call('/social/message', {
+        'matchId': widget.matchId,
+        'text': text.text,
+        'requestId': pendingId,
+      });
+      text.clear();
+      pendingId = null;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.name)),
+      body: MatchPageBackground(
+        child: Column(
+          children: [
+            Expanded(
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('matches')
+                    .doc(widget.matchId)
+                    .collection('messages')
+                    .orderBy('createdAt', descending: true)
+                    .limit(100)
+                    .snapshots(),
+                builder: (context, s) {
+                  if (s.hasError) {
+                    return const Center(
+                      child: Text('Chat no disponible o conexión finalizada.'),
+                    );
+                  }
+                  if (!s.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final rows = s.data!.docs;
+                  if (rows.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        '¡Saluda! Este es el comienzo de una conversación.',
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    reverse: true,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: rows.length,
+                    itemBuilder: (context, n) {
+                      final m = rows[n].data();
+                      final mine = m['senderUid'] == uid;
+                      final date = (m['createdAt'] as Timestamp?)
+                          ?.toDate()
+                          .toLocal();
+                      final time = date == null
+                          ? 'Enviando…'
+                          : '${MaterialLocalizations.of(context).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
+                      return Align(
+                        alignment: mine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: mine
+                                ? Theme.of(context).colorScheme.primaryContainer
+                                : Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                m['text'],
+                                style: TextStyle(
+                                  color: mine
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                time,
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: text,
+                        enabled: !busy,
+                        maxLength: 2000,
+                        minLines: 1,
+                        maxLines: 4,
+                        onChanged: (_) => pendingId = null,
+                        decoration: const InputDecoration(
+                          hintText: 'Escribe un mensaje…',
+                          counterText: '',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Enviar mensaje',
+                      onPressed: busy ? null : send,
+                      icon: busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
