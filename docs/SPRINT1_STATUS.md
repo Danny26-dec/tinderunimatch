@@ -45,7 +45,7 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 
 Punto de restauración stabilization-base-4d0f625 en GitHub. Consulta real de solo lectura: dos fotografías, principal/portada guardadas, perfil propietario completo/elegible y tres vistas intactas; lecturas independientes consistentes. No se cambió la visibilidad real para fabricar evidencia de HU-28. Las 32 filas anteriores se revisaron contra las evidencias existentes; se mantiene su alcance y no se repiten aprobación/rechazo ni notificaciones reales.
 
-Se corrigieron configuración de producción del backend, dependencia de rutas personales, separación de secretos, destino local involuntario del cliente público y lectura de chats por cuentas suspendidas. Hosting público integral sigue bloqueado por falta de un backend HTTPS y sus credenciales privadas configuradas. Esa dependencia transversal no queda resuelta por los tests del emulador. Las HU-15/16/20/27/28 siguen pendientes de aceptación o recorrido real específico; no se describen como errores de código ya detectados.
+Se corrigieron configuración de producción del backend, dependencia de rutas personales, separación de secretos, destino local involuntario del cliente público y lectura de chats por cuentas suspendidas. El backend HTTPS ya está publicado y acreditado con consultas reales de Firebase/Cloudinary y CORS en el navegador. Falta la comprobación personal de acceso desde un segundo dispositivo. Las HU-15/16/20/27/28 siguen pendientes de aceptación o recorrido real específico; no se describen como errores de código ya detectados.
 
 ## Pruebas consolidadas, sin repetir suites innecesarias
 
@@ -63,6 +63,6 @@ Ver [únicamente lo indispensable para cerrar](SPRINT1_CLOSURE.md). La purga fí
 
 Sprint 1 conserva cinco historias pendientes de validación: HU-15 (recorrido de navegación), HU-16 (bienvenida), HU-20 (acciones de fotos/persistencia visual), HU-27 (vista previa con fotos reales) y HU-28 (activación/desactivación real). No se consideran aprobadas por publicar o compilar.
 
-Hosting publica la interfaz estática en base-af85d. El backend Node de operaciones protegidas y Cloudinary sigue siendo local (127.0.0.1:8787); su alojamiento público HTTPS está pendiente. No se habilitan Cloud Functions/Cloud Run ni facturación. La URL pública no constituye evidencia de funcionamiento integral remoto.
+Hosting publica la interfaz estática en base-af85d. El backend Node de operaciones protegidas y Cloudinary está publicado en https://tinderunimatch.onrender.com y validado por HTTPS. No se habilitan Cloud Functions/Cloud Run ni facturación. La URL pública no constituye evidencia de funcionamiento integral remoto.
 
 La propietaria autoriza iniciar el Sprint 2 antes del cierre formal del primero. Se preserva la matriz de evidencias del Sprint 1.

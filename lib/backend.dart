@@ -15,10 +15,7 @@ String resolveBackendBase(String configured, Uri page) {
   final localPage = ['localhost', '127.0.0.1', '::1'].contains(page.host);
   if (configured.trim().isEmpty) {
     if (localPage) return 'http://127.0.0.1:8787';
-    throw const ApiException(
-      'El servicio seguro todavía no está disponible en esta versión publicada. '
-      'Inténtalo cuando se complete la conexión del servidor.',
-    );
+    return 'https://tinderunimatch.onrender.com';
   }
   final url = Uri.tryParse(configured.trim());
   final host = url?.host.toLowerCase() ?? '';

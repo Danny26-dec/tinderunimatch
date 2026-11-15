@@ -5,8 +5,8 @@ void main() {
   final published = Uri.parse('https://base-af85d.web.app');
   test('la web pública nunca usa el backend local por defecto', () {
     expect(
-      () => resolveBackendBase('', published),
-      throwsA(isA<ApiException>()),
+      resolveBackendBase('', published),
+      'https://tinderunimatch.onrender.com',
     );
     for (final value in [
       'http://127.0.0.1:8787',

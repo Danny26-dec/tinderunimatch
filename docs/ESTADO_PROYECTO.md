@@ -3,6 +3,7 @@
 ### Enlaces
 - Código: https://github.com/Danny26-dec/tinderunimatch
 - Interfaz publicada: https://base-af85d.web.app
+- Backend público: https://tinderunimatch.onrender.com
 - Versión local integral: http://localhost:5858 (backend 127.0.0.1:8787 en este equipo).
 
 ### Versión estable
@@ -26,9 +27,9 @@ Estas funciones tienen código conectado a Firebase y pruebas en emulador; NO se
 - Hosting Sprint 1 publicado correctamente. Consulta pública HTTP 200; Authentication confirma localhost y base-af85d.web.app autorizados.
 
 ### Límites indispensables
-El backend Node NO está alojado públicamente. Hosting sirve archivos estáticos. Se corrigió el cliente para que localhost solo se use en desarrollo: una página pública necesita MATCHU_API HTTPS explícito y no envía tokens al localhost del visitante. Mientras no haya URL del backend, las operaciones protegidas muestran indisponibilidad explícita. No se activaron Cloud Functions/Cloud Run ni planes de pago.
+El backend Node está publicado en https://tinderunimatch.onrender.com y conectado realmente con Firebase base-af85d y Cloudinary. Hosting utiliza HTTPS de Render como destino de producción, también por defecto en el código; MATCHU_API permite configurarlo explícitamente y rechaza destinos privados en una página pública. Localhost se conserva únicamente para desarrollo. No se activaron Cloud Functions/Cloud Run ni planes de pago.
 
-Se necesita un alojamiento HTTPS gratuito/autorizado para Node con variables privadas y credenciales de servidor seguras para que la aplicación funcione íntegramente por Internet. Para usar la versión local, abrir localhost:5858 y mantener el backend ejecutándose en este equipo.
+La versión publicada no requiere mantener el backend en este equipo. Las credenciales permanecen en el servidor/Secret Files. Render Free puede demorar su primer acceso después de inactividad. La comprobación personal desde un segundo dispositivo está pendiente; no equivale a las consultas API automatizadas.
 
 Validación humana agrupada pendiente: revisar las cinco HU restantes; la segunda cuenta ya está verificada, pero todavía no tiene perfil/fotos/carnet/activación; con dos cuentas elegibles comprobar preferencias, descubrimiento real, reciprocidad y envío/recepción de chat en ambas sesiones. No es necesario repetir rechazo/aprobación ya confirmados.
 
@@ -45,9 +46,24 @@ Publicación registrada: Firebase confirmó reglas y Hosting correctos, versión
 - flutter analyze sin incidencias. No se repitieron los recorridos reales de aprobación, rechazo o notificaciones confirmados por la propietaria.
 - Evidencia real de solo lectura: ambas cuentas autorizadas verificadas; propietaria con dos fotos, principal/portada, perfil completo/elegible y tres vistas. La segunda cuenta mantiene únicamente Estudiante y aún no tiene perfil. Visible=false no prueba un ciclo de activación; HU-28 continúa pendiente.
 - Índices: consultas actuales usan índices automáticos de campo único (__name__, status, type, recipientUid, timestamp, email, members ARRAY_CONTAINS y messages.createdAt). No se requiere índice compuesto para las consultas implementadas; consultas reales members ARRAY_CONTAINS, categorías con dos igualdades (fusión de índices), estado de solicitud y orden por documento correctas. No se desplegó un archivo vacío que eliminara índices existentes.
-- Backend público y prueba entre dispositivos pendientes de la cuenta/secreto de Render. Configuración y pasos exactos en [BACKEND_PUBLICO.md](BACKEND_PUBLICO.md); no añadir método de pago. El plan gratuito sirve para demostración y puede suspenderse por inactividad/cuotas; no se declara una infraestructura de producción disponible.
+- Backend público desplegado por la propietaria y comprobado por HTTPS. Configuración y mantenimiento en [BACKEND_PUBLICO.md](BACKEND_PUBLICO.md); no añadir método de pago. Se mantienen los límites de inactividad/cuotas del plan gratuito.
 
 Instalación aislada con npm ci --omit=dev: 178 paquetes y módulos de servidor cargados correctamente; Firebase CLI no instalado en ese entorno. Compilación release correcta y Chrome con Flutter/Firebase/CanvasKit cargados, recursos HTTP 200 y sin errores de consola observados. Una instancia Web en 5858 y un backend en 8787. Lecturas reales antes/después del reinicio con la misma huella de fotos/carrera/visibilidad, sin escrituras. Cloudinary informa plan Free; no se cambió.
 
-Sincronización de estabilización confirmada: Hosting y reglas publicados exclusivamente en base-af85d; versión Hosting 0f9db85c74816913. La URL pública contiene el cliente que falla de forma explícita si no se configura MATCHU_API HTTPS, sin enviar tokens a localhost. El backend público sigue pendiente; no se declara comunicación entre dispositivos validada.
+Sincronización anterior de estabilización: reglas publicadas en base-af85d; versión Hosting 0f9db85c74816913. La conexión pública posterior se acredita en el apartado siguiente.
+
+
+### Conexión pública comprobada
+
+- /healthz: HTTP 200, proyecto base-af85d; CORS de Hosting autorizado, origen ajeno rechazado y solicitud sin sesión denegada.
+- Dos sesiones técnicas reales mediante Firebase Custom Token sobre las cuentas previamente autorizadas, sin cambiar claims: propietaria superadministradora/owner y estudiante sin privilegios. No son pruebas de ingreso mediante contraseña ni de un registro nuevo.
+- Render consultó Firebase y Cloudinary: servicio de medios listo en ambas cuentas, dos fotos de la propietaria listadas y una fotografía real leída; carnet privado real leído y cola administrativa consultada. Estudiante: equipo y carnet ajeno denegados con 403. Consultas de notificaciones por UID autorizadas sin leer ni modificar bandejas ajenas.
+- No se crearon perfiles, cargas, solicitudes, decisiones de revisión ni avisos de prueba en producción. Se generaron únicamente los eventos normales de sesión, acceso privado y denegación de las comprobaciones técnicas. No se repitió aprobación/rechazo ni se marcaron avisos como leídos.
+- Chrome abrió Hosting en un contexto invitado aislado: Flutter/Firebase iniciados, petición real Hosting → Render correcta, preflight con Authorization válido, token inválido denegado, cero peticiones al API local y cero excepciones observadas. Esto es una prueba de navegador y origen público, no evidencia de un teléfono físico.
+- Dos pruebas de configuración HTTPS aprobadas, flutter analyze limpio y build release correcto. Hosting sirve exactamente la compilación publicada, verificada por SHA-256, con el endpoint Render incluido.
+- Registro, enlaces de correo y acceso personal por contraseña conservan sus evidencias anteriores; no se declara una nueva prueba completa de esos flujos desde un móvil. Aprobación y notificaciones conservan las confirmaciones personales existentes. No se elevó una cuenta adicional a administrador para probar: la vista Administrador de la propietaria comparte su sesión privilegiada y los administradores independientes conservan la cobertura previa en emulador.
+- Paso humano indispensable solicitado: iniciar sesión desde el móvil con datos móviles en la URL de Hosting y consultar fotos/carnet y las tres vistas, sin repetir decisiones administrativas ni subir documentos. Las cinco HU pendientes del Sprint 1 no se aprueban automáticamente por publicar.
+- Publicación reproducible: tool/publish-web.ps1 comprueba el backend, compila, verifica aislamiento de secretos y despliega únicamente Hosting de base-af85d; detiene la publicación ante un fallo.
+
+Publicación pública actual confirmada: versión Hosting d9a376356f008e23, endpoint HTTPS https://tinderunimatch.onrender.com. Comprobación de aislamiento con las credenciales locales de Cloudinary y la clave privada Firebase: sin coincidencias en frontend ni archivos versionados; JSON privado excluido de Git. Sin cambios de roles, permisos, reglas ni planes en esta conexión pública.
 
