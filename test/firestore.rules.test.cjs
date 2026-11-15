@@ -4,7 +4,7 @@ const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/
 const {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,getDocs,query,limit}=require('firebase/firestore');
 let env;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-matchu',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});await env.withSecurityRulesDisabled(async c=>{
- const d=c.firestore();for(const [uid,role,permissions]of [['admin','administrador',['team','verifications','audit']],['root','superadministrador',[]]])await setDoc(doc(d,'staff/'+uid),{role,permissions,active:true});
+ const d=c.firestore();for(const uid of ['admin','root'])await setDoc(doc(d,'users/'+uid),{status:'active'});for(const [uid,role,permissions]of [['admin','administrador',['team','verifications','audit']],['root','superadministrador',[]]])await setDoc(doc(d,'staff/'+uid),{role,permissions,active:true});
  await setDoc(doc(d,'users/private'),data('private'));await setDoc(doc(d,'profiles/private'),{visible:false});await setDoc(doc(d,'verificationRequests/v'),{uid:'private',status:'pending'});await setDoc(doc(d,'notifications/n'),{recipientUid:'private',readAt:null});
 });});
 after(async()=>{await env?.cleanup()});
@@ -33,4 +33,13 @@ test('carnet y notificaciones: acceso por titular, sin crear evidencia o aprobac
  await assertFails(updateDoc(doc(db('root','superadministrador'),'verificationRequests/v'),{status:'approved'}));
  await assertFails(getDoc(doc(db('other'),'notifications/n')));await assertSucceeds(updateDoc(doc(db('private'),'notifications/n'),{readAt:serverTimestamp()}));await assertFails(updateDoc(doc(db('private'),'notifications/n'),{recipientUid:'other'}));
  await assertFails(setDoc(doc(db('root','superadministrador'),'categories/x'),{label:'Otros'}));await assertFails(setDoc(doc(db('root','superadministrador'),'anything/x'),{public:true}));
+});
+
+
+test('una cuenta administrativa suspendida pierde acceso de personal aunque el token siga vigente',async()=>{
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'staff/admin'),{active:true}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'users/admin'),{status:'suspended'}));
+ try{await assertFails(getDocs(query(collection(db('admin','administrador'),'staff'),limit(25))));await assertFails(getDocs(query(collection(db('admin','administrador'),'auditLogs'),limit(25))));}
+ finally{await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'users/admin'),{status:'active'}));}
+ await assertSucceeds(getDocs(query(collection(db('admin','administrador'),'staff'),limit(25))));
 });

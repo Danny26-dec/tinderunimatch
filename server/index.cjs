@@ -3,6 +3,8 @@ const crypto=require('node:crypto');
 const {classifyError}=require('./errors.cjs');
 const {services}=require('./firebase.cjs');
 const {check,can,staffInput,categoryId,profileInput,careers,permissions}=require('./policy.cjs');
+const {runtime,allowedOrigin}=require('./runtime.cjs');
+const runtimeConfig=runtime();
 const {auth,db,FieldValue:F,Timestamp}=services();
 const time=()=>F.serverTimestamp();
 const {createMediaService,MAX_BYTES}=require('./media.cjs');
@@ -85,9 +87,11 @@ async function route(path,b,i){
 const server=http.createServer(async(req,res)=>{
  const requestId=crypto.randomBytes(8).toString('hex');
  const origin=req.headers.origin;
- const allowed=origin&&(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)||['https://base-af85d.web.app','https://base-af85d.firebaseapp.com'].includes(origin));
+ const allowed=origin&&allowedOrigin(origin,runtimeConfig.mode);
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
+ res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok'}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
@@ -95,11 +99,11 @@ const server=http.createServer(async(req,res)=>{
    const i=await identity(req);trustedIdentity=i;check(Number(req.headers['content-length']??0)<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;check(size<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);chunks.push(chunk);}
    const result=await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
   }
-  let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}
+  let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}check(b!==null&&typeof b==='object'&&!Array.isArray(b),'Solicitud inválida',400);
   const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);if(Buffer.isBuffer(result)){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(result);}else{res.writeHead(200);res.end(JSON.stringify(result));}
  }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
 });
-server.listen(Number(process.env.MATCHU_ENV==='emulator'?8788:8787),'127.0.0.1',()=>console.log(process.env.MATCHU_ENV==='emulator'?'MatchU backend de pruebas: 127.0.0.1:8788 — demo-matchu':'MatchU backend local: 127.0.0.1:8787 — base-af85d'));
+server.listen(runtimeConfig.port,runtimeConfig.host,()=>console.log('MatchU backend: '+runtimeConfig.mode+' — '+runtimeConfig.project+' — puerto '+runtimeConfig.port));
 
 
 

@@ -51,3 +51,8 @@ node_modules/
 .firebase/
 *-debug.log
 .env*
+secrets/
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key

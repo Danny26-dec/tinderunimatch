@@ -2,9 +2,9 @@
 
 15 de noviembre de 2026, America/La_Paz. Referencia oficial: MatchU_Version_3.2_Web.docx, 94 historias repartidas 32/35/27. Esta matriz sustituye los estados históricos anteriores. Sprint 2 iniciado posteriormente por autorización expresa; ver ESTADO_PROYECTO.md.
 
-26 historias con criterio comprobado; 6 conservan evidencia final pendiente (08,15,16,20,27,28). No son seis errores conocidos de código: incluyen validación personal/visual no acreditada. No se repiten casos ya realizados; basta confirmar resultados previos. Se mantienen separados los tests de emuladores/widgets y las evidencias reales.
+27 historias con criterio comprobado; 5 conservan evidencia final pendiente (15,16,20,27,28). HU-08 cerrada por consulta real de Authentication durante la estabilización. No son cinco errores conocidos de código: incluyen validación personal/visual no acreditada. No se repiten casos ya realizados; basta confirmar resultados previos. Se mantienen separados los tests de emuladores/widgets y las evidencias reales.
 
-La responsable confirmó rechazo desde Administrador, aprobación desde Superadministrador y recepción de avisos. La lectura real posterior confirma carnet aprobado, dos notificaciones (dos sin leer en esa consulta), cuenta propietaria verificada/privilegios intactos, carrera libre guardada y perfil completo/elegible, todavía no visible. El segundo correo autorizado sigue sin verificar.
+La responsable confirmó rechazo desde Administrador, aprobación desde Superadministrador y recepción de avisos. La lectura real posterior confirma carnet aprobado, dos notificaciones (dos sin leer en esa consulta), cuenta propietaria verificada/privilegios intactos, carrera libre guardada y perfil completo/elegible, visible=false en la consulta actual. La consulta real de estabilización confirma emailVerified=true en la segunda cuenta autorizada, sin privilegios administrativos.
 
 | HU | Historia | Estado | Evidencia | Pendiente o límite |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 | 05 | Gestionar permisos | Aprobada | Revocación/versionado/protección propietaria probados en emulador. Corregido refresco setState/Future. | No se cambió el rol del estudiante real. |
 | 06 | Privacidad | Aprobada | Dos fotos y carnet reales: lectura privada correcta, sin firma 401 y acceso ajeno denegado; reglas deny-by-default. | Prueba real de proveedor/servicio por lectura, no sesión de atacante en navegador. |
 | 07 | Registro | Aprobada | Cuenta autorizada creada realmente; UID, ingreso y duplicado comprobados; sin claims administrativos. | M02: repetir mensaje visual si se desea. |
-| 08 | Verificación de correo | Pendiente | Enlace real enviado; propietaria verificada; segunda cuenta sigue emailVerified=false. | M02: apertura personal del enlace y acceso posterior. |
+| 08 | Verificación de correo | Aprobada | Enlace real enviado previamente; consulta real actual confirma emailVerified=true en ambas cuentas y rol exclusivamente estudiante en la segunda. No se cambió ese estado mediante Admin SDK. | No repetir el enlace; bloqueo de cuenta sin verificar comprobado con una identidad independiente del emulador. |
 | 09 | Inicio de sesión | Aprobada | Ingreso real confirmado por propietaria y contraseña incorrecta rechazada; validaciones probadas. | M02 complementario para segunda cuenta verificada. |
 | 10 | Cerrar sesión | Aprobada | Propietaria confirmó salida/reingreso; limpieza de memoria/listeners y persistencia sensible desactivada. | M12: regresión entre ambas cuentas. |
 | 11 | Recuperar contraseña | Aprobada | Envío real HTTP 200; cumple criterio de envío de enlace. | M12: apertura/restablecimiento personal completo sin confirmación específica todavía. |
@@ -41,6 +41,12 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 | 31 | Auditoría | Aprobada | Eventos reales, escritura servidor y consulta paginada sin edición cliente; acceso real previo confirmado. | Retención 12 meses informada; eliminación pendiente según instrucción. |
 | 32 | Eventos de seguridad | Aprobada | Eventos reales de sesión y pruebas de denegación/salida; consulta autorizada y cobertura explícita. | No se afirma capturar todos los fallos directos del SDK de Authentication. |
 
+## Estabilización técnica actual
+
+Punto de restauración stabilization-base-4d0f625 en GitHub. Consulta real de solo lectura: dos fotografías, principal/portada guardadas, perfil propietario completo/elegible y tres vistas intactas; lecturas independientes consistentes. No se cambió la visibilidad real para fabricar evidencia de HU-28. Las 32 filas anteriores se revisaron contra las evidencias existentes; se mantiene su alcance y no se repiten aprobación/rechazo ni notificaciones reales.
+
+Se corrigieron configuración de producción del backend, dependencia de rutas personales, separación de secretos, destino local involuntario del cliente público y lectura de chats por cuentas suspendidas. Hosting público integral sigue bloqueado por falta de un backend HTTPS y sus credenciales privadas configuradas. Esa dependencia transversal no queda resuelta por los tests del emulador. Las HU-15/16/20/27/28 siguen pendientes de aceptación o recorrido real específico; no se describen como errores de código ya detectados.
+
 ## Pruebas consolidadas, sin repetir suites innecesarias
 
 - Infraestructura Firebase/Cloudinary real y privacidad del carnet: comprobadas previamente; no se vuelven a cargar archivos.
@@ -50,12 +56,12 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 - SDK Web: verificador directo en Chrome PASS (proyecto, Auth sin sesión, lectura privada denegada y cero escrituras). El runner original quedó inconcluso: no se le atribuye ese PASS.
 - Las suites se solapan: no se suman como si fueran pruebas independientes. El proveedor falso y los fixtures solo se usaron en pruebas aisladas.
 
-Ver [únicamente lo indispensable para cerrar](SPRINT1_CLOSURE.md). La purga física automática, el formulario de contacto y las funciones de Sprint 2 permanecen fuera de esta entrega según los límites informados. No se ha simulado su funcionamiento.
+Ver [únicamente lo indispensable para cerrar](SPRINT1_CLOSURE.md). La purga física automática y el formulario de contacto siguen pendientes; el avance existente del Sprint 2 se conserva según ESTADO_PROYECTO.md. No se ha simulado su funcionamiento.
 
 
-## Entrega del 15/11/2026
+## Estado operativo
 
-Sprint 1 conserva seis historias pendientes de validación: HU-08 (enlace de segunda cuenta), HU-15 (recorrido de navegación), HU-16 (bienvenida), HU-20 (acciones de fotos/persistencia visual), HU-27 (vista previa con fotos reales) y HU-28 (activación/desactivación real). No se consideran aprobadas por publicar o compilar.
+Sprint 1 conserva cinco historias pendientes de validación: HU-15 (recorrido de navegación), HU-16 (bienvenida), HU-20 (acciones de fotos/persistencia visual), HU-27 (vista previa con fotos reales) y HU-28 (activación/desactivación real). No se consideran aprobadas por publicar o compilar.
 
 Hosting publica la interfaz estática en base-af85d. El backend Node de operaciones protegidas y Cloudinary sigue siendo local (127.0.0.1:8787); su alojamiento público HTTPS está pendiente. No se habilitan Cloud Functions/Cloud Run ni facturación. La URL pública no constituye evidencia de funcionamiento integral remoto.
 

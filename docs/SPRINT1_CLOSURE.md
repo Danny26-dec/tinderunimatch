@@ -12,11 +12,11 @@ Ya acreditado: rechazo Administrador, aprobación Superadministrador, avisos rec
 
 ## Cuenta estudiante · df512980@gmail.com
 
-- **Correo (HU-08):** sigue emailVerified=false en la última consulta. Abre personalmente el enlace de verificación y entra; esperado: correo verificado y solo vista Estudiante. Si el enlace venció, solicita reenvío desde la app. No crear otra cuenta ni compartir contraseña.
+- **Correo (HU-08) aprobado:** la consulta real actual confirma emailVerified=true y solo vista Estudiante. No repetir el enlace ni crear otra cuenta real.
 
 ## No repetir
 
 Los permisos, aprobación única, motivo de rechazo, notificaciones de revisión, seguridad de carnet, límite de fotos y temas/persistencia ya tienen evidencia. Los temas ahora se llaman Modo claro (sol) y Modo oscuro (luna); las paletas y su almacenamiento no se cambiaron y sus pruebas pasaron.
 
-No hay fallos conocidos de código abiertos por estas mejoras visuales. El cierre formal requiere acreditar únicamente los puntos anteriores que aún no se hayan hecho; no una nueva ejecución completa del checklist. No se inicia Sprint 2.
+No hay fallos conocidos de código abiertos por estas mejoras visuales. El cierre formal requiere acreditar únicamente los puntos anteriores que aún no se hayan hecho; no una nueva ejecución completa del checklist. Sprint 2 existente conservado, sin nuevas funcionalidades durante esta estabilización.
 

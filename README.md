@@ -9,6 +9,9 @@ Aplicación universitaria general en Flutter Web. Firebase exclusivo: base-af85d
 
 Para desarrollo local, iniciar node server/index.cjs y flutter run -d chrome --release --no-web-resources-cdn --web-port 5858 --web-hostname localhost desde esta carpeta. El backend necesita la sesión local autorizada de Firebase CLI; no introducir claves privadas en Flutter ni publicar este servidor de desarrollo.
 
-El Sprint 1 todavía no está cerrado. Las historias de multimedia y revisión de carnets requieren todavía el recorrido real con los medios de la responsable; las pruebas reales pendientes y límites se indican por historia. No hay funciones del Sprint 2 implementadas.
+El Sprint 1 mantiene cinco historias pendientes de validación (15, 16, 20, 27, 28); el ciclo real del carnet ya fue confirmado. El avance esencial del Sprint 2 está conservado, sin ampliaciones durante la estabilización. El backend público aún requiere configuración personal de credenciales y alojamiento gratuito; no está disponible integralmente desde otros dispositivos.
 - [Checklist manual consolidado](docs/SPRINT1_MANUAL_QA.md)
 - [Arranque estable en Chrome](docs/STARTUP_FIX.md)
+
+- [Estado técnico actual](docs/ESTADO_PROYECTO.md)
+- [Preparación y pasos del backend público](docs/BACKEND_PUBLICO.md)

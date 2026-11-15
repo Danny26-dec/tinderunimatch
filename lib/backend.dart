@@ -11,6 +11,36 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+String resolveBackendBase(String configured, Uri page) {
+  final localPage = ['localhost', '127.0.0.1', '::1'].contains(page.host);
+  if (configured.trim().isEmpty) {
+    if (localPage) return 'http://127.0.0.1:8787';
+    throw const ApiException(
+      'El servicio seguro todavía no está disponible en esta versión publicada. '
+      'Inténtalo cuando se complete la conexión del servidor.',
+    );
+  }
+  final url = Uri.tryParse(configured.trim());
+  final host = url?.host.toLowerCase() ?? '';
+  final privateHost =
+      host == 'localhost' ||
+      host == '::1' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(host);
+  if (url == null ||
+      host.isEmpty ||
+      url.userInfo.isNotEmpty ||
+      url.hasQuery ||
+      url.hasFragment ||
+      (!localPage && (url.scheme != 'https' || privateHost)) ||
+      (localPage && !['http', 'https'].contains(url.scheme))) {
+    throw const ApiException('La dirección del servicio seguro no es válida.');
+  }
+  return url.toString().replaceFirst(RegExp(r'/+$'), '');
+}
+
 class Backend {
   static Future<Uint8List> image(String path, Map<String, dynamic> body) async {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken();
@@ -89,10 +119,8 @@ class Backend {
     }
   }
 
-  static const base = String.fromEnvironment(
-    'MATCHU_API',
-    defaultValue: 'http://127.0.0.1:8787',
-  );
+  static String get base =>
+      resolveBackendBase(const String.fromEnvironment('MATCHU_API'), Uri.base);
   static Future<Map<String, dynamic>> call(
     String path, [
     Map<String, dynamic> data = const {},
@@ -111,7 +139,7 @@ class Backend {
             },
             body: jsonEncode(data),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 90));
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode != 200) {
         throw ApiException(
@@ -126,7 +154,7 @@ class Backend {
       rethrow;
     } catch (_) {
       throw const ApiException(
-        'No se pudo conectar al backend local. Comprueba que esté iniciado.',
+        'No se pudo conectar al servicio seguro. Espera un momento y vuelve a intentarlo.',
       );
     }
   }
