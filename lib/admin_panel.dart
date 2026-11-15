@@ -1,3 +1,4 @@
+import 'reports_pages.dart';
 import 'match_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ String permissionLabel(dynamic value) =>
       'team': 'Consultar equipo',
       'audit': 'Consultar auditoría',
       'security': 'Eventos de seguridad',
+      'reports': 'Gestionar denuncias',
     }[value] ??
     'Permiso de equipo';
 String eventLabel(dynamic value) =>
@@ -32,6 +34,10 @@ String eventLabel(dynamic value) =>
       'login_verified': 'Inicio de sesión verificado',
       'logout_requested': 'Cierre de sesión solicitado',
       'access_denied': 'Acceso rechazado',
+      'report_submitted': 'Denuncia recibida',
+      'report_review_started': 'Revisión de denuncia iniciada',
+      'report_resolved': 'Denuncia resuelta',
+      'report_evidence_access': 'Evidencia privada de denuncia consultada',
     }[value] ??
     'Actividad registrada';
 String verificationLabel(dynamic value) =>
@@ -78,6 +84,7 @@ class _AdminPanelState extends State<AdminPanel> {
       widget.superadmin || widget.permissions.contains(permission);
   bool moduleAllowed(String module) => switch (module) {
     'Verificaciones' => has('verifications'),
+    'Denuncias' => has('reports'),
     'Categorías' => has('categories'),
     'Eventos de seguridad' => has('security'),
     'Equipo y auditoría' => has('team') || has('audit'),
@@ -87,7 +94,9 @@ class _AdminPanelState extends State<AdminPanel> {
   void initState() {
     super.initState();
     if (!has('team') && !has('audit')) {
-      selected = has('verifications')
+      selected = has('reports')
+          ? 'Denuncias'
+          : has('verifications')
           ? 'Verificaciones'
           : has('categories')
           ? 'Categorías'
@@ -198,12 +207,14 @@ class _AdminPanelState extends State<AdminPanel> {
         const SizedBox(height: 16),
         if (busy) const LinearProgressIndicator(),
         if (![
+          'Denuncias',
           'Verificaciones',
           'Categorías',
           'Eventos de seguridad',
           'Equipo y auditoría',
         ].contains(selected))
           const Text('Este módulo estará disponible en una próxima etapa.'),
+        if (selected == 'Denuncias') const ReportsPanel(),
         if (selected == 'Equipo y auditoría') ...[
           SegmentedButton<bool>(
             segments: [
@@ -239,7 +250,14 @@ class _AdminPanelState extends State<AdminPanel> {
               ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
               onChanged: (v) => setState(() => role = v!),
             ),
-            ...['categories', 'verifications', 'team', 'audit', 'security'].map(
+            ...[
+              'categories',
+              'verifications',
+              'team',
+              'audit',
+              'security',
+              'reports',
+            ].map(
               (p) => CheckboxListTile(
                 title: Text(
                   {
@@ -248,6 +266,7 @@ class _AdminPanelState extends State<AdminPanel> {
                     'team': 'Consultar equipo',
                     'audit': 'Consultar auditoría',
                     'security': 'Eventos de seguridad',
+                    'reports': 'Gestionar denuncias',
                   }[p]!,
                 ),
                 value: granted.contains(p),

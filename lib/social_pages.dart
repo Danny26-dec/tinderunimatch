@@ -1,3 +1,5 @@
+import 'reports_pages.dart';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -208,6 +210,17 @@ class _SocialDiscoverState extends State<SocialDiscover> {
                       },
                 icon: const Icon(Icons.block, size: 16),
                 label: const Text('Bloquear perfil'),
+              ),
+              TextButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => showReportDialog(
+                        context,
+                        targetUid: items.first['uid'],
+                        targetName: items.first['displayName'] ?? 'este perfil',
+                      ),
+                icon: const Icon(Icons.flag_outlined, size: 16),
+                label: const Text('Denunciar perfil'),
               ),
             ],
           ),
@@ -698,7 +711,81 @@ class _SocialChatState extends State<SocialChat> {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: AppBar(
+        title: Text(widget.name),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Opciones de conversación',
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'report', child: Text('Denunciar')),
+              PopupMenuItem(value: 'block', child: Text('Bloquear')),
+              PopupMenuItem(
+                value: 'unmatch',
+                child: Text('Finalizar conexión'),
+              ),
+            ],
+            onSelected: (action) async {
+              try {
+                final match = await FirebaseFirestore.instance
+                    .doc('matches/${widget.matchId}')
+                    .get();
+                final members = List<String>.from(
+                  match.data()?['members'] ?? [],
+                );
+                if (!members.contains(uid)) {
+                  throw const ApiException(
+                    'No tienes acceso a esta conversación.',
+                  );
+                }
+                final other = members.firstWhere((m) => m != uid);
+                if (!context.mounted) return;
+                if (action == 'report') {
+                  await showReportDialog(
+                    context,
+                    targetUid: other,
+                    targetName: widget.name,
+                  );
+                } else {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(
+                        action == 'block'
+                            ? '¿Bloquear esta cuenta?'
+                            : '¿Finalizar conexión?',
+                      ),
+                      content: const Text(
+                        'Se detendrá la conversación y ya no podrán enviarse mensajes.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Cancelar'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Confirmar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yes != true || !context.mounted) return;
+                  await Backend.call(
+                    action == 'block' ? '/social/block' : '/social/unmatch',
+                    {'uid': other},
+                  );
+                  if (context.mounted) Navigator.pop(context);
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('$e')));
+                }
+              }
+            },
+          ),
+        ],
+      ),
       body: MatchPageBackground(
         child: Column(
           children: [

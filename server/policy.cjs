@@ -1,6 +1,6 @@
 ﻿const crypto=require('node:crypto');
 const careers=['Medicina','Arquitectura','Filosofía','Derecho','Psicología','Ingeniería de Sistemas','Ingeniería Civil','Ingeniería Industrial','Enfermería','Odontología','Bioquímica y Farmacia','Administración','Veterinaria','Nutrición','Fisioterapia','Otros'];
-const permissions=['categories','verifications','team','audit','security'];
+const permissions=['categories','verifications','team','audit','security','reports'];
 function check(ok,message='Operación no autorizada',status=403){if(!ok){const e=new Error(message);e.status=status;throw e;}}
 function can(staff,permission){return staff?.active===true && (staff.role==='superadministrador'||staff.permissions?.includes(permission));}
 function staffInput(body){check(['administrador','superadministrador'].includes(body.role),'Rol inválido',400);check(Array.isArray(body.permissions)&&body.permissions.every(p=>permissions.includes(p)),'Permisos inválidos',400);return {role:body.role,permissions:[...new Set(body.permissions)]};}
