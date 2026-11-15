@@ -2,7 +2,7 @@
 
 15 de noviembre de 2026, America/La_Paz. Referencia oficial: MatchU_Version_3.2_Web.docx, 94 historias repartidas 32/35/27. Esta matriz sustituye los estados históricos anteriores. Sprint 2 iniciado posteriormente por autorización expresa; ver ESTADO_PROYECTO.md.
 
-27 historias con criterio comprobado; 5 conservan evidencia final pendiente (15,16,20,27,28). HU-08 cerrada por consulta real de Authentication durante la estabilización. No son cinco errores conocidos de código: incluyen validación personal/visual no acreditada. No se repiten casos ya realizados; basta confirmar resultados previos. Se mantienen separados los tests de emuladores/widgets y las evidencias reales.
+29 historias con criterio comprobado; 3 conservan evidencia final pendiente (16,27,28). HU-08 cerrada por consulta real de Authentication durante la estabilización. No son cinco errores conocidos de código: incluyen validación personal/visual no acreditada. No se repiten casos ya realizados; basta confirmar resultados previos. Se mantienen separados los tests de emuladores/widgets y las evidencias reales.
 
 La responsable confirmó rechazo desde Administrador, aprobación desde Superadministrador y recepción de avisos. La lectura real posterior confirma carnet aprobado, dos notificaciones (dos sin leer en esa consulta), cuenta propietaria verificada/privilegios intactos, carrera libre guardada y perfil completo/elegible, visible=false en la consulta actual. La consulta real de estabilización confirma emailVerified=true en la segunda cuenta autorizada, sin privilegios administrativos.
 
@@ -22,12 +22,12 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 | 12 | Cambiar contraseña | Aprobada | Cambio y acceso con contraseña nueva confirmados personalmente; ojos independientes probados en ambos temas. | M12 complementario; no compartir contraseñas. |
 | 13 | Términos y privacidad | Aprobada | Condiciones aprobadas incorporadas y probadas: carnet 30 días, auditoría 12 meses. | Formulario de soporte y eliminación pendientes explícitos; sin simulación ni borrados automáticos. |
 | 14 | Temas | Aprobada | Paletas oficiales, oscuro inicial y elección manual persistente probados. Formularios/redondeados actualizados. | M01/M11: aceptación visual de cambios. |
-| 15 | Navegación y ajustes | Pendiente | Cinco pestañas, campana y Ajustes conservados; corregido refresco administrativo. | M01/M11: recorrido de la interfaz corregida en tres vistas. |
+| 15 | Navegación y ajustes | Aprobada | Responsable confirma las tres vistas en la web pública con Wi-Fi; navegación, selectores y ajustes de tema cubiertos por las pruebas existentes y de contraste global. | No repetir el acceso ya confirmado. |
 | 16 | Bienvenida | Pendiente | Saludo personal y accesos conservados; nueva tarjeta de bienvenida con degradado. | M01: revisión visual de la versión nueva. |
 | 17 | Categorías | Aprobada | 22 semillas reales; CRUD, Otros protegido, duplicados, permisos e históricos probados. | Carreras de interés S2; categorías ya no limitan la carrera propia. |
 | 18 | Datos personales | Aprobada | Perfil real guardado/adulto; separación privada de fecha y validaciones de backend. | M03: regresión manual con nueva organización. |
 | 19 | Carrera y semestre | Aprobada | Carrera propia de texto libre validada; regresión del botón Guardar aprobada y campo career real persistido, consultado sin mostrarlo. | No repetir guardado ya acreditado. |
-| 20 | Fotografías personales | Pendiente | Dos fotos reales persistidas y lectura privada comprobada. Cambiar/quitar, principal=portada, límite concurrente y reintento probados aisladamente. | M04/M05: comprobar nuevas acciones y persistencia visual; retirada no realiza purga física automática de Cloudinary. |
+| 20 | Fotografías personales | Aprobada | Responsable confirma carga real en la web pública; dos fotos persistidas y lectura real desde Render. Cambiar/quitar, principal=portada, límite concurrente y reintento acreditados en pruebas aisladas. | Retirada no realiza purga física automática de Cloudinary; no repetir cargas reales. |
 | 21 | Carnet universitario | Aprobada | Carga real privada, sustitución segura y proceso real posterior de revisión; confirmación de la responsable y estado approved en base-af85d. | No se afirma prueba física de cámara si no fue confirmada; bastará confirmar ese caso junto a HU-20. |
 | 22 | Listar verificaciones | Aprobada | Solicitudes utilizadas realmente para rechazo desde Administrador y aprobación desde Superadministrador. | No repetir el recorrido. |
 | 23 | Aprobar carnet | Aprobada | La responsable confirmó aprobación desde Superadministrador; Firestore latestRequestStatus=approved. Atomicidad/duplicados probados. | No aplicar otra aprobación de prueba. |
@@ -45,7 +45,7 @@ La responsable confirmó rechazo desde Administrador, aprobación desde Superadm
 
 Punto de restauración stabilization-base-4d0f625 en GitHub. Consulta real de solo lectura: dos fotografías, principal/portada guardadas, perfil propietario completo/elegible y tres vistas intactas; lecturas independientes consistentes. No se cambió la visibilidad real para fabricar evidencia de HU-28. Las 32 filas anteriores se revisaron contra las evidencias existentes; se mantiene su alcance y no se repiten aprobación/rechazo ni notificaciones reales.
 
-Se corrigieron configuración de producción del backend, dependencia de rutas personales, separación de secretos, destino local involuntario del cliente público y lectura de chats por cuentas suspendidas. El backend HTTPS ya está publicado y acreditado con consultas reales de Firebase/Cloudinary y CORS en el navegador. Falta la comprobación personal de acceso desde un segundo dispositivo. Las HU-15/16/20/27/28 siguen pendientes de aceptación o recorrido real específico; no se describen como errores de código ya detectados.
+Se corrigieron configuración de producción del backend, dependencia de rutas personales, separación de secretos, destino local involuntario del cliente público y lectura de chats por cuentas suspendidas. El backend HTTPS ya está publicado y acreditado con consultas reales de Firebase/Cloudinary y CORS en el navegador. Falta la comprobación personal de acceso desde un segundo dispositivo. Las HU-16/27/28 siguen pendientes de aceptación o recorrido real específico; no se describen como errores de código ya detectados.
 
 ## Pruebas consolidadas, sin repetir suites innecesarias
 
@@ -61,7 +61,7 @@ Ver [únicamente lo indispensable para cerrar](SPRINT1_CLOSURE.md). La purga fí
 
 ## Estado operativo
 
-Sprint 1 conserva cinco historias pendientes de validación: HU-15 (recorrido de navegación), HU-16 (bienvenida), HU-20 (acciones de fotos/persistencia visual), HU-27 (vista previa con fotos reales) y HU-28 (activación/desactivación real). No se consideran aprobadas por publicar o compilar.
+Sprint 1 conserva tres historias pendientes de validación: HU-16 (bienvenida), HU-27 (vista previa con fotos reales) y HU-28 (activación/desactivación real). No se consideran aprobadas por publicar o compilar.
 
 Hosting publica la interfaz estática en base-af85d. El backend Node de operaciones protegidas y Cloudinary está publicado en https://tinderunimatch.onrender.com y validado por HTTPS. No se habilitan Cloud Functions/Cloud Run ni facturación. La URL pública no constituye evidencia de funcionamiento integral remoto.
 

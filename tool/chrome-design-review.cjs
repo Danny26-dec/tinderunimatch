@@ -8,10 +8,11 @@ async function connect(url){
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
+ const targetUrl=process.argv[3]??'http://localhost:5858';if(!['http://localhost:5858','https://base-af85d.web.app'].includes(targetUrl))throw Error('Unapproved visual target');
  const port=Number(process.argv[2]),version=await(await fetch('http://127.0.0.1:'+port+'/json/version')).json(),browser=await connect(version.webSocketDebuggerUrl);let context;
  try{
   context=(await browser.call('Target.createBrowserContext',{disposeOnDetach:true})).result?.browserContextId;if(!context)throw Error('No isolated context');
-  const target=(await browser.call('Target.createTarget',{url:'http://localhost:5858',browserContextId:context})).result.targetId;
+  const target=(await browser.call('Target.createTarget',{url:targetUrl,browserContextId:context})).result.targetId;
   const sessionId=(await browser.call('Target.attachToTarget',{targetId:target,flatten:true})).result.sessionId;
   const call=(m,p)=>browser.call(m,p,sessionId); await call('Page.enable'); await call('Page.bringToFront');
   const evaluate=async expression=>(await call('Runtime.evaluate',{expression,returnByValue:true})).result?.result?.value;
@@ -31,7 +32,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:preparation.result.identifier});
   }
   if(hashes[0]===hashes[1])throw Error('Theme captures are identical');
-  console.log(JSON.stringify({target:'localhost:5858',publicOnly:true,isolatedContext:true,lightAndDarkCaptured:true,distinctThemes:true,preferenceChecks,formsSubmitted:0,accountPreferencesChanged:false}));
+  console.log(JSON.stringify({target:new URL(targetUrl).origin,publicOnly:true,isolatedContext:true,lightAndDarkCaptured:true,distinctThemes:true,preferenceChecks,formsSubmitted:0,accountPreferencesChanged:false}));
  }finally{if(context)await browser.call('Target.disposeBrowserContext',{browserContextId:context});browser.close();}
 })().catch(error=>{console.error('Public visual review incomplete: '+error.message);process.exitCode=1;});
 

@@ -1,3 +1,5 @@
+import 'match_theme.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,17 +14,17 @@ class MatchPageBackground extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: Theme.of(context).brightness == Brightness.dark
-            ? const [Color(0xFF181024), Color(0xFF181024)]
+            ? const [MatchColors.night, MatchColors.night]
             : [
                 Color.alphaBlend(
-                  const Color(0xFFA13BAA).withValues(alpha: 0.20),
-                  const Color(0xFFE8DAF5),
+                  MatchColors.purple.withValues(alpha: 0.20),
+                  MatchColors.lilac,
                 ),
                 Color.alphaBlend(
-                  const Color(0xFFC33278).withValues(alpha: 0.18),
-                  const Color(0xFFF5DCE9),
+                  MatchColors.rose.withValues(alpha: 0.18),
+                  MatchColors.pink,
                 ),
-                const Color(0xFFFFDED1),
+                MatchColors.peach,
               ],
       ),
     ),
@@ -45,8 +47,8 @@ class ProfileSection extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 20),
     elevation: 0,
     color: Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF251B36)
-        : Colors.white,
+        ? MatchColors.nightSurface
+        : MatchColors.white,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(24),
       side: BorderSide(
@@ -118,9 +120,7 @@ class ProfileActions extends StatelessWidget {
 }
 
 List<Color> matchActionColors(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const [Color(0xFF963AB5), Color(0xFFC52C79)]
-    : const [Color(0xFFA13BAA), Color(0xFFC33278), Color(0xFFB94E40)];
+    MatchColors.actions(Theme.of(context).brightness == Brightness.dark);
 
 class MatchBrand extends StatelessWidget {
   const MatchBrand({super.key, this.compact = false, this.campus = false});
@@ -140,7 +140,7 @@ class MatchBrand extends StatelessWidget {
           ),
           child: Icon(
             Icons.favorite_rounded,
-            color: Colors.white,
+            color: MatchColors.white,
             size: side * 0.57,
           ),
         ),
@@ -170,8 +170,7 @@ class MatchBrand extends StatelessWidget {
                   fontSize: compact ? 8 : 9,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.65),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -197,14 +196,21 @@ class GradientAction extends StatelessWidget {
     button: true,
     enabled: onPressed != null,
     child: Opacity(
-      opacity: onPressed == null ? 0.5 : 1,
+      opacity: 1,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: matchActionColors(context)),
+            gradient: LinearGradient(
+              colors: onPressed == null
+                  ? [
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                    ]
+                  : matchActionColors(context),
+            ),
             borderRadius: BorderRadius.circular(20),
           ),
           child: InkWell(
@@ -216,15 +222,23 @@ class GradientAction extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, color: Colors.white, size: 22),
+                    Icon(
+                      icon,
+                      color: onPressed == null
+                          ? Theme.of(context).colorScheme.onSurface
+                          : MatchColors.onSelected,
+                      size: 22,
+                    ),
                     const SizedBox(width: 10),
                   ],
                   Flexible(
                     child: Text(
                       text,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: onPressed == null
+                            ? Theme.of(context).colorScheme.onSurface
+                            : MatchColors.onSelected,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -274,8 +288,7 @@ class MatchAuthShell extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   fontSize: 14,
                   height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.65),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -284,8 +297,8 @@ class MatchAuthShell extends StatelessWidget {
               margin: EdgeInsets.zero,
               elevation: 0,
               color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF251B36)
-                  : Colors.white,
+                  ? MatchColors.nightSurface
+                  : MatchColors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(28),
               ),
@@ -303,7 +316,7 @@ class CampusCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final base = dark ? const Color(0xFF251B36) : Colors.white;
+    final base = dark ? MatchColors.nightSurface : MatchColors.white;
     Widget card(IconData icon, {required bool front}) => Container(
       width: 88,
       height: 116,
@@ -322,8 +335,8 @@ class CampusCards extends StatelessWidget {
                   colors: front
                       ? matchActionColors(context)
                       : dark
-                      ? const [Color(0xFF38214F), Color(0xFF78265C)]
-                      : const [Color(0xFFE8DAF5), Color(0xFFFFDED1)],
+                      ? const [MatchColors.nightCard, MatchColors.plum]
+                      : const [MatchColors.lilac, MatchColors.peach],
                 ),
               ),
               child: Center(
@@ -331,10 +344,10 @@ class CampusCards extends StatelessWidget {
                   icon,
                   size: front ? 43 : 37,
                   color: front
-                      ? Colors.white
+                      ? MatchColors.white
                       : dark
-                      ? const Color(0xFFF68CC3)
-                      : const Color(0xFFC33278),
+                      ? MatchColors.luminous
+                      : MatchColors.rose,
                 ),
               ),
             ),
@@ -344,7 +357,7 @@ class CampusCards extends StatelessWidget {
             width: 46,
             height: 4,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF38214F) : const Color(0xFFF5DCE9),
+              color: dark ? MatchColors.nightCard : MatchColors.pink,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -353,7 +366,7 @@ class CampusCards extends StatelessWidget {
             width: 31,
             height: 4,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF38214F) : const Color(0xFFF5DCE9),
+              color: dark ? MatchColors.nightCard : MatchColors.pink,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -390,9 +403,7 @@ class CampusCards extends StatelessWidget {
                 child: Icon(
                   Icons.auto_awesome,
                   size: 21,
-                  color: dark
-                      ? const Color(0xFFF68CC3)
-                      : const Color(0xFFC33278),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               Positioned(
@@ -401,9 +412,8 @@ class CampusCards extends StatelessWidget {
                 child: Icon(
                   Icons.favorite,
                   size: 22,
-                  color:
-                      (dark ? const Color(0xFFF68CC3) : const Color(0xFFC33278))
-                          .withValues(alpha: 0.55),
+                  color: (dark ? MatchColors.luminous : MatchColors.rose)
+                      .withValues(alpha: 0.55),
                 ),
               ),
             ],
@@ -442,11 +452,11 @@ class MatchHomeWelcome extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? const [Color(0xFF38214F), Color(0xFF78265C)]
+                  ? const [MatchColors.nightCard, MatchColors.plum]
                   : const [
-                      Color(0xFFE8DAF5),
-                      Color(0xFFF5DCE9),
-                      Color(0xFFFFDED1),
+                      MatchColors.lilac,
+                      MatchColors.pink,
+                      MatchColors.peach,
                     ],
             ),
           ),
@@ -461,9 +471,7 @@ class MatchHomeWelcome extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
-                  color: dark
-                      ? const Color(0xFFF68CC3)
-                      : const Color(0xFFC33278),
+                  color: dark ? MatchColors.luminous : MatchColors.rose,
                 ),
               ),
               const SizedBox(height: 18),
@@ -480,8 +488,7 @@ class MatchHomeWelcome extends StatelessWidget {
                 'Tu próxima conexión puede estar más cerca de lo que imaginas',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.72),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 24),
@@ -505,10 +512,8 @@ class MatchHomeWelcome extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'Sé tú. Conecta con quien va contigo.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: 0.7),
-          ),
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -571,7 +576,26 @@ class CompactDropdown<T> extends StatelessWidget {
                   PopupMenuItem<T>(
                     value: item.value,
                     enabled: item.enabled,
-                    child: item.child,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.value == initialValue
+                            ? MatchColors.selected
+                            : colors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          color: item.value == initialValue
+                              ? MatchColors.onSelected
+                              : colors.onSurface,
+                        ),
+                        child: item.child,
+                      ),
+                    ),
                   ),
               ],
               child: Container(
@@ -580,7 +604,9 @@ class CompactDropdown<T> extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: selected != null
+                      ? MatchColors.selected
+                      : colors.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: colors.primary.withValues(alpha: 0.3),
@@ -590,10 +616,23 @@ class CompactDropdown<T> extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: selected?.child ?? const Text('Seleccionar'),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          color: selected != null
+                              ? MatchColors.onSelected
+                              : colors.onSurface,
+                        ),
+                        child: selected?.child ?? const Text('Seleccionar'),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Icon(Icons.expand_more, size: 21, color: colors.onSurface),
+                    Icon(
+                      Icons.expand_more,
+                      size: 21,
+                      color: selected != null
+                          ? MatchColors.onSelected
+                          : colors.onSurface,
+                    ),
                   ],
                 ),
               ),

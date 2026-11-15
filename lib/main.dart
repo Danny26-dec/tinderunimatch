@@ -1,3 +1,5 @@
+import 'match_theme.dart';
+export 'match_theme.dart' show matchTheme;
 import 'match_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -160,9 +162,7 @@ class _AccessPageState extends State<AccessPage> {
           : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-        ),
+        labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -215,8 +215,8 @@ class _AccessPageState extends State<AccessPage> {
             key: ValueKey(Theme.of(context).brightness),
             radius: 20,
             backgroundColor: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF251B36)
-                : Colors.white,
+                ? MatchColors.nightSurface
+                : MatchColors.white,
             child: Icon(
               Icons.settings_outlined,
               color: Theme.of(context).colorScheme.onSurface,
@@ -273,8 +273,8 @@ class _AccessPageState extends State<AccessPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: Theme.of(context).brightness == Brightness.dark
-              ? const [Color(0xFF181024), Color(0xFF181024)]
-              : const [Color(0xFFE8DAF5), Color(0xFFF5DCE9), Color(0xFFFFDED1)],
+              ? const [MatchColors.night, MatchColors.night]
+              : const [MatchColors.lilac, MatchColors.pink, MatchColors.peach],
         ),
       ),
       child: StreamBuilder<User?>(
@@ -317,8 +317,7 @@ class _AccessPageState extends State<AccessPage> {
                         : 'Qué bonito volver a encontrarte.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurface
-                          .withValues(alpha: 0.65),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -452,79 +451,6 @@ class _AccessPageState extends State<AccessPage> {
           );
         },
       ),
-    ),
-  );
-}
-
-ThemeData matchTheme(bool dark) {
-  final colors = ColorScheme(
-    brightness: dark ? Brightness.dark : Brightness.light,
-    primary: Color(dark ? 0xFFF68CC3 : 0xFFA13BAA),
-    onPrimary: Color(dark ? 0xFF181024 : 0xFFFFFFFF),
-    secondary: Color(dark ? 0xFFC52C79 : 0xFFC33278),
-    onSecondary: const Color(0xFFFFFFFF),
-    tertiary: Color(dark ? 0xFF963AB5 : 0xFFB94E40),
-    onTertiary: const Color(0xFFFFFFFF),
-    error: Color(dark ? 0xFFF68CC3 : 0xFFB94E40),
-    onError: Color(dark ? 0xFF181024 : 0xFFFFFFFF),
-    surface: Color(dark ? 0xFF38214F : 0xFFFFFFFF),
-    onSurface: Color(dark ? 0xFFFCECF8 : 0xFF3E243C),
-    surfaceContainerLow: Color(dark ? 0xFF251B36 : 0xFFF5DCE9),
-    surfaceContainerHighest: Color(dark ? 0xFF38214F : 0xFFE8DAF5),
-    primaryContainer: Color(dark ? 0xFF78265C : 0xFFE8DAF5),
-    secondaryContainer: Color(dark ? 0xFF963AB5 : 0xFFFFDED1),
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: colors,
-    scaffoldBackgroundColor: Color(dark ? 0xFF181024 : 0xFFF5DCE9),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: colors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: colors.primary.withValues(alpha: 0.25)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: colors.primary, width: 2),
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(44, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(44, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      height: 76,
-      backgroundColor: dark ? const Color(0xFF251B36) : Colors.white,
-      indicatorColor: dark ? const Color(0xFF38214F) : const Color(0xFFF5DCE9),
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 12,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w600
-              : FontWeight.w400,
-          color: states.contains(WidgetState.selected)
-              ? colors.primary
-              : colors.onSurface.withValues(alpha: 0.7),
-        ),
-      ),
-    ),
-    cardTheme: CardThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    ),
-    appBarTheme: AppBarTheme(
-      backgroundColor: Color(dark ? 0xFF181024 : 0xFFE8DAF5),
     ),
   );
 }

@@ -450,6 +450,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
         children: selections[key]!
             .map(
               (v) => InputChip(
+                selected: true,
+                showCheckmark: false,
                 label: Text(v),
                 onDeleted: busy
                     ? null
@@ -770,7 +772,16 @@ class _SocialChatState extends State<SocialChat> {
                               const SizedBox(height: 4),
                               Text(
                                 time,
-                                style: Theme.of(context).textTheme.labelSmall,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: mine
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                    ),
                               ),
                             ],
                           ),

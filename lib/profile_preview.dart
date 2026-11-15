@@ -1,3 +1,5 @@
+import 'match_theme.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -181,7 +183,7 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                           margin: const EdgeInsets.symmetric(horizontal: 3),
                           decoration: BoxDecoration(
                             color: i == current
-                                ? const Color(0xFFFCECF8)
+                                ? MatchColors.darkText
                                 : const Color(0x6678265C),
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -224,26 +226,33 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                 left: 24,
                 right: 24,
                 bottom: 24,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${p['firstName'] ?? p['displayName'] ?? ''}, ${p['age'] ?? ''}',
-                      style: const TextStyle(
-                        color: Color(0xFFFCECF8),
-                        fontSize: 30,
-                        fontWeight: FontWeight.w700,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: MatchColors.night.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${p['firstName'] ?? p['displayName'] ?? ''}, ${p['age'] ?? ''}',
+                        style: const TextStyle(
+                          color: MatchColors.darkText,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      (p['career'] ?? p['careerLabel'] ?? '').toString(),
-                      style: const TextStyle(
-                        color: Color(0xFFFCECF8),
-                        fontSize: 17,
+                      const SizedBox(height: 8),
+                      Text(
+                        (p['career'] ?? p['careerLabel'] ?? '').toString(),
+                        style: const TextStyle(
+                          color: MatchColors.darkText,
+                          fontSize: 17,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -10,7 +10,7 @@
 Commit ed4be95 conserva el Sprint 1 antes de incorporar Sprint 2. Credenciales de Cloudinary excluidas por .gitignore; comprobación de aislamiento sin filtraciones. No se cambió ningún plan ni se activó facturación.
 
 ### Sprint 1
-27 historias con criterio acreditado. HU-08 validada por consulta real actual de Authentication; siguen pendientes HU-15, HU-16, HU-20, HU-27 y HU-28; motivos y evidencias individuales en SPRINT1_STATUS.md. Publicar/compilar no cierra esas validaciones.
+29 historias con criterio acreditado. HU-08 validada por Authentication y HU-15/HU-20 por confirmación personal y evidencias previas; siguen pendientes HU-16, HU-27 y HU-28; motivos y evidencias individuales en SPRINT1_STATUS.md. Publicar/compilar no cierra esas validaciones.
 
 ### Sprint 2: implementación esencial inicial
 - Intereses, pasatiempos, intenciones y preferencias separados del perfil. Chips eliminables, Otros abre texto personalizado; no se guarda literalmente Otros. Carreras múltiples, rango de edad, género y ciudad opcional. Persistencia privada mediante backend.
@@ -67,3 +67,13 @@ Sincronización anterior de estabilización: reglas publicadas en base-af85d; ve
 
 Publicación pública actual confirmada: versión Hosting d9a376356f008e23, endpoint HTTPS https://tinderunimatch.onrender.com. Comprobación de aislamiento con las credenciales locales de Cloudinary y la clave privada Firebase: sin coincidencias en frontend ni archivos versionados; JSON privado excluido de Git. Sin cambios de roles, permisos, reglas ni planes en esta conexión pública.
 
+
+### Confirmación de la responsable y contraste global
+
+La responsable confirma personalmente desde la web pública con Wi-Fi: acceso a Estudiante, Administrador y Superadministrador, carga de fotografías y consulta privada del carnet. Se conserva esta evidencia y no se repiten esos recorridos. Con las evidencias previas de persistencia y acciones aisladas, HU-15 y HU-20 quedan acreditadas; permanecen pendientes HU-16, HU-27 y HU-28.
+
+Colores y componentes centralizados en lib/match_theme.dart. Selección #78356F con blanco (8,28:1); texto #3E243C en superficies claras y #FCECF8 en superficies oscuras. Contenedores, chips, segmentos, navegación, campos, menús, calendarios, diálogos, botones y mensajes comparten colores semánticos explícitos. Se eliminan opacidades del texto secundario que reducían la legibilidad; el texto sobre fotos tiene un fondo oscuro protegido y la hora del mensaje propio usa el color de su burbuja. Se conservan las paletas decorativas y los temas manuales/persistentes.
+
+Pruebas de esta modificación: 24 pruebas Flutter aprobadas (contraste, componentes efectivos de los tres roles en ambos temas, disposición adaptable y privacidad de vista previa). Tras ajustar estados seleccionados/deshabilitados se repitieron solo las 8 de contraste afectadas: aprobadas. Cálculo WCAG por luminancia relativa: pares semánticos, fondos pastel, degradados muestreados y texto sobre fotos >=4,5:1. No equivale a certificar todos los criterios WCAG ajenos al contraste. Análisis sin incidencias.
+
+Contraste publicado en Firebase Hosting (versión 1d614a5d82f03c0a), revisado visualmente en Chrome con los dos temas mediante contexto invitado aislado. Capturas locales en build/visual, sin datos de usuarios ni cambios de preferencias reales. La comprobación matemática de selección blanco/#78356F es 8,28:1. No se modifican roles, Firebase, Cloudinary ni planes.
