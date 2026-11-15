@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname, '../build/web');
+const main = fs.readFileSync(path.join(root, 'main.dart.js'));
+const release = crypto.createHash('sha256').update(main).digest('hex').slice(0, 16);
+const file = path.join(root, 'index.html');
+const index = fs.readFileSync(file, 'utf8');
+const tag = /src="flutter_bootstrap\.js(?:\?[^"]*)?"/;
+if (!tag.test(index)) throw Error('No se encontró el arranque Web; no publicar.');
+fs.writeFileSync(file, index.replace(tag, 'src="flutter_bootstrap.js?matchu_release=' + release + '"'));
+console.log(JSON.stringify({versionedWebEntrypoint:true, release}));

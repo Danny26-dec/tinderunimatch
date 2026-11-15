@@ -128,3 +128,13 @@ La visibilidad ejecutaba el guardado y después dos lecturas de Firestore (usuar
 
 Corrección HU-27/28 publicada: Hosting 0a55a8325ef39ac2, HTTP 200, SHA-256 idéntico al build local y Cache-Control no-cache confirmado. Sin despliegue ni cambios del backend.
 
+
+### Publicación pendiente y caché del arranque
+
+Se conserva el diseño de HU-27/28 ya implementado; no se añaden funciones. El recuadro de edición usa ahora un signo + de texto de 48 px y debajo la etiqueta exacta Añadir foto, sin depender de la fuente de iconos. Cuatro pruebas específicas de ese cambio aprobaron; no se repitieron los recorridos personales anteriores. flutter analyze sin incidencias.
+
+El arranque generado todavía registraba el service worker de caché de Flutter; los archivos servidos ya coincidían entre localhost y Hosting, pero una pestaña cargada o su caché podían conservar la presentación anterior. No se confirmó visualmente el estado de la ventana personal. Corrección: bootstrap personalizado compatible con Flutter, sin registrar otro worker de caché, que retira exclusivamente el worker flutter_service_worker.js del mismo ámbito. No accede a cookies, localStorage, IndexedDB ni cachés de datos; no borra sesiones ni preferencias. La publicación versiona por SHA-256 las direcciones del bootstrap y del entrypoint JavaScript para evitar las claves del worker antiguo; la portada raíz también exige revalidación HTTP. La versión nueva se aplica al abrir o recargar la página, sin interrumpir automáticamente formularios abiertos.
+
+Tres pruebas aisladas del arranque aprobaron: rutas versionadas, retirada exclusivamente del worker autorizado y continuación del arranque si falla esa consulta. Guía técnica: https://docs.flutter.dev/platform-integration/web/initialization. La comprobación visual corresponde a la responsable por su instrucción; no se automatiza su ventana ni se declara el cierre real de HU-27/28 antes de esa confirmación. Sprint 2/3 pausados; sin cambios del backend, roles, medios ni planes.
+
+Publicación de caché corregida comprobada: release 8128dde5e7bf7950, HTTP 200, bootstrap versionado y SHA-256 público idéntico al build; raíz y JavaScript con no-cache. Enlace de comprobación: https://base-af85d.web.app/?matchu_release=8128dde5e7bf7950

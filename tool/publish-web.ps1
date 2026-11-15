@@ -17,6 +17,8 @@ try {
   }
   finally { $ErrorActionPreference = $matchuPreviousErrorAction }
   if ($matchuBuildExit -ne 0) { throw 'Falló la compilación. Hosting se conserva.' }
+  & node tool/version-web-build.cjs
+  if ($LASTEXITCODE -ne 0) { throw 'Falló el versionado de los archivos Web. No se publica.' }
   & node tool/check-secret-isolation.cjs
   if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión de secretos. No se publica.' }
   & npx.cmd firebase deploy --only hosting --project base-af85d --non-interactive

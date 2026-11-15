@@ -575,7 +575,7 @@ class AddMorePhotos extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<bool>(
       enabled: enabled,
-      tooltip: full ? 'Límite de 4 fotografías alcanzado' : 'Añadir más fotos',
+      tooltip: full ? 'Límite de 4 fotografías alcanzado' : 'Añadir foto',
       onSelected: (camera) => camera ? onCamera() : onGallery(),
       itemBuilder: (_) => const [
         PopupMenuItem(
@@ -612,10 +612,18 @@ class AddMorePhotos extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 48, color: colors.onSurface),
+            Text(
+              '+',
+              style: TextStyle(
+                fontSize: 48,
+                height: 1,
+                fontWeight: FontWeight.w500,
+                color: colors.onSurface,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
-              'Añadir más fotos',
+              'Añadir foto',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.onSurface,

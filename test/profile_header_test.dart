@@ -70,7 +70,7 @@ void main() {
             greaterThan(avatar.bottom),
           );
           expect(find.textContaining('PRIVATE_'), findsNothing);
-          expect(find.text('Añadir más fotos'), findsNothing);
+          expect(find.text('Añadir foto'), findsNothing);
           expect(find.byIcon(Icons.add_rounded), findsNothing);
           expect(find.byIcon(Icons.edit_outlined), findsNothing);
           await tester.tap(find.byTooltip('Foto siguiente'));
@@ -120,14 +120,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final add = find.text('Añadir más fotos');
+        final add = find.text('Añadir foto');
         expect(add, findsOneWidget);
         expect(tester.getRect(add).bottom, lessThan(900));
         expect(
           tester.getRect(add).top,
           lessThan(tester.getRect(find.text('Organizar fotografías')).top),
         );
-        expect(tester.widget<Icon>(find.byIcon(Icons.add_rounded)).size, 48);
+        expect(tester.widget<Text>(find.text('+')).style!.fontSize, 48);
         expect(find.byTooltip('Cambiar fotografía'), findsNothing);
         expect(
           tester
@@ -171,7 +171,7 @@ void main() {
       },
     );
     testWidgets(
-      'Añadir más fotos ofrece galería/cámara y respeta límite, oscuro=$dark',
+      'Añadir foto ofrece galería/cámara y respeta límite, oscuro=$dark',
       (tester) async {
         int gallery = 0, camera = 0;
         Widget action(bool full) => MaterialApp(
@@ -186,19 +186,19 @@ void main() {
           ),
         );
         await tester.pumpWidget(action(false));
-        await tester.tap(find.text('Añadir más fotos'));
+        await tester.tap(find.text('Añadir foto'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Seleccionar desde galería'));
         await tester.pumpAndSettle();
         expect(gallery, 1);
         expect(camera, 0);
-        await tester.tap(find.text('Añadir más fotos'));
+        await tester.tap(find.text('Añadir foto'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Tomar fotografía'));
         await tester.pumpAndSettle();
         expect(camera, 1);
         await tester.pumpWidget(action(true));
-        await tester.tap(find.text('Añadir más fotos'));
+        await tester.tap(find.text('Añadir foto'));
         await tester.pumpAndSettle();
         expect(find.text('Seleccionar desde galería'), findsNothing);
         expect(find.text('Límite de 4 fotos'), findsOneWidget);
