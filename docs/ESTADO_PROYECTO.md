@@ -2,8 +2,8 @@
 
 ### Estado vigente recuperado
 - Sprint 1: 32/32 aprobadas; cierre acreditado conservado.
-- Hosting vigente: fa7f474639c98b5b, comprobado por HTTP y SHA-256. Backend vigente: Render 37b8f48, API y permisos ya comprobados; no se repitieron sus recorridos reales.
-- Sprint 2: 35 HU con implementación y QA aislado. La eliminación transversal HU-44 fue detectada, aprobada como política e implementada con recuperación de fallos; ninguna cuenta real fue eliminada. Ampliación compilada 6b039e30a1aa9cc5, pendiente de despliegue del backend nuevo antes de Hosting.
+- Hosting vigente: 6b039e30a1aa9cc5, HTTP 200 y SHA-256 iguales al build preparado; no-cache. Backend vigente: Render 72e1ea2de1b4, con account-deletion-v1; CORS y denegaciones comprobados sin eliminar cuentas reales.
+- Sprint 2: 35 HU con implementación y QA aislado. La eliminación transversal HU-44 fue detectada, aprobada como política e implementada con recuperación de fallos; ninguna cuenta real fue eliminada. Ampliación 6b039e30a1aa9cc5 publicada y verificada con el backend nuevo.
 - QA recuperado: 20 estudiantes, 2 administradores y 1 superadministrador; 20 sesiones simultáneas, reconexión, aislamiento y restauración sintética. Flutter analyze limpio; 104 pruebas aprobadas y una condicional Web omitida en VM. Evidencias en QA_RECUPERACION.md.
 - Sprint 2 requiere revisión personal agrupada antes de cerrarse; Sprint 3 sigue condicionado a ese cierre. Matriz de las 94 HU en HU94_ESTADO.md.
 - Los apartados siguientes conservan evidencias históricas; no sustituyen este estado vigente.
@@ -156,3 +156,6 @@ Implementación de las 35 HU consolidada en SPRINT2_STATUS.md, separando pruebas
 
 ### Render y Hosting: ampliación Sprint 2
 Render 37b8f4889dcd validado por HTTPS: las dos cuentas acceden a sus preferencias/notificaciones/bloqueados; propietaria recibe datos administrativos y fotografía real; estudiante recibe 403 para administración y fotografía ajena. CORS correcto, cero perfiles/interacciones de producción creados para fingir resultados. Corrección de paginación de conexiones probada con 51 relaciones en emulador. Análisis sin incidencias y build release correcto; revisión de secretos sin filtraciones. La aceptación integral real del Sprint 2 sigue pendiente. Actualmente hay 3 usuarios, 1 perfil visible y 0 matches según consulta real; hacen falta al menos dos perfiles reales elegibles y activos para validar reciprocidad/chat. Sprint 1 32/32 cerrado; Sprint 3 0/27, no iniciado.
+
+### Publicación del bloque 72e1ea2
+Render confirmado Live por la responsable y verificado: revisión 72e1ea2de1b4, proyecto base-af85d y account-deletion-v1. Hosting publicado sin recompilar ni cambiar código; SHA-256 coincide con el artefacto preparado 6b039e30a1aa9cc5. CORS autorizado, origen ajeno rechazado, sesión ausente denegada, eliminación sin sesión 401 y comprobante inválido 403. Comprobación de secretos con Firebase privado y Cloudinary presentes: cero filtraciones. Aceptación personal agrupada en ACEPTACION_SPRINT2.md; Sprint 2 sigue abierto y Sprint 3 no iniciado. Este registro sustituye cualquier referencia histórica a publicación pendiente.

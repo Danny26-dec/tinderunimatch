@@ -4,7 +4,7 @@ El Sprint 1 está cerrado: 32/32 HU. Punto de restauración `sprint1-closed-32hu
 
 ## Alcance y estado de publicación
 
-Las 35 HU siguientes tienen implementación en código. Revisión recuperada: HU-44 incorpora ahora eliminación segura de cuenta según la política aprobada, con QA aislado y publicación nueva pendiente de Render. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. Render 37b8f48 anuncia sprint2-complete-v1 y pasó la verificación HTTPS con las dos cuentas autorizadas. La ampliación completa se publica en Hosting con la compilación verificada; la aceptación real integral de las 35 HU sigue pendiente.
+Las 35 HU siguientes tienen implementación en código. Revisión recuperada: HU-44 incorpora ahora eliminación segura de cuenta según la política aprobada, con QA aislado; backend 72e1ea2 y Hosting 6b039e30a1aa9cc5 publicados y verificados. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. Render 37b8f48 anuncia sprint2-complete-v1 y pasó la verificación HTTPS con las dos cuentas autorizadas. La ampliación completa se publica en Hosting con la compilación verificada; la aceptación real integral de las 35 HU sigue pendiente.
 
 El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No se afirma una entrega integral del Sprint 2 dentro de ese plazo ni se declara cierre de sus validaciones reales pendientes.
 
@@ -74,3 +74,5 @@ Publicacion recuperada: Hosting fa7f474639c98b5b, HTTP 200 y SHA-256 correcto. L
 ## Recuperación y ampliación verificada
 
 Ver [QA_RECUPERACION.md](QA_RECUPERACION.md) para resultados nuevos, población 20/2/1, reconexión, restauración y la única aceptación personal agrupada. La política de eliminación está aprobada; el flujo destructivo fue probado solo en emuladores, sin borrar cuentas reales. Build nuevo 6b039e30a1aa9cc5; analyze limpio; 104 pruebas Flutter aprobadas y una condicional Web omitida en VM. Hosting anterior fa7f474639c98b5b sigue publicado hasta verificar la característica account-deletion-v1 en Render. Sprint 2 no cerrado; Sprint 3 no iniciado.
+
+Publicación posterior confirmada: Render 72e1ea2de1b4 y Hosting 6b039e30a1aa9cc5. La compilación preparada ya está publicada y su SHA-256 coincide. Aceptación personal pendiente exclusivamente del recorrido consolidado en [ACEPTACION_SPRINT2.md](ACEPTACION_SPRINT2.md), utilizando las evidencias aisladas para operaciones destructivas. Las referencias anteriores a despliegue pendiente son históricas.

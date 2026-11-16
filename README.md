@@ -3,7 +3,8 @@
 Aplicación universitaria general en Flutter Web. Firebase exclusivo: base-af85d. Cloudinary conectada y lectura privada real comprobada; regresión manual pendiente. No se ha habilitado facturación.
 
 - [Matriz de las 94 HU](docs/HU94_ESTADO.md)
-- [QA recuperado y aceptación agrupada](docs/QA_RECUPERACION.md)
+- [Aceptación personal del Sprint 2](docs/ACEPTACION_SPRINT2.md)
+- [QA recuperado](docs/QA_RECUPERACION.md)
 - [Documento oficial](docs/MatchU_Version_3.2_Web.docx)
 - [Estado de las 32 historias del Sprint 1](docs/SPRINT1_STATUS.md)
 - [Estado de las 35 historias del Sprint 2](docs/SPRINT2_STATUS.md)

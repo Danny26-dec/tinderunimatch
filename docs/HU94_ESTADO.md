@@ -2,7 +2,7 @@
 
 Fuente oficial completa: MatchU_Version_3.2_Web.docx. Roles cotejados: 48 Estudiante, 23 Administrador, 23 Superadministrador. Distribución: 32/35/27. Se conservan 8 módulos de Administrador y 10 de Superadministrador.
 
-Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada requiere publicación nueva. Sprint 3: 27 pendientes de ejecución del sprint; se reutilizarán componentes existentes. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.
+Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada publicada con Render 72e1ea2 y Hosting 6b039e30a1aa9cc5. Sprint 3: 27 pendientes de ejecución del sprint; se reutilizarán componentes existentes. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.
 
 | HU | Sprint | Rol | Nombre oficial | Estado / evidencia |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptaci
 | HU-41 | 2 | Estudiante | Bloquear | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-42 | 2 | Estudiante | Denunciar | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-43 | 2 | Estudiante | Descubrir | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
-| HU-44 | 2 | Estudiante | Radar | Implementada y QA aislado · ELIMINACION_CUENTA.md; despliegue y revisión pendientes |
+| HU-44 | 2 | Estudiante | Radar | Implementada y QA aislado · ELIMINACION_CUENTA.md; publicada; revisión pendiente |
 | HU-45 | 2 | Estudiante | LIKE | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-46 | 2 | Estudiante | PASS | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-47 | 2 | Estudiante | SUPERLIKE | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
