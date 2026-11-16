@@ -173,3 +173,8 @@ Publicacion confirmada: Render ebac90201672 y Hosting ea1e4e2c4a5faa6a, HTTP 200
 ## Sprint 3 aislado autorizado
 
 Se conserva main/Hosting ea1e4e2c4a5faa6a. Sprint 2 abierto: la responsable está comprobando carreras de interés, buscadores y Match. La rama sprint3/isolated incorpora las 27 HU de multimedia, historial, estadísticas y reportes sin sustituir la versión pública. Detalle por HU y limitaciones en [SPRINT3_STATUS.md](SPRINT3_STATUS.md). Ninguna HU nueva se declara cerrada sin aceptación y funcionamiento público acreditado.
+
+
+## Integración final autorizada — 16/11/2026
+
+Main integra por fast-forward `cfcec9d` y conserva las correcciones del Sprint 2. GitHub sincronizado. Recuperación: etiqueta remota `stable-sprint2-before-sprint3-20261116` (`709df17`), artefacto exacto `ea1e4e2c4a5faa6a` preservado localmente y en el historial de Hosting. Compilación preparada: `4f08c5b52951e591`. Se solicitó un solo despliegue agrupado en Render de cfcec9d; Hosting se mantiene hasta verificar el API nuevo. La publicación se acreditará mediante revisión/hash, no por la sola existencia del código. Sprint 1 32/32 cerrado; Sprint 2 y Sprint 3 conservan las aceptaciones personales pendientes.

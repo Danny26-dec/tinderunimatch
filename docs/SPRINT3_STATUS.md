@@ -1,40 +1,40 @@
-# MatchU · Sprint 3 en rama aislada
+# MatchU · Sprint 3 integrado
 
 Fecha: 16/11/2026. Fuente: [MatchU_Version_3.2_Web.docx](MatchU_Version_3.2_Web.docx), backlog HU-68–HU-94, QA y Definition of Done.
 
-**No está cerrado ni publicado.** Rama `sprint3/isolated`, basada en `709df17`; la versión estable de Hosting sigue siendo `ea1e4e2c4a5faa6a`. El Sprint 2 permanece abierto por aceptación personal. No se han modificado cuentas, permisos ni datos productivos para este QA. Se conservan 8 módulos de Administrador, 10 de Superadministrador y las tres vistas propietarias.
+**Integrado en main: `cfcec9d`; publicación final en preparación por autorización expresa. No está cerrado.** El punto previo es `stable-sprint2-before-sprint3-20261116` (`709df17`), Hosting `ea1e4e2c4a5faa6a`, Render `ebac902`. El Sprint 2 permanece abierto por aceptación personal. No se han modificado cuentas, permisos ni datos productivos para este QA. Se conservan 8 módulos de Administrador, 10 de Superadministrador y las tres vistas propietarias.
 
-Las 27 HU tienen implementación en esta rama; implementación no equivale a aprobación. Las pruebas aisladas no acreditan carga real de adjuntos de chat en Cloudinary, permisos reales del micrófono ni revisión de la versión pública de Sprint 3. HU-72 reutiliza la confirmación personal existente, respetando la instrucción posterior sobre la cuenta propietaria.
+Las 27 HU tienen implementación integrada; implementación no equivale a aprobación. Las pruebas aisladas no acreditan carga real de adjuntos de chat en Cloudinary, permisos reales del micrófono ni revisión de la versión pública de Sprint 3. HU-72 reutiliza la confirmación personal existente, respetando la instrucción posterior sobre la cuenta propietaria.
 
 | HU | Rol | Nombre oficial | Estado y evidencia técnica |
 |---|---|---|---|
-| HU-68 | Usuario | Imágenes chat | Implementada en rama; aceptación pendiente. Carga privada /chat/upload, envío idempotente y lectura de participantes; rechazo de terceros/equipo ajeno. |
-| HU-69 | Usuario | Archivos chat | Implementada en rama; aceptación pendiente. PDF validado en worker, TXT/CSV UTF-8; ejecutables/HTML/PDF activo rechazados; tamaño limitado. |
-| HU-70 | Usuario | Audio chat | Implementada en rama; aceptación pendiente. Captura Web con permiso, vista previa y límite 120 s; WAV validado y API privada. Falta micrófono real en Chrome. |
-| HU-71 | Usuario | Estados de lectura | Implementada en rama; aceptación pendiente. Receipts propios y monotónicos; ticks enviados/entregados/leídos; lectura solo con conversación visible. |
-| HU-72 | Superadmin | Cambiar modo Usuario | Implementada en rama; aceptación pendiente. Se reutilizan las tres vistas aprobadas personalmente. La autorización posterior permite operaciones estudiantiles propias; no impersonación. |
-| HU-73 | Superadmin | Buscador global | Implementada en rama; aceptación pendiente. Búsqueda por nombre, apellido, correo o UID; consulta exclusiva de Superadministrador. |
-| HU-74 | Superadmin | Historial individual | Implementada en rama; aceptación pendiente. Historial paginado, fecha/hora America/La_Paz y acciones autorizadas; no textos privados. |
-| HU-75 | Superadmin | Detalle de matches | Implementada en rama; aceptación pendiente. Miembros y fechas de conexiones, estado actual; no se consultan cuerpos de chat. |
-| HU-76 | Superadmin | Detalle de actividad | Implementada en rama; aceptación pendiente. Cantidades de mensajes enviados/recibidos, accesos, búsquedas e interacciones por período. |
-| HU-77 | Superadmin | Estadísticas generales | Implementada en rama; aceptación pendiente. Indicadores Firestore conciliados con documentos/eventos del emulador. |
-| HU-78 | Superadmin | Estadísticas por ciudad | Implementada en rama; aceptación pendiente. Registros y matches por ciudad; se explica que un match puede pertenecer a dos ciudades. |
-| HU-79 | Superadmin | Estadísticas demográficas | Implementada en rama; aceptación pendiente. Distribuciones de edad derivada y género; no se devuelve DOB. |
-| HU-80 | Superadmin | Estadísticas académicas | Implementada en rama; aceptación pendiente. Carrera propia y carreras de interés separadas, agregadas desde preferencias persistidas. |
-| HU-81 | Superadmin | Estadísticas de intereses | Implementada en rama; aceptación pendiente. Intereses, hobbies e intenciones; compatibilidad actual calculada con la fórmula existente. |
-| HU-82 | Superadmin | Estadísticas de búsquedas | Implementada en rama; aceptación pendiente. Eventos de búsqueda con filtros no precisos, resultados y período; conciliación histórica explícita. |
-| HU-83 | Superadmin | Estadísticas de interacciones | Implementada en rama; aceptación pendiente. Eventos únicos de Like/Pass/Superlike y pares de Match; fechas y filtros. |
-| HU-84 | Superadmin | Estadísticas de mensajería | Implementada en rama; aceptación pendiente. Tipos texto/imagen/archivo/audio contados mediante metadatos; sin seleccionar texto de mensajes. |
-| HU-85 | Superadmin | Estadísticas operativas | Implementada en rama; aceptación pendiente. Verificaciones, denuncias, bloqueos, seguridad y auditoría agregados. |
-| HU-86 | Admin | Reportes administrativos | Implementada en rama; aceptación pendiente. Permiso operativo explícito; generar, leer y listar reportes propios; sin elevación automática. |
-| HU-87 | Admin | Búsqueda de reportes | Implementada en rama; aceptación pendiente. Búsqueda de historial por responsable/nombre/correo/tipo y paginación. |
-| HU-88 | Admin | Filtros de reportes | Implementada en rama; aceptación pendiente. Período, ciudad, carrera, categoría, tipo y estado; validación de fechas. |
-| HU-89 | Superadmin | Reportes avanzados | Implementada en rama; aceptación pendiente. Reportes avanzados/individuales exclusivos de Superadministrador; autorización fresca antes y después. |
-| HU-90 | Superadmin | Vista previa | Implementada en rama; aceptación pendiente. Vista previa con tabla de indicadores y gráficos; no exporta automáticamente. |
-| HU-91 | Superadmin | Exportar PDF general | Implementada en rama; aceptación pendiente. PDF general privado con período, responsable, fecha, tabla/gráficos y evento de auditoría. |
-| HU-92 | Superadmin | Exportar PDF individual | Implementada en rama; aceptación pendiente. PDF individual con historial permitido y conexiones; sin carnets ni textos privados. |
-| HU-93 | Superadmin | Historial de reportes | Implementada en rama; aceptación pendiente. Tipo/período/autor/fecha/resultado; snapshots privados por fragmentos; idempotencia y retiro por privacidad. |
-| HU-94 | Superadmin | Auditoría completa | Implementada en rama; aceptación pendiente. Se conserva Equipo y auditoría y se registran generación/exportación de reportes; permisos revocados efectivos. |
+| HU-68 | Usuario | Imágenes chat | Implementada e integrada; aceptación pendiente. Carga privada /chat/upload, envío idempotente y lectura de participantes; rechazo de terceros/equipo ajeno. |
+| HU-69 | Usuario | Archivos chat | Implementada e integrada; aceptación pendiente. PDF validado en worker, TXT/CSV UTF-8; ejecutables/HTML/PDF activo rechazados; tamaño limitado. |
+| HU-70 | Usuario | Audio chat | Implementada e integrada; aceptación pendiente. Captura Web con permiso, vista previa y límite 120 s; WAV validado y API privada. Falta micrófono real en Chrome. |
+| HU-71 | Usuario | Estados de lectura | Implementada e integrada; aceptación pendiente. Receipts propios y monotónicos; ticks enviados/entregados/leídos; lectura solo con conversación visible. |
+| HU-72 | Superadmin | Cambiar modo Usuario | Implementada e integrada; aceptación pendiente. Se reutilizan las tres vistas aprobadas personalmente. La autorización posterior permite operaciones estudiantiles propias; no impersonación. |
+| HU-73 | Superadmin | Buscador global | Implementada e integrada; aceptación pendiente. Búsqueda por nombre, apellido, correo o UID; consulta exclusiva de Superadministrador. |
+| HU-74 | Superadmin | Historial individual | Implementada e integrada; aceptación pendiente. Historial paginado, fecha/hora America/La_Paz y acciones autorizadas; no textos privados. |
+| HU-75 | Superadmin | Detalle de matches | Implementada e integrada; aceptación pendiente. Miembros y fechas de conexiones, estado actual; no se consultan cuerpos de chat. |
+| HU-76 | Superadmin | Detalle de actividad | Implementada e integrada; aceptación pendiente. Cantidades de mensajes enviados/recibidos, accesos, búsquedas e interacciones por período. |
+| HU-77 | Superadmin | Estadísticas generales | Implementada e integrada; aceptación pendiente. Indicadores Firestore conciliados con documentos/eventos del emulador. |
+| HU-78 | Superadmin | Estadísticas por ciudad | Implementada e integrada; aceptación pendiente. Registros y matches por ciudad; se explica que un match puede pertenecer a dos ciudades. |
+| HU-79 | Superadmin | Estadísticas demográficas | Implementada e integrada; aceptación pendiente. Distribuciones de edad derivada y género; no se devuelve DOB. |
+| HU-80 | Superadmin | Estadísticas académicas | Implementada e integrada; aceptación pendiente. Carrera propia y carreras de interés separadas, agregadas desde preferencias persistidas. |
+| HU-81 | Superadmin | Estadísticas de intereses | Implementada e integrada; aceptación pendiente. Intereses, hobbies e intenciones; compatibilidad actual calculada con la fórmula existente. |
+| HU-82 | Superadmin | Estadísticas de búsquedas | Implementada e integrada; aceptación pendiente. Eventos de búsqueda con filtros no precisos, resultados y período; conciliación histórica explícita. |
+| HU-83 | Superadmin | Estadísticas de interacciones | Implementada e integrada; aceptación pendiente. Eventos únicos de Like/Pass/Superlike y pares de Match; fechas y filtros. |
+| HU-84 | Superadmin | Estadísticas de mensajería | Implementada e integrada; aceptación pendiente. Tipos texto/imagen/archivo/audio contados mediante metadatos; sin seleccionar texto de mensajes. |
+| HU-85 | Superadmin | Estadísticas operativas | Implementada e integrada; aceptación pendiente. Verificaciones, denuncias, bloqueos, seguridad y auditoría agregados. |
+| HU-86 | Admin | Reportes administrativos | Implementada e integrada; aceptación pendiente. Permiso operativo explícito; generar, leer y listar reportes propios; sin elevación automática. |
+| HU-87 | Admin | Búsqueda de reportes | Implementada e integrada; aceptación pendiente. Búsqueda de historial por responsable/nombre/correo/tipo y paginación. |
+| HU-88 | Admin | Filtros de reportes | Implementada e integrada; aceptación pendiente. Período, ciudad, carrera, categoría, tipo y estado; validación de fechas. |
+| HU-89 | Superadmin | Reportes avanzados | Implementada e integrada; aceptación pendiente. Reportes avanzados/individuales exclusivos de Superadministrador; autorización fresca antes y después. |
+| HU-90 | Superadmin | Vista previa | Implementada e integrada; aceptación pendiente. Vista previa con tabla de indicadores y gráficos; no exporta automáticamente. |
+| HU-91 | Superadmin | Exportar PDF general | Implementada e integrada; aceptación pendiente. PDF general privado con período, responsable, fecha, tabla/gráficos y evento de auditoría. |
+| HU-92 | Superadmin | Exportar PDF individual | Implementada e integrada; aceptación pendiente. PDF individual con historial permitido y conexiones; sin carnets ni textos privados. |
+| HU-93 | Superadmin | Historial de reportes | Implementada e integrada; aceptación pendiente. Tipo/período/autor/fecha/resultado; snapshots privados por fragmentos; idempotencia y retiro por privacidad. |
+| HU-94 | Superadmin | Auditoría completa | Implementada e integrada; aceptación pendiente. Se conserva Equipo y auditoría y se registran generación/exportación de reportes; permisos revocados efectivos. |
 
 ## Protección y publicación
 

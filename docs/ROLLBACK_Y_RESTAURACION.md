@@ -18,3 +18,8 @@ Un respaldo real autorizado debe permanecer cifrado y privado, fuera de Git y Ho
 ## Eliminaciones confirmadas
 
 Una operación de eliminación se recupera continuando su cola privada e idempotente. No se promete recuperar datos ya eliminados por petición explícita del usuario. Un rollback de código debe mantener el rechazo de cuentas `deleting`/`deleted` y conservar la cola; no se deben devolver cuentas parcialmente eliminadas a estado activo. Si se vuelve temporalmente a un backend sin worker, la cola queda pendiente hasta desplegar una versión compatible. Las excepciones legales solo pueden establecerse mediante personal autorizado y deben estar justificadas.
+
+
+## Punto estable previo a la integración Sprint 3
+
+Etiqueta remota `stable-sprint2-before-sprint3-20261116`: main `709df17`, frontend `ea1e4e2c4a5faa6a`, backend Render `ebac902`. Copia exacta y sin secretos: `build/stable-web-ea1e4e2c4a5faa6a`. Restaurar Hosting desde su historial o el artefacto preservado y el backend compatible; no borrar datos, no resetear ni reescribir historia. La versión nueva se comprueba antes de reemplazar Hosting. Los cambios de colecciones de Sprint 3 son aditivos y siguen privados con las reglas actuales.
