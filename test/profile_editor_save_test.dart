@@ -87,4 +87,37 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Universidad con pregunta e icono, texto libre y persistencia independiente de carrera',
+    (tester) async {
+      final store = FormFixtureRepository();
+      await tester.pumpWidget(editor(store));
+      await tester.pumpAndSettle();
+      final uni = find.byKey(const ValueKey('own-university'));
+      expect(uni, findsOneWidget);
+      expect(find.text('¿En qué universidad estudias?'), findsWidgets);
+      expect(
+        find.descendant(of: uni, matching: find.byIcon(Icons.school_outlined)),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(uni);
+      await tester.enterText(uni, 'Universidad de prueba aislada');
+      final save = find.widgetWithText(FilledButton, 'Guardar perfil');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(store.fields['university'], 'Universidad de prueba aislada');
+      expect(store.fields['career'], 'Medicina');
+      await tester.pumpWidget(editor(store));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('own-university')))
+            .controller!
+            .text,
+        'Universidad de prueba aislada',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

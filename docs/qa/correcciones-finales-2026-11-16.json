@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-16T18:06:03.867Z",
+  "backend": {
+    "date": "2026-11-16T17:58:58.455Z",
+    "project": "base-af85d",
+    "backendRevision": "a216dc4ae89e",
+    "newFiltersReady": true,
+    "totalCountReconciled": true,
+    "cityFilterReconciled": true,
+    "zodiacFilterReconciled": true,
+    "missingUniversityFilterReconciled": true,
+    "realRegisteredUniversities": 0,
+    "nonemptyUniversityLiveChecked": false,
+    "fullBirthDatesExposed": false,
+    "ownerClaimsPreserved": true,
+    "dataMutations": 0,
+    "secretsPrinted": false
+  },
+  "criticalRelease": {
+    "release": "7a7bb58954fcc154",
+    "hosting": "https://base-af85d.web.app",
+    "publicHashMatches": true,
+    "htmlStatus": 200,
+    "cacheControl": "no-cache"
+  },
+  "preferences": {
+    "date": "2026-11-16T17:46:34.362Z",
+    "project": "base-af85d",
+    "backendRevision": "2a7ec7009d21",
+    "apiReady": true,
+    "allPreferenceListsMatchRealFirestoreForBothAccounts": true,
+    "ownerClaimsRetained": true,
+    "existingActiveMatch": false,
+    "realMatchPhotosRead": 0,
+    "chatReadByBoth": false,
+    "realAttachmentTypesRead": [],
+    "productionRecordsCreated": 0,
+    "passwordLoginRetested": false,
+    "secretsPrinted": false
+  },
+  "universityField": {
+    "label": "¿En qué universidad estudias?",
+    "icon": "school_outlined",
+    "freeText": true,
+    "dropdown": false,
+    "optional": true,
+    "profileTestsPassed": 3
+  },
+  "superadminFix": {
+    "cause": "Etiqueta ausente de permiso operationalReports con acceso null forzado",
+    "correction": "Traducción global de permisos, sin null forzado",
+    "roleThemeWidgetCasesPassed": 6,
+    "administratorModules": 8,
+    "superadministratorModules": 10
+  },
+  "acceptancePending": [
+    "Comprobación visual personal final de todos los módulos.",
+    "Match recíproco y multimedia real en conversación autorizada.",
+    "Universidad no vacía en producción: aún no registrada; no se inventaron universidades."
+  ],
+  "plansChanged": false,
+  "privateDataPrinted": false
+}

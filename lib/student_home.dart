@@ -202,7 +202,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       first.text = p['firstName'] ?? u['firstName'] ?? '';
       last.text = p['lastName'] ?? u['lastName'] ?? '';
       city.text = p['city'] ?? '';
-      university.text = p['university'] ?? '';
+      university.text = p['university'] ?? u['university'] ?? '';
       bio.text = p['bio'] ?? '';
       setState(() {
         saved = p;
@@ -245,6 +245,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     TextEditingController c,
     int max, {
     Key? fieldKey,
+    IconData? icon,
     String? Function(String?)? validate,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -270,6 +271,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           ),
           decoration: InputDecoration(
             labelText: label,
+            prefixIcon: icon == null ? null : Icon(icon),
             floatingLabelBehavior: FloatingLabelBehavior.never,
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
@@ -464,9 +466,11 @@ class _ProfileEditorState extends State<ProfileEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               field(
-                'Universidad (opcional)',
+                '¿En qué universidad estudias?',
                 university,
                 120,
+                fieldKey: const ValueKey('own-university'),
+                icon: Icons.school_outlined,
                 validate: (v) => null,
               ),
               field(
