@@ -192,3 +192,10 @@ Verificación real del bloque nuevo: estadísticas Firestore conciliadas, report
 ## Corrección social publicada y complemento administrativo
 
 Hosting 7a7bb58954fcc154 con Render 2a7ec7009d21: guardado automático completo de preferencias, radar de búsqueda y celebración de Match con retratos privados. Evidencia pública en qa/correccion-social-publica-2026-11-16.json. Like hacia Dino persistido sin reciprocidad; no se creó un Match artificial. Las cinco listas de ambas cuentas coinciden con Firestore. Complemento Universidad/Ciudad/Signo con conteo global y corrección de etiqueta de permiso Superadmin, probado y preparado para una publicación posterior. No se declara aprobación de aceptación personal pendiente.
+
+
+## Versión definitiva recuperada y publicada — 16/11/2026
+
+Enlace: https://base-af85d.web.app/?matchu_release=5e1a6069479c6c5a . Hosting confirmado HTTP 200, hash idéntico y no-cache. Frontend 3ec3cd7; Render a216dc4ae89e, sin necesidad de otro despliegue para el texto/icono final. Campo «¿En qué universidad estudias?» con graduación y texto libre; universidad opcional, carrera propia conservada. Filtros administrativos Universidad/Ciudad/Signo y conteos reconciliados con datos reales. Error de pantalla gris en Superadministrador corregido mediante etiqueta global de permiso; 8 módulos de Administrador y 10 de Superadministrador conservados, controles en ambos temas probados. Estadísticas/PDF reutilizan la evidencia API real previamente acreditada, sin repetir sus operaciones.
+
+Pendiente de aceptación personal: revisión visual completa; Match recíproco, chat y adjuntos reales. Like hacia Dino acreditado sin fabricar reciprocidad. Las cinco listas de preferencias de ambas cuentas coinciden con Firestore y tienen guardado automático/recuperación probados. Universidad con valor no vacío solo validada en emulador: ningún usuario la había registrado al consultar producción. No se declara cierre falso de Sprint 2/3. Evidencia: qa/correcciones-finales-2026-11-16.json y QA_CORRECCION_SOCIAL.md.

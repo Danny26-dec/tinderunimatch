@@ -59,5 +59,14 @@
     "Universidad no vacía en producción: aún no registrada; no se inventaron universidades."
   ],
   "plansChanged": false,
-  "privateDataPrinted": false
+  "privateDataPrinted": false,
+  "finalHosting": {
+    "release": "5e1a6069479c6c5a",
+    "publicUrl": "https://base-af85d.web.app/?matchu_release=5e1a6069479c6c5a",
+    "publicHashMatches": true,
+    "htmlStatus": 200,
+    "cacheControl": "no-cache"
+  },
+  "frontendCommit": "3ec3cd7",
+  "noAdditionalRenderDeploymentRequired": true
 }
