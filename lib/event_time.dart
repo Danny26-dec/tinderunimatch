@@ -1,4 +1,10 @@
 String laPazTime(dynamic value) {
+  if (value is String) {
+    final parsed = DateTime.tryParse(value);
+    if (parsed != null) {
+      return laPazTime({'seconds': parsed.millisecondsSinceEpoch ~/ 1000});
+    }
+  }
   if (value is! Map) return 'Fecha no disponible';
   final seconds = value['_seconds'] ?? value['seconds'];
   if (seconds is! num) return 'Fecha no disponible';

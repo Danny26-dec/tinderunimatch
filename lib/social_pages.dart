@@ -1,3 +1,4 @@
+import 'chat_attachments.dart';
 import 'academic_preferences.dart';
 import 'discovery_swipe.dart';
 import 'chat_timeline.dart';
@@ -1086,6 +1087,11 @@ class _SocialChatState extends State<SocialChat> {
                 uid: uid,
               ),
             ),
+            if (!widget.readOnly)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ChatAttachmentComposer(matchId: widget.matchId),
+              ),
             if (widget.readOnly)
               const Padding(
                 padding: EdgeInsets.all(16),

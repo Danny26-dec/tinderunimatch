@@ -1,3 +1,4 @@
+import 'insights_pages.dart';
 import 'administration_pages.dart';
 import 'reports_pages.dart';
 import 'match_visuals.dart';
@@ -19,6 +20,7 @@ String permissionLabel(dynamic value) =>
       'reports': 'Gestionar denuncias',
       'users': 'Gestionar usuarios y moderación',
       'dashboard': 'Consultar panel general',
+      'operationalReports': 'Generar reportes operativos',
     }[value] ??
     'Permiso de equipo';
 String eventLabel(dynamic value) =>
@@ -40,6 +42,8 @@ String eventLabel(dynamic value) =>
       'report_submitted': 'Denuncia recibida',
       'report_review_started': 'Revisión de denuncia iniciada',
       'report_resolved': 'Denuncia resuelta',
+      'report_generated': 'Informe generado',
+      'report_exported_pdf': 'Informe PDF exportado',
       'report_evidence_access': 'Evidencia privada de denuncia consultada',
     }[value] ??
     'Actividad registrada';
@@ -94,6 +98,10 @@ class _AdminPanelState extends State<AdminPanel> {
     'Denuncias' => has('reports'),
     'Usuarios' => has('users'),
     'Panel general' => has('dashboard'),
+    'Reportes' => has('operationalReports'),
+    'Reportes avanzados' ||
+    'Estadísticas y gráficos' ||
+    'Informes PDF' => widget.superadmin,
     'Categorías' => has('categories'),
     'Eventos de seguridad' => has('security'),
     'Equipo y auditoría' => has('team') || has('audit'),
@@ -245,6 +253,10 @@ class _AdminPanelState extends State<AdminPanel> {
           'Categorías',
           'Eventos de seguridad',
           'Equipo y auditoría',
+          'Reportes',
+          'Reportes avanzados',
+          'Estadísticas y gráficos',
+          'Informes PDF',
         ].contains(selected))
           const Text('Este módulo estará disponible en una próxima etapa.'),
         if (selected == 'Panel general')
@@ -256,6 +268,18 @@ class _AdminPanelState extends State<AdminPanel> {
             showSearch: false,
             request: widget.request,
           ),
+        if (selected == 'Reportes')
+          GeneratedReportsPage(advanced: false, request: widget.request),
+        if (selected == 'Reportes avanzados')
+          GeneratedReportsPage(advanced: true, request: widget.request),
+        if (selected == 'Informes PDF')
+          GeneratedReportsPage(
+            advanced: true,
+            pdfOnly: true,
+            request: widget.request,
+          ),
+        if (selected == 'Estadísticas y gráficos')
+          StatisticsPage(request: widget.request),
         if (selected == 'Denuncias') const ReportsPanel(),
         if (selected == 'Equipo y auditoría') ...[
           SegmentedButton<bool>(
@@ -301,6 +325,7 @@ class _AdminPanelState extends State<AdminPanel> {
               'reports',
               'users',
               'dashboard',
+              'operationalReports',
             ].map(
               (p) => CheckboxListTile(
                 title: Text(

@@ -1,3 +1,10 @@
+import 'dart:async';
+
+import 'chat_attachments.dart';
+import 'backend.dart';
+import 'browser_media_stub.dart'
+    if (dart.library.js_interop) 'browser_media_web.dart';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -19,7 +26,47 @@ class _ChatTimelineState extends State<ChatTimeline> {
   late final stream = query.limit(100).snapshots();
   final cache = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
   bool loading = false, hasMore = true, loadedOlder = false;
-  String? error;
+  String? error, ackedId, latestId;
+  bool ackedRead = false, conversationActive = false;
+  Timer? receiptTimer;
+  @override
+  void initState() {
+    super.initState();
+    receiptTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => acknowledge(),
+    );
+  }
+
+  @override
+  void dispose() {
+    receiptTimer?.cancel();
+    super.dispose();
+  }
+
+  void acknowledge() {
+    if (!mounted || !conversationActive || latestId == null) return;
+    final read =
+        chatDocumentVisible() && (ModalRoute.of(context)?.isCurrent ?? false);
+    if (ackedId == latestId && (!read || ackedRead)) return;
+    ackedId = latestId;
+    ackedRead = read;
+    Backend.call('/chat/ack', {
+      'matchId': widget.matchId,
+      'messageId': latestId,
+      'read': read,
+    }).catchError((Object e) {
+      if (mounted) {
+        ackedId = null;
+        ackedRead = false;
+      }
+      return <String, dynamic>{};
+    });
+  }
+
+  late final matchStream = FirebaseFirestore.instance
+      .doc('matches/${widget.matchId}')
+      .snapshots();
   List<QueryDocumentSnapshot<Map<String, dynamic>>> ordered() =>
       cache.values.toList()..sort((a, b) {
         final x = a.data()['createdAt'] as Timestamp?,
@@ -59,8 +106,14 @@ class _ChatTimelineState extends State<ChatTimeline> {
   }
 
   @override
-  Widget build(
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: matchStream,
+        builder: (ctx, m) => messages(context, m.data?.data() ?? {}),
+      );
+  Widget messages(
     BuildContext context,
+    Map<String, dynamic> match,
   ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: stream,
     builder: (context, s) {
@@ -75,6 +128,12 @@ class _ChatTimelineState extends State<ChatTimeline> {
         cache[d.id] = d;
       }
       final rows = ordered();
+      latestId = s.data!.docs.isEmpty ? null : s.data!.docs.first.id;
+      conversationActive = match['active'] == true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        acknowledge();
+      });
+
       if (rows.isEmpty) {
         return const Center(
           child: Text('¡Saluda! Este es el comienzo de una conversación.'),
@@ -143,7 +202,50 @@ class _ChatTimelineState extends State<ChatTimeline> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(m['text'] ?? '', style: TextStyle(color: ink)),
+                      if (m['attachmentId'] != null ||
+                          m['attachmentRemoved'] == true)
+                        ChatAttachmentBubble(
+                          key: ValueKey(rows[index].id),
+                          message: m,
+                        )
+                      else
+                        Text(m['text'] ?? '', style: TextStyle(color: ink)),
+                      if (mine)
+                        Builder(
+                          builder: (ctx) {
+                            final other = (match['members'] as List? ?? [])
+                                .where((x) => x != widget.uid)
+                                .firstOrNull;
+                            final receipt =
+                                (match['receipts'] as Map?)?[other] as Map?;
+                            final stamp = m['createdAt'] as Timestamp?;
+                            final read = receipt?['readThrough'] as Timestamp?,
+                                delivered =
+                                    receipt?['deliveredThrough'] as Timestamp?;
+                            final seen =
+                                    stamp != null &&
+                                    read != null &&
+                                    read.compareTo(stamp) >= 0,
+                                got =
+                                    stamp != null &&
+                                    delivered != null &&
+                                    delivered.compareTo(stamp) >= 0;
+                            return Tooltip(
+                              message: seen
+                                  ? 'Leído'
+                                  : got
+                                  ? 'Entregado'
+                                  : 'Enviado',
+                              child: Icon(
+                                got || seen ? Icons.done_all : Icons.done,
+                                size: 16,
+                                color: seen
+                                    ? Theme.of(context).colorScheme.primary
+                                    : ink,
+                              ),
+                            );
+                          },
+                        ),
                       const SizedBox(height: 4),
                       Text(
                         d == null

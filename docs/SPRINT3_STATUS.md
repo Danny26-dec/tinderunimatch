@@ -1,0 +1,71 @@
+# MatchU · Sprint 3 en rama aislada
+
+Fecha: 16/11/2026. Fuente: [MatchU_Version_3.2_Web.docx](MatchU_Version_3.2_Web.docx), backlog HU-68–HU-94, QA y Definition of Done.
+
+**No está cerrado ni publicado.** Rama `sprint3/isolated`, basada en `709df17`; la versión estable de Hosting sigue siendo `ea1e4e2c4a5faa6a`. El Sprint 2 permanece abierto por aceptación personal. No se han modificado cuentas, permisos ni datos productivos para este QA. Se conservan 8 módulos de Administrador, 10 de Superadministrador y las tres vistas propietarias.
+
+Las 27 HU tienen implementación en esta rama; implementación no equivale a aprobación. Las pruebas aisladas no acreditan carga real de adjuntos de chat en Cloudinary, permisos reales del micrófono ni revisión de la versión pública de Sprint 3. HU-72 reutiliza la confirmación personal existente, respetando la instrucción posterior sobre la cuenta propietaria.
+
+| HU | Rol | Nombre oficial | Estado y evidencia técnica |
+|---|---|---|---|
+| HU-68 | Usuario | Imágenes chat | Implementada en rama; aceptación pendiente. Carga privada /chat/upload, envío idempotente y lectura de participantes; rechazo de terceros/equipo ajeno. |
+| HU-69 | Usuario | Archivos chat | Implementada en rama; aceptación pendiente. PDF validado en worker, TXT/CSV UTF-8; ejecutables/HTML/PDF activo rechazados; tamaño limitado. |
+| HU-70 | Usuario | Audio chat | Implementada en rama; aceptación pendiente. Captura Web con permiso, vista previa y límite 120 s; WAV validado y API privada. Falta micrófono real en Chrome. |
+| HU-71 | Usuario | Estados de lectura | Implementada en rama; aceptación pendiente. Receipts propios y monotónicos; ticks enviados/entregados/leídos; lectura solo con conversación visible. |
+| HU-72 | Superadmin | Cambiar modo Usuario | Implementada en rama; aceptación pendiente. Se reutilizan las tres vistas aprobadas personalmente. La autorización posterior permite operaciones estudiantiles propias; no impersonación. |
+| HU-73 | Superadmin | Buscador global | Implementada en rama; aceptación pendiente. Búsqueda por nombre, apellido, correo o UID; consulta exclusiva de Superadministrador. |
+| HU-74 | Superadmin | Historial individual | Implementada en rama; aceptación pendiente. Historial paginado, fecha/hora America/La_Paz y acciones autorizadas; no textos privados. |
+| HU-75 | Superadmin | Detalle de matches | Implementada en rama; aceptación pendiente. Miembros y fechas de conexiones, estado actual; no se consultan cuerpos de chat. |
+| HU-76 | Superadmin | Detalle de actividad | Implementada en rama; aceptación pendiente. Cantidades de mensajes enviados/recibidos, accesos, búsquedas e interacciones por período. |
+| HU-77 | Superadmin | Estadísticas generales | Implementada en rama; aceptación pendiente. Indicadores Firestore conciliados con documentos/eventos del emulador. |
+| HU-78 | Superadmin | Estadísticas por ciudad | Implementada en rama; aceptación pendiente. Registros y matches por ciudad; se explica que un match puede pertenecer a dos ciudades. |
+| HU-79 | Superadmin | Estadísticas demográficas | Implementada en rama; aceptación pendiente. Distribuciones de edad derivada y género; no se devuelve DOB. |
+| HU-80 | Superadmin | Estadísticas académicas | Implementada en rama; aceptación pendiente. Carrera propia y carreras de interés separadas, agregadas desde preferencias persistidas. |
+| HU-81 | Superadmin | Estadísticas de intereses | Implementada en rama; aceptación pendiente. Intereses, hobbies e intenciones; compatibilidad actual calculada con la fórmula existente. |
+| HU-82 | Superadmin | Estadísticas de búsquedas | Implementada en rama; aceptación pendiente. Eventos de búsqueda con filtros no precisos, resultados y período; conciliación histórica explícita. |
+| HU-83 | Superadmin | Estadísticas de interacciones | Implementada en rama; aceptación pendiente. Eventos únicos de Like/Pass/Superlike y pares de Match; fechas y filtros. |
+| HU-84 | Superadmin | Estadísticas de mensajería | Implementada en rama; aceptación pendiente. Tipos texto/imagen/archivo/audio contados mediante metadatos; sin seleccionar texto de mensajes. |
+| HU-85 | Superadmin | Estadísticas operativas | Implementada en rama; aceptación pendiente. Verificaciones, denuncias, bloqueos, seguridad y auditoría agregados. |
+| HU-86 | Admin | Reportes administrativos | Implementada en rama; aceptación pendiente. Permiso operativo explícito; generar, leer y listar reportes propios; sin elevación automática. |
+| HU-87 | Admin | Búsqueda de reportes | Implementada en rama; aceptación pendiente. Búsqueda de historial por responsable/nombre/correo/tipo y paginación. |
+| HU-88 | Admin | Filtros de reportes | Implementada en rama; aceptación pendiente. Período, ciudad, carrera, categoría, tipo y estado; validación de fechas. |
+| HU-89 | Superadmin | Reportes avanzados | Implementada en rama; aceptación pendiente. Reportes avanzados/individuales exclusivos de Superadministrador; autorización fresca antes y después. |
+| HU-90 | Superadmin | Vista previa | Implementada en rama; aceptación pendiente. Vista previa con tabla de indicadores y gráficos; no exporta automáticamente. |
+| HU-91 | Superadmin | Exportar PDF general | Implementada en rama; aceptación pendiente. PDF general privado con período, responsable, fecha, tabla/gráficos y evento de auditoría. |
+| HU-92 | Superadmin | Exportar PDF individual | Implementada en rama; aceptación pendiente. PDF individual con historial permitido y conexiones; sin carnets ni textos privados. |
+| HU-93 | Superadmin | Historial de reportes | Implementada en rama; aceptación pendiente. Tipo/período/autor/fecha/resultado; snapshots privados por fragmentos; idempotencia y retiro por privacidad. |
+| HU-94 | Superadmin | Auditoría completa | Implementada en rama; aceptación pendiente. Se conserva Equipo y auditoría y se registran generación/exportación de reportes; permisos revocados efectivos. |
+
+## Protección y publicación
+
+- Firestore mantiene denegación por defecto. ChatMedia, eventos, reportes y snapshots solo se acceden mediante backend autenticado. No se cambian reglas productivas. El personal no obtiene acceso a chats ajenos por su rol.
+- Cloudinary: adjuntos authenticated, bytes desde el backend, enlaces internos de 60 s, EXIF eliminado de imágenes. Imágenes 5 MB; archivos/audio 10 MB; audio 120 s. PDF cifrado/activo/complejo rechazado con worker de memoria/tiempo limitados. TXT/CSV sin ejecución. No se exige un plan de pago.
+- Históricos: `tool/reconcile-sprint3-events.cjs` usa proyecciones sin texto. Por defecto solo lectura; `--apply --project=base-af85d` es aditivo/idempotente. NO ejecutado en producción. Mientras falte conciliación, la interfaz declara cobertura parcial. Filtros históricos no registrados previamente no se inventan.
+- Reportes individuales retirados al eliminar explícitamente una cuenta participante; snapshots purgados, auditoría minimizada; se conserva el historial legítimo del otro usuario. QA destructivo únicamente en demo-matchu.
+- La publicación posterior requiere integrar el bloque verificado, desplegar una sola revisión en Render, comprobar `sprint3-media-insights-v1`, conciliar metadatos y publicar el artefacto correspondiente. No apuntar el Hosting estable a un API que todavía no tenga las rutas nuevas.
+- Rollback: mantener main/Hosting ea1e4e2c4a5faa6a y backend sprint2-user-search-v3 como conjunto estable. Las colecciones nuevas son aditivas y privadas; rollback no requiere borrar datos. Ver ROLLBACK_Y_RESTAURACION.md.
+
+## Aceptación personal posterior, agrupada
+
+No repetir el carnet, notificaciones ni fotografías de perfil ya confirmados. Cuando se autorice y publique Sprint 3:
+
+1. Dos estudiantes con un Match real: enviar imagen, PDF/TXT y audio; abrir/descargar desde el otro dispositivo. Grabar audio aceptando el permiso; cancelar y probar micrófono denegado. Verificar mensajes, ticks y persistencia tras recargar. Un tercer estudiante no debe abrir esa conversación.
+2. Administrador autorizado: Reportes → categoría/período → generar vista previa; buscar, filtrar y reabrir reporte. Comprobar ausencia de exportación avanzada y conversaciones privadas. El permiso operativo se concede explícitamente desde Equipo; no se agrega automáticamente a cuentas.
+3. Superadministrador: Estadísticas → actualizar/filtros; buscar estudiante e historial; Reportes avanzados/Informes PDF → general e individual, comprobar tabla, gráfico, período/responsable y evento en auditoría. Conservar las tres vistas de la misma cuenta.
+
+No eliminar cuentas reales para aceptación. La eliminación y fallos parciales se comprueban exclusivamente en emuladores. Android no forma parte de esta entrega Web.
+
+## QA técnico obtenido
+
+- 21/21 integración/reglas/HTTP: `test/sprint3.integration.test.cjs`, `sprint3.rules.test.cjs`, `reports.http.test.cjs`. 20 estudiantes + 2 administradores + 1 superadministrador; cuentas auxiliares adicionales para eliminación y HTTP, todas aisladas.
+- 3/3 validación PDF/contrato de purga Cloudinary: `test/sprint3.pdf.test.cjs`.
+- 35/35 Flutter de módulos afectados: 6 casos nuevos en ambos temas, más componentes sociales, roles y contraste. Después de agregar la tabla de vista previa se repitieron solo sus 6 casos: 6/6.
+- `flutter analyze`: sin incidencias. `flutter build web --release --no-web-resources-cdn --dart-define=MATCHU_API=https://tinderunimatch.onrender.com`: correcto. Advertencia informativa del dry-run opcional Wasm; el artefacto JavaScript se generó correctamente.
+- Artefacto aislado `4f08c5b52951e591`, sin publicación. `npm audit --omit=dev`: cero vulnerabilidades informadas al consultar.
+- PDF del emulador renderizado e inspeccionado: encabezado, responsable, fecha local, tabla y gráfico legibles. No se usó información real.
+- Regresión de eliminación existente: casos aprobados en el QA agrupado previo; no se eliminó ninguna cuenta real.
+- Evidencia resumida y comandos reproducibles: [qa/sprint3-2026-11-16.txt](qa/sprint3-2026-11-16.txt). Los fallos intermedios de expectativas de tests fueron corregidos y sus casos repetidos; los resultados finales no contienen fallos.
+
+Comandos: `npx firebase emulators:exec --only auth,firestore --project demo-matchu "node --test --test-concurrency=1 test/sprint3.integration.test.cjs test/sprint3.rules.test.cjs test/reports.http.test.cjs"`; Java 21 existente de Android Studio. `flutter test test/sprint3_components_test.dart test/sprint2_components_test.dart test/account_views_test.dart test/contrast_test.dart`; `node --test test/sprint3.pdf.test.cjs`.
+
+Seguridad de compilación: revisión de valores reales de Cloudinary y del JSON privado protegido, solo en memoria y sin mostrarlos; sin coincidencias en frontend. Archivos de secretos continúan ignorados y sus permisos no se modificaron. El estado main permanece limpio en 709df17.

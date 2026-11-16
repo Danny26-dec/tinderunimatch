@@ -1,0 +1,56 @@
+MatchU · Evidencia aislada Sprint 3
+Fecha 2026-11-16 · demo-matchu, Auth/Firestore locales, proveedor multimedia controlado.
+No acredita Cloudinary de chat real ni aceptación personal.
+
+INTEGRACIÓN / REGLAS / HTTP
+✔ ruta HTTP real: estudiante denuncia y solo personal resuelve, sin archivos ficticios en Cloudinary (7203.0883ms)
+✔ Sprint 3 HTTP: CORS cerrado, rutas autenticadas y PDF exclusivo, sin secretos (426.7264ms)
+✔ Administrador HTTP real: claims, permiso mínimo y revocación inmediata (408.9408ms)
+✔ formatos reales: imagen sin EXIF, PDF seguro, texto; ejecutable/HTML/PDF activo/tamaño rechazados (1923.4422ms)
+✔ audio WAV real validado, duración máxima y vídeo excluidos (212.2482ms)
+✔ carga privada participante, reintento idempotente y envío único con notificación (3405.8726ms)
+✔ privacidad: tercero, administrador y superadministrador no acceden a chat ajeno (133.3384ms)
+✔ cada futura cuenta aislada puede adjuntar en sus propias conversaciones (2374.9851ms)
+✔ entregado/leído monotónico, solo participante y sin tiempos inventados (236.9281ms)
+✔ bloqueo, sanción, Auth deshabilitado y unmatch revocan adjuntos (195.4915ms)
+✔ estadísticas reales conciliadas con Firestore y sin contenido de chats (179.4414ms)
+✔ historial individual recibido/enviado y relaciones sin cuerpos de mensajes (136.963ms)
+✔ reportes operativos por permiso, avanzados exclusivos y generación idempotente (429.6208ms)
+✔ historial filtros de tipo/estado/categoría; PDF válido y auditoría verificable (239.8888ms)
+✔ revocación de permiso efectiva incluso con identidad anterior (26.0211ms)
+✔ fechas reales y límites de período (0.6335ms)
+✔ conciliación histórica idempotente solo de metadatos y exclusión de texto privado (212.38ms)
+✔ cierre explícito retira adjuntos y reportes individuales sin borrar archivos del otro participante (1459.7851ms)
+✔ audio: envío bidireccional de bytes válidos y fallo de duración del proveedor recuperable (328.67ms)
+✔ metadatos y snapshots nunca accesibles por SDK, incluidos claims administrativos (2949.6569ms)
+✔ participante lee adjuntos por metadatos; personal ajeno no; receipts solo backend (380.7174ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26468.6717
++  Script exited successfully (code 0)
+
+FLUTTER MÓDULOS AFECTADOS
+00:06 +35: All tests passed!
+
+PDF Y SDK CLOUDINARY CONTROLADO
+✔ PDF estático normalizado, nombres escapados y acciones activas bloqueados (1165.0991ms)
+✔ PDF con URI ejecutable o envío de formulario rechazado (551.4224ms)
+✔ purga de adjuntos restringida a UID y tipo Cloudinary correctos (330.0825ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2144.8963
+
+ANÁLISIS Y COMPILACIÓN WEB
+No issues found! (ran in 7.3s)
+√ Built build\web
+Artefacto aislado: 4f08c5b52951e591 (no publicado).

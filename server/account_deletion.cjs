@@ -30,20 +30,25 @@ function createAccountDeletion({db,auth,F,provider}){
    let user;try{user=await auth.getUser(uid);}catch(e){if(e.code!=='auth/user-not-found')throw e;}
    const staff=(await db.doc('staff/'+uid).get()).data();check(!user?.customClaims?.owner&&!staff?.owner,'La cuenta propietaria está protegida.',403);
    if(user){await auth.updateUser(uid,{disabled:true});await auth.revokeRefreshTokens(uid);}
-   for(const collection of ['mediaJobs','reportEvidence']){const uploads=await db.collection(collection).where('uid','==',uid).get();check(!uploads.docs.some(d=>d.data().state==='reserved'&&Date.now()-(d.data().updatedAt?.toMillis()??0)<300000),'Esperando finalizar una carga en curso.',503);}
+   for(const collection of ['mediaJobs','reportEvidence','chatMedia']){const uploads=await db.collection(collection).where('uid','==',uid).get();check(!uploads.docs.some(d=>d.data().state==='reserved'&&Date.now()-(d.data().updatedAt?.toMillis()??0)<300000),'Esperando finalizar una carga en curso.',503);}
    const hold=(await db.doc('retentionHolds/'+uid).get()).data();const retainedCardDecision=hold?.active===true&&typeof hold.reason==='string'&&hold.reason.trim().length>=10&&typeof hold.caseId==='string'&&hold.caseId.length>0&&hold.until?.toMillis()>Date.now();
    const investigations=await Promise.all(['reporterUid','targetUid'].map(field=>db.collection('reports').where(field,'==',uid).get()));const reportsDecision=investigations.some(rows=>rows.docs.some(d=>['pending','in_review'].includes(d.data().status)));
    if(!plan){plan={retainCard:retainedCardDecision,retainReports:reportsDecision,reason:retainedCardDecision?hold.reason:null,caseId:retainedCardDecision?hold.caseId:null};await ref.update({retentionPlan:plan});}const {retainCard,retainReports}=plan;
-   await provider.purgeAccount(uid,{retainCard,retainReports});
+   await provider.purgeAccount(uid,{retainCard,retainReports});if(provider.purgeChat)await provider.purgeChat(uid);
    for(const field of ['reporterUid','targetUid','reviewerUid'])await editQuery(db.collection('reports').where(field,'==',uid),d=>({...d,[field]:'removed_'+id.slice(0,24),[field.replace('Uid','Name')]:'Cuenta eliminada'}));
    await editQuery(db.collection('reportEvidence').where('uid','==',uid),d=>retainReports?{...d,uid:'removed_'+id.slice(0,24),retentionReason:'Investigacion pendiente documentada en reports'}:null);
    const alias='removed_'+id.slice(0,24);
    // Preserve the other participant's legitimate history, remove the departed identity.
-   await editQuery(db.collection('matches').where('members','array-contains',uid),async(d,matchId)=>{await editQuery(db.collection('matches/'+matchId+'/messages').where('senderUid','==',uid),m=>({...m,senderUid:alias}));const names={...(d.names??{})};delete names[uid];names[alias]='Cuenta eliminada';return {...d,members:d.members.map(v=>v===uid?alias:v),names,active:false,deletedParticipant:true,lastMessagePreview:F.delete(),updatedAt:now()};});
+   await editQuery(db.collection('matches').where('members','array-contains',uid),async(d,matchId)=>{await editQuery(db.collection('matches/'+matchId+'/messages').where('senderUid','==',uid),m=>({...m,senderUid:alias,...(m.attachmentId?{attachmentRemoved:true,attachmentId:F.delete(),name:'Adjunto retirado'}:{})}));const names={...(d.names??{})};delete names[uid];names[alias]='Cuenta eliminada';return {...d,members:d.members.map(v=>v===uid?alias:v),names,active:false,deletedParticipant:true,lastMessagePreview:F.delete(),updatedAt:now()};});
    // Message sender IDs are pseudonymized. Text is retained solely for the other participant.
 
    for(const collection of ['preferences','notificationPreferences','mediaQuota','profiles','staff'])await db.doc(collection+'/'+uid).delete();
    for(const [collection,field]of [['searchEvents','uid'],['notifications','recipientUid'],['mediaJobs','uid']])await editQuery(db.collection(collection).where(field,'==',uid),()=>null);
+   await editQuery(db.collection('chatMedia').where('uid','==',uid),()=>null);
+   await editQuery(db.collection('interactionEvents').where('targetUid','==',uid),d=>({...d,targetUid:alias}));
+   await editQuery(db.collection('generatedReports').where('subjectUids','array-contains',uid),async(d,reportId)=>{await db.recursiveDelete(db.doc('reportSnapshots/'+reportId));return {...d,subjectUids:F.delete(),fingerprint:F.delete(),...(d.targetUid===uid?{targetUid:alias,targetName:'Cuenta eliminada',targetEmailLower:F.delete()}:{}),status:'withdrawn',withdrawalReason:'Eliminación explícita de cuenta'};});
+   await editQuery(db.collection('generatedReports').where('actorUid','==',uid),d=>({...d,actorUid:alias,actorLabel:'Cuenta eliminada'}));
+   for(const collection of ['messageEvents','interactionEvents'])await editQuery(db.collection(collection).where('uid','==',uid),d=>({...d,uid:alias}));
    await db.recursiveDelete(db.doc('votes/'+uid));
    let userCursor;for(;;){let q=db.collection('users').orderBy('__name__').limit(100);if(userCursor)q=q.startAfter(userCursor);const rows=await q.get();if(rows.empty)break;const batch=db.batch();for(const u of rows.docs)batch.delete(db.doc('votes/'+u.id+'/targets/'+uid));await batch.commit();userCursor=rows.docs.at(-1);if(rows.size<100)break;}
    await editQuery(db.collection('socialBlocks').where('members','array-contains',uid),d=>({...d,members:d.members.map(v=>v===uid?alias:v),blockedBy:d.blockedBy===uid?alias:d.blockedBy,blockedByUids:(d.blockedByUids??[]).map(v=>v===uid?alias:v)}));

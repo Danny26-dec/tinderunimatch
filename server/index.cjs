@@ -10,8 +10,10 @@ const time=()=>F.serverTimestamp();
 const {createMediaService,MAX_BYTES}=require('./media.cjs');
 const media=createMediaService({db,F});
 const social=require('./social.cjs').createSocial({db,F,media,auth});
+const chatMedia=require('./chat_media.cjs').createChatMedia({db,F,auth});
 const reports=require('./reports.cjs').createReports({db,F});
 const administration=require('./administration.cjs').createAdministration({db,F,auth,media});
+const insights=require('./insights.cjs').createInsights({db,F,administration});
 const {normalize,searchPrefixes}=require('./administration.cjs');
 const deletions=require('./account_deletion.cjs').createAccountDeletion({db,auth,F,provider:require('./media.cjs').cloudProvider()});
 const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
@@ -28,6 +30,10 @@ async function page(collection,body){let q=db.collection(collection).orderBy('ti
 async function route(path,b,i){
  const {uid,user,staff,token}=i;
  if(path==='/account/delete')return deletions.begin(i,b);
+ if(path.startsWith('/insights/'))return insights.route(path,b,i);
+ if(path==='/chat/send')return chatMedia.send(i,b);
+ if(path==='/chat/ack')return chatMedia.acknowledge(i,b);
+ if(path==='/chat/read')return chatMedia.read(i,b);
  if(path.startsWith('/admin/'))return administration.route(path,b,i);
  if(path.startsWith('/social/'))return social.route(path,b,i);
  if(path.startsWith('/reports/'))return reports.route(path,b,i);
@@ -98,17 +104,17 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3']}));}
- if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3','sprint3-media-insights-v1']}));}
+ if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id, X-Match-Id, X-Media-Kind, X-File-Name');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
-  if(['/media/photo','/media/card-upload','/reports/evidence'].includes(req.url)){
-   const i=await identity(req);trustedIdentity=i;check(Number(req.headers['content-length']??0)<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;check(size<=MAX_BYTES,'La imagen debe pesar como máximo 5 MB.',413);chunks.push(chunk);}
-   const result=req.url==='/reports/evidence'?await reports.upload(i,Buffer.concat(chunks),req.headers['x-request-id']):await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
+  if(['/media/photo','/media/card-upload','/reports/evidence','/chat/upload'].includes(req.url)){
+   const i=await identity(req);trustedIdentity=i;const maxBytes=req.url==='/chat/upload'?10*1024*1024:MAX_BYTES;check(Number(req.headers['content-length']??0)<=maxBytes,req.url==='/chat/upload'?'El archivo debe pesar como máximo 10 MB.':'La imagen debe pesar como máximo 5 MB.',413);let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;check(size<=maxBytes,req.url==='/chat/upload'?'El archivo debe pesar como máximo 10 MB.':'La imagen debe pesar como máximo 5 MB.',413);chunks.push(chunk);}
+   const result=req.url==='/chat/upload'?await chatMedia.upload(i,Buffer.concat(chunks),{requestId:req.headers['x-request-id'],matchId:req.headers['x-match-id'],kind:req.headers['x-media-kind'],name:decodeURIComponent(req.headers['x-file-name']??'Adjunto')}):req.url==='/reports/evidence'?await reports.upload(i,Buffer.concat(chunks),req.headers['x-request-id']):await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
   }
   let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}check(b!==null&&typeof b==='object'&&!Array.isArray(b),'Solicitud inválida',400);
   if(req.url==='/account/deletion-status'){const result=await deletions.status(b);res.writeHead(200);res.end(JSON.stringify(result));return;}
-  const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);if(Buffer.isBuffer(result)){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(result);}else{res.writeHead(200);res.end(JSON.stringify(result));}
+  const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);if(!req.url.startsWith('/insights/')&&/save|message|vote|block|review|grant|revoke|delete|send|select|remove/.test(req.url))insights.invalidate();if(result?.bytes&&Buffer.isBuffer(result.bytes)){res.writeHead(200,{'Content-Type':result.contentType,'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(result.filename??'Adjunto')});res.end(result.bytes);}else if(Buffer.isBuffer(result)){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(result);}else{res.writeHead(200);res.end(JSON.stringify(result));}
  }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
 });
 const deletionWorker=setInterval(()=>deletions.drain().catch(()=>{}),30000);deletionWorker.unref();
