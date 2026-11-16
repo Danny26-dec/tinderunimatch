@@ -7,8 +7,11 @@ class MatchCelebration extends StatefulWidget {
     super.key,
     required this.onChat,
     required this.onContinue,
+    this.selfPortrait,
+    this.otherPortrait,
   });
   final VoidCallback onChat, onContinue;
+  final Widget? selfPortrait, otherPortrait;
   @override
   State<MatchCelebration> createState() => _MatchCelebrationState();
 }
@@ -17,8 +20,8 @@ class _MatchCelebrationState extends State<MatchCelebration>
     with SingleTickerProviderStateMixin {
   late final controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 1),
-  )..forward();
+    duration: const Duration(seconds: 3),
+  )..repeat();
   @override
   void dispose() {
     controller.dispose();
@@ -27,42 +30,165 @@ class _MatchCelebrationState extends State<MatchCelebration>
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('¡Es un Match!'),
+    title: const Text('¡Es un Match!', textAlign: TextAlign.center),
     content: SizedBox(
       width: 360,
-      height: 180,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) => Stack(
-          children: [
-            for (var n = 0; n < 7; n++)
-              Positioned(
-                left: 20 + n * 37.0,
-                bottom: controller.value * 110 + (n % 3) * 12,
-                child: Icon(
-                  Icons.favorite_rounded,
-                  size: 22 + (n % 3) * 8,
-                  color: Theme.of(context).colorScheme.primary,
+      height: 240,
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) => LayoutBuilder(
+            builder: (context, c) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (var n = 0; n < 18; n++)
+                  Positioned(
+                    left: (n * 53.0) % math.max(1, c.maxWidth - 24),
+                    top: ((controller.value + n / 18) % 1) * 270 - 25,
+                    child: Icon(
+                      Icons.favorite_rounded,
+                      size: 14 + (n % 3) * 6,
+                      color: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .4),
+                    ),
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _portrait(widget.selfPortrait),
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Icon(Icons.favorite, size: 28),
+                    ),
+                    _portrait(widget.otherPortrait),
+                  ],
                 ),
-              ),
-            const Align(
-              alignment: Alignment.bottomCenter,
-              child: Text(
-                'El interés es mutuo. Comiencen una nueva historia.',
-                textAlign: TextAlign.center,
-              ),
+                const Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Text(
+                    'El interés es mutuo. Comiencen una nueva historia.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     ),
     actions: [
-      TextButton(onPressed: widget.onContinue, child: const Text('Continuar')),
+      TextButton(
+        onPressed: widget.onContinue,
+        child: const Text('Seguir descubriendo'),
+      ),
       FilledButton(
         onPressed: widget.onChat,
         child: const Text('Enviar mensaje'),
       ),
     ],
+  );
+  Widget _portrait(Widget? child) => Container(
+    width: 86,
+    height: 86,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: Theme.of(context).colorScheme.primary,
+        width: 3,
+      ),
+    ),
+    child: ClipOval(child: child ?? const Icon(Icons.person_outline, size: 44)),
+  );
+}
+
+class SearchingStudentsRadar extends StatefulWidget {
+  const SearchingStudentsRadar({super.key});
+  @override
+  State<SearchingStudentsRadar> createState() => _SearchingStudentsRadarState();
+}
+
+class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
+    with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat();
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        SizedBox(
+          width: 210,
+          height: 210,
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final size in [70.0, 130.0, 200.0])
+                  Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: .35),
+                      ),
+                    ),
+                  ),
+                Transform.rotate(
+                  angle: controller.value * math.pi * 2,
+                  child: Container(
+                    width: 200,
+                    height: 200,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: SweepGradient(
+                        colors: [
+                          Colors.transparent,
+                          Theme.of(context).colorScheme.primary
+                              .withValues(alpha: .4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                for (var n = 0; n < 5; n++)
+                  Positioned(
+                    left:
+                        90 +
+                        math.cos(controller.value * math.pi * 2 + n * 1.25) *
+                            75,
+                    top:
+                        90 +
+                        math.sin(controller.value * math.pi * 2 + n * 1.25) *
+                            75,
+                    child: Icon(
+                      Icons.favorite,
+                      size: 22,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                const Icon(Icons.school_outlined, size: 35),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Buscando estudiantes compatibles...',
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
   );
 }
 

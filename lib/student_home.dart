@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'match_experience.dart';
 import 'social_pages.dart';
 import 'match_visuals.dart';
 
@@ -17,6 +20,62 @@ class StudentHome extends StatefulWidget {
 
 class _StudentHomeState extends State<StudentHome> {
   int tab = 0;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? matchNotices;
+  final visited = <String>{};
+  final opened = DateTime.now().subtract(const Duration(seconds: 60));
+  @override
+  void initState() {
+    super.initState();
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    matchNotices = FirebaseFirestore.instance
+        .collection('notifications')
+        .where('recipientUid', isEqualTo: uid)
+        .snapshots()
+        .listen((snapshot) async {
+          for (final notice in snapshot.docs) {
+            final n = notice.data(), at = n['createdAt'];
+            if (n['type'] != 'match' ||
+                at is! Timestamp ||
+                at.toDate().isBefore(opened) ||
+                n['entityId'] is! String ||
+                !visited.add(n['entityId'])) {
+              continue;
+            }
+            try {
+              final id = n['entityId'] as String,
+                  match = await FirebaseFirestore.instance
+                      .doc('matches/$id')
+                      .get();
+              final m = match.data();
+              if (!mounted || m?['active'] != true) continue;
+              final other = (m!['members'] as List).firstWhere((v) => v != uid);
+              final name = m['names']?[other] ?? 'Match';
+              final chat = await showMatchExperience(
+                context,
+                uid: uid,
+                matchId: id,
+              );
+              if (chat && mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => SocialChat(matchId: id, name: name),
+                  ),
+                );
+              }
+            } catch (_) {
+              /* Match remains available in the persistent connections list. */
+            }
+          }
+        }, onError: (Object e) {});
+  }
+
+  @override
+  void dispose() {
+    matchNotices?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser!;

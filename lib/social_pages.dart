@@ -1,3 +1,5 @@
+import 'match_experience.dart';
+import 'preference_persistence.dart';
 import 'chat_attachments.dart';
 import 'academic_preferences.dart';
 import 'discovery_swipe.dart';
@@ -27,7 +29,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
   List<Map<String, dynamic>> items = [];
   String? cursor;
   bool busy = true;
-  bool radar = false;
+  bool radar = false, searching = true;
   String? error;
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
   Future<void> load({bool next = false}) async {
     setState(() {
       busy = true;
+      searching = true;
       error = null;
     });
     try {
@@ -57,7 +60,12 @@ class _SocialDiscoverState extends State<SocialDiscover> {
     } catch (e) {
       if (mounted) setState(() => error = '$e');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() {
+          busy = false;
+          searching = false;
+        });
+      }
     }
   }
 
@@ -77,24 +85,22 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       }
       if (!mounted) return;
       if (result['matched'] == true && result['existing'] != true) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => MatchCelebration(
-            onContinue: () => Navigator.pop(ctx),
-            onChat: () {
-              Navigator.pop(ctx);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => SocialChat(
-                    matchId: result['matchId'],
-                    name: candidate['displayName'] ?? 'Match',
-                  ),
-                ),
-              );
-            },
-          ),
+        final openChat = await showMatchExperience(
+          context,
+          uid: FirebaseAuth.instance.currentUser!.uid,
+          matchId: result['matchId'],
         );
+        if (openChat && mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => SocialChat(
+                matchId: result['matchId'],
+                name: candidate['displayName'] ?? 'Match',
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -144,7 +150,8 @@ class _SocialDiscoverState extends State<SocialDiscover> {
           ),
         ],
       ),
-      if (busy) const LinearProgressIndicator(),
+      if (searching) const SearchingStudentsRadar(),
+      if (busy && !searching) const LinearProgressIndicator(),
       if (error != null)
         Padding(
           padding: const EdgeInsets.all(20),
@@ -176,7 +183,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
             ],
           ),
         ),
-      if (radar && error == null)
+      if (radar && error == null && !searching)
         MatchRadar(
           items: items,
           busy: busy,
@@ -187,7 +194,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
             radar = false;
           }),
         ),
-      if (!radar && items.isNotEmpty && error == null)
+      if (!radar && items.isNotEmpty && error == null && !searching)
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
@@ -323,7 +330,9 @@ class _DiscoveredCardState extends State<DiscoveredCard> {
 }
 
 class PreferencesPage extends StatefulWidget {
-  const PreferencesPage({super.key});
+  const PreferencesPage({super.key, this.persistence, this.categoryValues});
+  final PreferencePersistence? persistence;
+  final Map<String, List<String>>? categoryValues;
   @override
   State<PreferencesPage> createState() => _PreferencesPageState();
 }
@@ -336,6 +345,9 @@ class _PreferencesPageState extends State<PreferencesPage> {
           .where('type', isEqualTo: type)
           .snapshots(),
   };
+  late final persistence =
+      widget.persistence ?? PreferencePersistence.current();
+  bool loaded = false;
   final city = TextEditingController();
   bool filterCity = false, locationConsent = false;
   bool showBirthday = false, showZodiac = false;
@@ -356,21 +368,24 @@ class _PreferencesPageState extends State<PreferencesPage> {
   @override
   void initState() {
     super.initState();
+    persistence.addListener(statusChanged);
+    city.addListener(cityChanged);
     load();
   }
 
   @override
   void dispose() {
+    persistence.removeListener(statusChanged);
     city.dispose();
     super.dispose();
   }
 
   Future<void> load() async {
     try {
-      final r = await Backend.call('/social/preferences/get');
-      birth = Map<String, dynamic>.from(r['birth'] ?? {});
-      final p = r['preferences'] as Map<String, dynamic>?;
-      if (p != null) {
+      final p = await persistence.read();
+      if (!mounted) return;
+      birth = persistence.birth;
+      {
         for (final k in selections.keys) {
           selections[k] = List<String>.from(p[k] ?? []);
         }
@@ -390,38 +405,53 @@ class _PreferencesPageState extends State<PreferencesPage> {
           (p['maxAge'] ?? 100).toDouble(),
         );
       }
+      loaded = true;
     } catch (e) {
       error = '$e';
     }
-    if (mounted) setState(() => busy = false);
+    if (mounted) setState(() => busy = !loaded);
+  }
+
+  Map<String, dynamic> payload() => {
+    ...selections,
+    'showBirthday': showBirthday,
+    'showZodiac': showZodiac,
+    'city': filterCity ? city.text : '',
+    'filterCity': filterCity,
+    'locationConsent': locationConsent,
+    'location': location,
+    'radiusKm': radius.round(),
+    'gender': gender,
+    'minAge': ages.start.round(),
+    'maxAge': ages.end.round(),
+  };
+  void statusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void cityChanged() {
+    if (loaded && !busy) persistence.update(payload());
+  }
+
+  void edit(VoidCallback change) {
+    if (!loaded || busy) return;
+    setState(change);
+    persistence.update(payload());
   }
 
   Future<void> save() async {
+    if (!loaded || busy) return;
     setState(() => busy = true);
-    try {
-      await Backend.call('/social/preferences/save', {
-        ...selections,
-        'showBirthday': showBirthday,
-        'showZodiac': showZodiac,
-        'city': filterCity ? city.text : '',
-        'filterCity': filterCity,
-        'locationConsent': locationConsent,
-        'location': location,
-        'radiusKm': radius.round(),
-        'gender': gender,
-        'minAge': ages.start.round(),
-        'maxAge': ages.end.round(),
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Intereses y preferencias guardados.')),
-        );
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    } finally {
-      if (mounted) setState(() => busy = false);
+    final ok = await persistence.flush();
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Intereses y preferencias guardados en Firebase.'),
+        ),
+      );
+      Navigator.maybePop(context);
     }
   }
 
@@ -438,7 +468,28 @@ class _PreferencesPageState extends State<PreferencesPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (busy) const LinearProgressIndicator(),
-                if (error != null) Text(error!),
+                if (error != null) ...[
+                  Text(error!),
+                  TextButton(
+                    onPressed: load,
+                    child: const Text('Reintentar carga'),
+                  ),
+                ],
+                if (loaded)
+                  Text(
+                    persistence.error ??
+                        (persistence.saving
+                            ? 'Guardando en Firebase...'
+                            : persistence.pending
+                            ? 'Cambios pendientes de sincronización'
+                            : 'Preferencias guardadas'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                if (persistence.error != null)
+                  TextButton(
+                    onPressed: () => persistence.flush(),
+                    child: const Text('Reintentar guardado'),
+                  ),
                 ProfileSection(
                   title: 'Intereses',
                   icon: Icons.interests,
@@ -475,9 +526,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         min: 18,
                         max: 100,
                         divisions: 82,
-                        onChanged: busy
-                            ? null
-                            : (v) => setState(() => ages = v),
+                        onChanged: busy ? null : (v) => edit(() => ages = v),
                       ),
                       CompactDropdown<String>(
                         initialValue: gender,
@@ -491,9 +540,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                                   ),
                                 )
                                 .toList(),
-                        onChanged: busy
-                            ? null
-                            : (v) => setState(() => gender = v!),
+                        onChanged: busy ? null : (v) => edit(() => gender = v!),
                       ),
                       const SizedBox(height: 16),
                       SwitchListTile(
@@ -502,7 +549,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         value: filterCity,
                         onChanged: busy
                             ? null
-                            : (v) => setState(() => filterCity = v),
+                            : (v) => edit(() => filterCity = v),
                       ),
                       if (filterCity)
                         TextField(
@@ -521,7 +568,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         value: locationConsent,
                         onChanged: busy
                             ? null
-                            : (v) => setState(() {
+                            : (v) => edit(() {
                                 locationConsent = v;
                                 if (!v) location = null;
                               }),
@@ -535,7 +582,10 @@ class _PreferencesPageState extends State<PreferencesPage> {
                                   try {
                                     final p =
                                         await requestApproximateLocation();
-                                    if (mounted) setState(() => location = p);
+                                    if (mounted) {
+                                      setState(() => location = p);
+                                      persistence.update(payload());
+                                    }
                                   } catch (e) {
                                     if (mounted) setState(() => error = '$e');
                                   } finally {
@@ -557,7 +607,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                           divisions: 99,
                           onChanged: busy
                               ? null
-                              : (v) => setState(() => radius = v),
+                              : (v) => edit(() => radius = v),
                         ),
                         const Text(
                           'Solo se mostrarán perfiles que también hayan consentido compartir una zona aproximada.',
@@ -593,7 +643,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                               ),
                               onSelected: busy
                                   ? null
-                                  : (selected) => setState(() {
+                                  : (selected) => edit(() {
                                       if (selected) {
                                         selections['zodiacSigns']!.add(sign);
                                       } else {
@@ -612,7 +662,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         value: showZodiac,
                         onChanged: busy
                             ? null
-                            : (v) => setState(() => showZodiac = v),
+                            : (v) => edit(() => showZodiac = v),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
@@ -623,7 +673,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         value: showBirthday,
                         onChanged: busy
                             ? null
-                            : (v) => setState(() => showBirthday = v),
+                            : (v) => edit(() => showBirthday = v),
                       ),
                     ],
                   ),
@@ -659,26 +709,27 @@ class _PreferencesPageState extends State<PreferencesPage> {
                 label: Text(v),
                 onDeleted: busy
                     ? null
-                    : () => setState(() => selections[key]!.remove(v)),
+                    : () => edit(() => selections[key]!.remove(v)),
               ),
             )
             .toList(),
       ),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: categoryStreams[type],
+        stream: widget.categoryValues == null ? categoryStreams[type] : null,
         builder: (ctx, s) {
           if (s.hasError) {
             return const Text('No se pudieron cargar las categorías.');
           }
-          final names =
-              (s.data?.docs
+          final names = List<String>.from(
+            widget.categoryValues?[type] ??
+                (s.data?.docs
                         .where((d) => d.data()['enabled'] == true)
                         .map((d) => d.data()['label'] as String)
                         .where((v) => v != 'Otros')
                         .toSet()
                         .toList() ??
-                    [])
-                ..sort();
+                    []),
+          )..sort();
           if (key == 'careers') {
             return CareerInterestPicker(
               careers: names,
@@ -686,7 +737,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
               enabled: !busy,
               onAdd: (v) => addSelection(key, v),
               onOther: () => custom(key),
-              onRemove: (v) => setState(() => selections[key]!.remove(v)),
+              onRemove: (v) => edit(() => selections[key]!.remove(v)),
             );
           }
 
@@ -722,7 +773,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
       setState(() => error = 'Selecciona hasta 30 opciones.');
       return;
     }
-    setState(() => selections[key]!.add(value));
+    edit(() => selections[key]!.add(value));
   }
 
   Future<void> custom(String key) async {

@@ -46,6 +46,13 @@ function createSocial({db,F,media,auth}){
   return {items,cursor:page.size===50?page.docs.at(-1).id:null};
  }
  if(path==='/social/photo'){check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);const [[p,other,block,u,target],users]=await Promise.all([db.getAll(...refs(uid,b.uid)),authUsers([uid,b.uid])]);check(eligible(p.data(),u.data(),users.get(uid))&&eligible(other.data(),target.data(),users.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);return media.readPhoto(b.uid,b.id);}
+ if(path==='/social/match/photo'){
+  check(typeof b.matchId==='string'&&/^[a-f0-9]{64}$/.test(b.matchId)&&['self','other'].includes(b.side),'Conexión inválida.',400);
+  const m=(await db.doc('matches/'+b.matchId).get()).data();check(m?.active===true&&m.members?.includes(uid),'Match no disponible.',403);const other=m.members.find(v=>v!==uid);
+  const [block,a,z,p]=await db.getAll(db.doc('socialBlocks/'+b.matchId),db.doc('users/'+uid),db.doc('users/'+other),db.doc('profiles/'+(b.side==='self'?uid:other)));
+  const users=await authUsers(m.members);check(!isBlocked(block)&&(a.data()?.status??'active')==='active'&&(z.data()?.status??'active')==='active'&&(!auth||m.members.every(v=>users.get(v)?.emailVerified&&!users.get(v)?.disabled)),'Match restringido.',403);
+  const profile=p.data(),id=profile?.mainPhotoId??profile?.photos?.[0]?.id;check(id,'Este perfil no tiene fotografía.',404);return media.readPhoto(b.side==='self'?uid:other,id);
+ }
  if(path==='/social/vote'){
   check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);check(['like','pass','superlike'].includes(b.kind),'Acción inválida.',400);const id=pairId(uid,b.uid),verified=await authUsers([uid,b.uid]);
   return db.runTransaction(async tx=>{const [a,c,block,ua,uc,vote,reverse,match,pa,pc]=await tx.getAll(...refs(uid,b.uid),db.doc('votes/'+uid+'/targets/'+b.uid),db.doc('votes/'+b.uid+'/targets/'+uid),db.doc('matches/'+id),db.doc('notificationPreferences/'+uid),db.doc('notificationPreferences/'+b.uid));check(eligible(a.data(),ua.data(),verified.get(uid))&&eligible(c.data(),uc.data(),verified.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);

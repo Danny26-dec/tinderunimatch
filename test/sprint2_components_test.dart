@@ -65,13 +65,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         tester.getTopLeft(find.byIcon(Icons.favorite_rounded).first).dy,
-        lessThan(initial.dy),
+        greaterThan(initial.dy),
       );
       await tester.tap(find.text('Enviar mensaje'));
       expect(chat, 1);
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.text('Seguir descubriendo'));
       expect(continued, 1);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull);
     });
     testWidgets(
