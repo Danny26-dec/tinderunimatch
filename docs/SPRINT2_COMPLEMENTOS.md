@@ -55,3 +55,6 @@ Después de publicar, único recorrido afectado:
 4. **Par sin votos previos:** probar arrastre corto que vuelve sin votar; A desliza derecha para Like y B completa con Superlike mediante botón. Un solo match y animación; abrir chat y confirmar recepción. Touch o mouse según dispositivo. El Pass completo y los casos concurrentes ya se comprobaron aisladamente; no se requiere un tercer perfil artificial. Si el par ya fue votado, informar su estado sin restablecer datos.
 
 No repetir carnet, contraseña, notificaciones del Sprint 1 ni casos ya confirmados que no resultaron afectados. Los casos del checklist anterior que aún no se hayan informado siguen pendientes; no se convierten automáticamente en aprobados. Se solicita respuesta agrupada antes de cerrar Sprint 2 y comenzar Sprint 3.
+
+## Publicacion verificada
+Render f4548e1dd867 comprobado con sprint2-academic-v2. Hosting 07870366918513fb publicado: HTTP 200, SHA-256 identico al artefacto preparado y Cache-Control no-cache. Evidencia: build/published-academic-verification.json. La publicacion ya no esta pendiente; las referencias anteriores a espera de Render son historicas. Aceptacion personal pendiente; Sprint 2 abierto y Sprint 3 no iniciado. Enlace: https://base-af85d.web.app/?matchu_release=07870366918513fb

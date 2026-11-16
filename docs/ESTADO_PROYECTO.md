@@ -160,3 +160,6 @@ Render 37b8f4889dcd validado por HTTPS: las dos cuentas acceden a sus preferenci
 
 ### Publicación del bloque 72e1ea2
 Render confirmado Live por la responsable y verificado: revisión 72e1ea2de1b4, proyecto base-af85d y account-deletion-v1. Hosting publicado sin recompilar ni cambiar código; SHA-256 coincide con el artefacto preparado 6b039e30a1aa9cc5. CORS autorizado, origen ajeno rechazado, sesión ausente denegada, eliminación sin sesión 401 y comprobante inválido 403. Comprobación de secretos con Firebase privado y Cloudinary presentes: cero filtraciones. Aceptación personal agrupada en ACEPTACION_SPRINT2.md; Sprint 2 sigue abierto y Sprint 3 no iniciado. Este registro sustituye cualquier referencia histórica a publicación pendiente.
+
+## Publicacion verificada
+Render f4548e1dd867 comprobado con sprint2-academic-v2. Hosting 07870366918513fb publicado: HTTP 200, SHA-256 identico al artefacto preparado y Cache-Control no-cache. Evidencia: build/published-academic-verification.json. La publicacion ya no esta pendiente; las referencias anteriores a espera de Render son historicas. Aceptacion personal pendiente; Sprint 2 abierto y Sprint 3 no iniciado. Enlace: https://base-af85d.web.app/?matchu_release=07870366918513fb
