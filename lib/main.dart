@@ -1,3 +1,4 @@
+import 'account_deletion_page.dart';
 import 'social_settings_pages.dart';
 import 'match_theme.dart';
 export 'match_theme.dart' show matchTheme;
@@ -224,6 +225,14 @@ class _AccessPageState extends State<AccessPage> {
             ),
           ),
           onSelected: (v) {
+            if (v == 'deleteAccount') {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const AccountDeletionPage(),
+                ),
+              );
+            }
             if (v == 'theme') widget.onTheme();
             if (v == 'blocked') {
               Navigator.push(
@@ -285,6 +294,11 @@ class _AccessPageState extends State<AccessPage> {
               value: 'legal',
               child: Text('Privacidad y condiciones'),
             ),
+            if (FirebaseAuth.instance.currentUser != null)
+              const PopupMenuItem(
+                value: 'deleteAccount',
+                child: Text('Eliminar mi cuenta'),
+              ),
             if (FirebaseAuth.instance.currentUser != null)
               const PopupMenuItem(
                 value: 'logout',

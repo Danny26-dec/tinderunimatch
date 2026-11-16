@@ -3,7 +3,8 @@ service cloud.firestore {
  match /databases/{database}/documents {
   function signedIn() { return request.auth != null; }
   function own(uid) { return signedIn() && request.auth.uid == uid; }
-  function verified() { return signedIn() && request.auth.token.email_verified == true; }
+  function notRetired() { return signedIn() && (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) || !(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') in ['deleting', 'deleted'])); }
+  function verified() { return notRetired() && request.auth.token.email_verified == true; }
   function activeAccount() { return verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') == 'active'; }
   function member() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data; }
   function allowed(permission) {
@@ -13,7 +14,7 @@ service cloud.firestore {
     && (member().role == 'superadministrador' || (member().role == 'administrador' && permission in member().permissions));
   }
   match /users/{uid} {
-   allow get: if own(uid);
+   allow get: if own(uid) && notRetired();
    allow list: if false;
    allow create: if own(uid)
     && request.resource.data.keys().hasOnly(['uid','email','displayName','role','createdAt','updatedAt'])
@@ -24,15 +25,15 @@ service cloud.firestore {
     && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80
     && request.resource.data.role == 'estudiante'
     && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-   allow update: if own(uid)
+   allow update: if own(uid) && activeAccount()
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','updatedAt'])
     && request.resource.data.displayName is string
     && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80
     && request.resource.data.updatedAt == request.time;
    allow delete: if false;
   }
-  match /profiles/{uid} { allow get: if own(uid); allow list, write: if false; }
-  match /staff/{uid} { allow get: if own(uid) || allowed('team'); allow list: if allowed('team') && request.query.limit <= 25; allow write: if false; }
+  match /profiles/{uid} { allow get: if own(uid) && notRetired(); allow list, write: if false; }
+  match /staff/{uid} { allow get: if (own(uid) && notRetired()) || allowed('team'); allow list: if allowed('team') && request.query.limit <= 25; allow write: if false; }
   match /categories/{id} { allow read: if verified(); allow write: if false; }
   match /verificationRequests/{id} {
    allow read: if (verified() && resource.data.uid == request.auth.uid) || allowed('verifications');
@@ -55,7 +56,7 @@ service cloud.firestore {
    allow write: if false;
    match /messages/{messageId} {
     allow read: if activeAccount() && request.auth.uid in get(/databases/$(database)/documents/matches/$(id)).data.members
-     && get(/databases/$(database)/documents/matches/$(id)).data.active == true
+     && (get(/databases/$(database)/documents/matches/$(id)).data.get('active', false) == true || get(/databases/$(database)/documents/matches/$(id)).data.get('deletedParticipant', false) == true)
      && (!exists(/databases/$(database)/documents/socialBlocks/$(id)) || get(/databases/$(database)/documents/socialBlocks/$(id)).data.get('active', true) == false) && request.query.limit <= 100;
     allow write: if false;
    }

@@ -1,8 +1,12 @@
 ## MatchU
 
 ### Estado vigente recuperado
-Hosting confirmado: release `fa7f474639c98b5b`, HTTP 200 y SHA-256 igual al build local. Render `37b8f48` verificado por HTTPS. Sprint 1 cerrado 32/32. Sprint 2: 35 HU con implementacion base y QA aislado; NO cerrado. Revision oficial detecta eliminacion de cuenta transversal HU-44 y ampliacion a dos administradores como requisitos por resolver. Sprint 3 no iniciado: depende del cierre acreditado de Sprint 2. Los apartados siguientes conservan evidencias historicas; no sustituyen este estado vigente.
-
+- Sprint 1: 32/32 aprobadas; cierre acreditado conservado.
+- Hosting vigente: fa7f474639c98b5b, comprobado por HTTP y SHA-256. Backend vigente: Render 37b8f48, API y permisos ya comprobados; no se repitieron sus recorridos reales.
+- Sprint 2: 35 HU con implementación y QA aislado. La eliminación transversal HU-44 fue detectada, aprobada como política e implementada con recuperación de fallos; ninguna cuenta real fue eliminada. Ampliación compilada 6b039e30a1aa9cc5, pendiente de despliegue del backend nuevo antes de Hosting.
+- QA recuperado: 20 estudiantes, 2 administradores y 1 superadministrador; 20 sesiones simultáneas, reconexión, aislamiento y restauración sintética. Flutter analyze limpio; 104 pruebas aprobadas y una condicional Web omitida en VM. Evidencias en QA_RECUPERACION.md.
+- Sprint 2 requiere revisión personal agrupada antes de cerrarse; Sprint 3 sigue condicionado a ese cierre. Matriz de las 94 HU en HU94_ESTADO.md.
+- Los apartados siguientes conservan evidencias históricas; no sustituyen este estado vigente.
 
 ### Enlaces
 - Código: https://github.com/Danny26-dec/tinderunimatch

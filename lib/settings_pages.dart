@@ -199,7 +199,7 @@ class LegalPage extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SelectableText(
-                'Carnets universitarios: 30 días después de finalizar la verificación.\nHistorial de auditoría: 12 meses desde la fecha del evento.\n\nEstado de implementación: los plazos están aprobados, pero el procedimiento de eliminación y su automatización siguen pendientes. En esta etapa no se ejecutan eliminaciones automáticas. No se presenta la depuración como una función ya operativa.',
+                'Carnets universitarios: 30 días después de finalizar la verificación.\nHistorial de auditoría: 12 meses desde la fecha del evento.\n\nEliminación de cuenta: requiere contraseña y confirmación explícita desde Ajustes. Retira acceso, sesiones y visibilidad; elimina datos personales, fotos, archivos, preferencias y carnet. Solo se retiene evidencia por obligación legal o investigación documentada. El historial legítimo del otro participante se conserva anonimizado. La cuenta propietaria está protegida. Los fallos parciales se reintentan en el servidor y el estado puede consultarse con el comprobante privado. La auditoría mínima se conserva 12 meses; la depuración por vencimiento no se automatiza.',
               ),
               const SizedBox(height: 24),
               Text(

@@ -1,0 +1,102 @@
+# MatchU · Estado de las 94 historias
+
+Fuente oficial completa: MatchU_Version_3.2_Web.docx. Roles cotejados: 48 Estudiante, 23 Administrador, 23 Superadministrador. Distribución: 32/35/27. Se conservan 8 módulos de Administrador y 10 de Superadministrador.
+
+Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada requiere publicación nueva. Sprint 3: 27 pendientes de ejecución del sprint; se reutilizarán componentes existentes. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.
+
+| HU | Sprint | Rol | Nombre oficial | Estado / evidencia |
+|---|---|---|---|---|
+| HU-1 | 1 | Superadministrador | Acceso propietario | Aprobada · SPRINT1_STATUS.md |
+| HU-2 | 1 | Administrador | Acceso administrativo | Aprobada · SPRINT1_STATUS.md |
+| HU-3 | 1 | Administrador | Permisos de moderación | Aprobada · SPRINT1_STATUS.md |
+| HU-4 | 1 | Superadministrador | Invitar equipo | Aprobada · SPRINT1_STATUS.md |
+| HU-5 | 1 | Superadministrador | Gestionar permisos | Aprobada · SPRINT1_STATUS.md |
+| HU-6 | 1 | Estudiante | Privacidad | Aprobada · SPRINT1_STATUS.md |
+| HU-7 | 1 | Estudiante | Registro | Aprobada · SPRINT1_STATUS.md |
+| HU-8 | 1 | Estudiante | Verificación de correo | Aprobada · SPRINT1_STATUS.md |
+| HU-9 | 1 | Estudiante | Inicio de sesión | Aprobada · SPRINT1_STATUS.md |
+| HU-10 | 1 | Estudiante | Cerrar sesión | Aprobada · SPRINT1_STATUS.md |
+| HU-11 | 1 | Estudiante | Recuperar contraseña | Aprobada · SPRINT1_STATUS.md |
+| HU-12 | 1 | Estudiante | Cambiar contraseña | Aprobada · SPRINT1_STATUS.md |
+| HU-13 | 1 | Estudiante | Términos y condiciones | Aprobada · SPRINT1_STATUS.md |
+| HU-14 | 1 | Estudiante | Temas | Aprobada · SPRINT1_STATUS.md |
+| HU-15 | 1 | Estudiante | Navegación y ajustes | Aprobada · SPRINT1_STATUS.md |
+| HU-16 | 1 | Estudiante | Bienvenida | Aprobada · SPRINT1_STATUS.md |
+| HU-17 | 1 | Administrador | Gestionar categorías | Aprobada · SPRINT1_STATUS.md |
+| HU-18 | 1 | Estudiante | Completar perfil | Aprobada · SPRINT1_STATUS.md |
+| HU-19 | 1 | Estudiante | Información académica | Aprobada · SPRINT1_STATUS.md |
+| HU-20 | 1 | Estudiante | Fotos personales | Aprobada · SPRINT1_STATUS.md |
+| HU-21 | 1 | Estudiante | Carnet universitario | Aprobada · SPRINT1_STATUS.md |
+| HU-22 | 1 | Administrador | Listar verificaciones | Aprobada · SPRINT1_STATUS.md |
+| HU-23 | 1 | Administrador | Aprobar carnet | Aprobada · SPRINT1_STATUS.md |
+| HU-24 | 1 | Administrador | Rechazar carnet | Aprobada · SPRINT1_STATUS.md |
+| HU-25 | 1 | Estudiante | Estado de verificación | Aprobada · SPRINT1_STATUS.md |
+| HU-26 | 1 | Estudiante | Editar perfil | Aprobada · SPRINT1_STATUS.md |
+| HU-27 | 1 | Estudiante | Vista previa | Aprobada · SPRINT1_STATUS.md |
+| HU-28 | 1 | Estudiante | Visibilidad | Aprobada · SPRINT1_STATUS.md |
+| HU-29 | 1 | Estudiante | Notificaciones | Aprobada · SPRINT1_STATUS.md |
+| HU-30 | 1 | Administrador | Consultar equipo | Aprobada · SPRINT1_STATUS.md |
+| HU-31 | 1 | Administrador | Auditoría | Aprobada · SPRINT1_STATUS.md |
+| HU-32 | 1 | Administrador | Eventos de seguridad | Aprobada · SPRINT1_STATUS.md |
+| HU-33 | 2 | Estudiante | Intereses | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-34 | 2 | Estudiante | Hobbies | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-35 | 2 | Estudiante | Carreras de interés | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-36 | 2 | Estudiante | Preferencias de edad y género | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-37 | 2 | Estudiante | Preferencias geográficas | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-38 | 2 | Estudiante | Cumpleaños | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-39 | 2 | Estudiante | Signos | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-40 | 2 | Estudiante | Intenciones | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-41 | 2 | Estudiante | Bloquear | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-42 | 2 | Estudiante | Denunciar | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-43 | 2 | Estudiante | Descubrir | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-44 | 2 | Estudiante | Radar | Implementada y QA aislado · ELIMINACION_CUENTA.md; despliegue y revisión pendientes |
+| HU-45 | 2 | Estudiante | LIKE | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-46 | 2 | Estudiante | PASS | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-47 | 2 | Estudiante | SUPERLIKE | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-48 | 2 | Estudiante | Match | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-49 | 2 | Estudiante | Animación Match | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-50 | 2 | Estudiante | Lista de matches | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-51 | 2 | Estudiante | Chat texto | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-52 | 2 | Estudiante | Historial chat | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-53 | 2 | Estudiante | Emojis | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-54 | 2 | Estudiante | Unmatch | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-55 | 2 | Estudiante | Lista de bloqueados | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-56 | 2 | Estudiante | Gestionar notificaciones | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-57 | 2 | Administrador | Panel general | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-58 | 2 | Administrador | Actualizar panel | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-59 | 2 | Administrador | Buscar usuarios | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-60 | 2 | Administrador | Filtrar usuarios | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-61 | 2 | Administrador | Detalle usuario | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-62 | 2 | Administrador | Suspender cuenta | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-63 | 2 | Administrador | Reactivar cuenta | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-64 | 2 | Administrador | Bloqueo administrativo | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-65 | 2 | Administrador | Listar denuncias | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-66 | 2 | Administrador | Resolver denuncias | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-67 | 2 | Administrador | Moderación de perfiles | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
+| HU-68 | 3 | Estudiante | Imágenes chat | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-69 | 3 | Estudiante | Archivos chat | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-70 | 3 | Estudiante | Audio chat | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-71 | 3 | Estudiante | Estados de lectura | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-72 | 3 | Superadministrador | Cambiar modo Usuario | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-73 | 3 | Superadministrador | Buscador global | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-74 | 3 | Superadministrador | Historial individual | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-75 | 3 | Superadministrador | Detalle de matches | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-76 | 3 | Superadministrador | Detalle de actividad | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-77 | 3 | Superadministrador | Estadísticas generales | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-78 | 3 | Superadministrador | Estadísticas por ciudad | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-79 | 3 | Superadministrador | Estadísticas demográficas | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-80 | 3 | Superadministrador | Estadísticas académicas | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-81 | 3 | Superadministrador | Estadísticas de intereses | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-82 | 3 | Superadministrador | Estadísticas de búsquedas | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-83 | 3 | Superadministrador | Estadísticas de interacciones | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-84 | 3 | Superadministrador | Estadísticas de mensajería | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-85 | 3 | Superadministrador | Estadísticas operativas | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-86 | 3 | Administrador | Reportes administrativos | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-87 | 3 | Administrador | Búsqueda de reportes | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-88 | 3 | Administrador | Filtros de reportes | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-89 | 3 | Superadministrador | Reportes avanzados | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-90 | 3 | Superadministrador | Vista previa | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-91 | 3 | Superadministrador | Exportar PDF general | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-92 | 3 | Superadministrador | Exportar PDF individual | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-93 | 3 | Superadministrador | Historial de reportes | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |
+| HU-94 | 3 | Superadministrador | Auditoría completa | Pendiente Sprint 3 · condicionado al cierre de Sprint 2 |

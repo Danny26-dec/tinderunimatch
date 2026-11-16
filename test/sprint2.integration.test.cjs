@@ -31,3 +31,34 @@ test('conexiones paginadas: cincuenta históricas no ocultan una activa posterio
  for(let n=0;n<51;n++){const other='s2-page-peer-'+n;await auth.createUser({uid:other,email:other+'@example.test',password:'EmulatorOnly!S2long',emailVerified:true});pairs.push({id:pairId(uid(0),other),other});}pairs.sort((a,b)=>a.id.localeCompare(b.id));const batch=db.batch();for(const [n,p]of pairs.entries())batch.set(db.doc('matches/'+p.id),{members:[uid(0),p.other].sort(),names:{[uid(0)]:'Fixture',[p.other]:'Fixture'},active:n===50,createdAt:new Date(),updatedAt:new Date()});await batch.commit();
  const app=initializeApp({projectId:'demo-matchu',apiKey:'demo-key'},'s2-paging');try{const user=getAuth(app);connectAuthEmulator(user,'http://127.0.0.1:9099',{disableWarnings:true});await signInWithEmailAndPassword(user,uid(0)+'@example.test','EmulatorOnly!S2long');const client=getFirestore(app);connectFirestoreEmulator(client,'127.0.0.1',8080);const base=collection(client,'matches'),first=await getDocs(query(base,where('members','array-contains',uid(0)),orderBy(documentId()),limit(50))),next=await getDocs(query(base,where('members','array-contains',uid(0)),orderBy(documentId()),startAfter(first.docs.at(-1)),limit(50)));assert.equal(first.size,50);assert.equal(first.docs.filter(d=>d.data().active).length,0);assert.equal(next.docs.filter(d=>d.data().active).length,1);assert.equal(new Set([...first.docs,...next.docs].map(d=>d.id)).size,51);}finally{await deleteApp(app);}
 });
+// Additional acceptance QA: same isolated population, independent second administrator.
+test('QA-23: segundo administrador independiente, permisos y persistencia de sancion',async()=>{
+ const id='s2-qa-second-admin';await auth.createUser({uid:id,email:id+'@example.test',password:'EmulatorOnly!S2long',emailVerified:true});await auth.setCustomUserClaims(id,{role:'administrador',accessVersion:'v2'});await db.doc('users/'+id).set({status:'active'});await db.doc('staff/'+id).set({role:'administrador',permissions:['users'],active:true,accessVersion:'v2'});
+ const second={uid:id,staff:(await db.doc('staff/'+id).get()).data(),token:{role:'administrador',accessVersion:'v2'},user:{displayName:'Segundo administrador QA'}};
+ const r=await admin.route('/admin/users/detail',{uid:uid(19)},second);assert.equal(r.user.uid,uid(19));await assert.rejects(()=>admin.route('/admin/dashboard',{},second));
+ await admin.route('/admin/users/action',{uid:uid(19),action:'suspend',reason:'QA aislado segunda autoridad',requestId:'9'.repeat(32)},second);assert.equal((await db.doc('users/'+uid(19)).get()).data().status,'suspended');await assert.rejects(()=>call(19,'discover'));
+ await admin.route('/admin/users/action',{uid:uid(19),action:'reactivate',reason:'Restauracion explicita en QA',requestId:'8'.repeat(32)},second);assert.equal((await db.doc('profiles/'+uid(19)).get()).data().visible,false);assert.equal((await db.doc('users/'+uid(19)).get()).data().status,'active');
+ const students=await Promise.all(Array.from({length:20},(_,n)=>auth.getUser(uid(n))));assert.equal(students.length,20);assert.ok(students.every(u=>!u.customClaims?.role));
+ const team=await db.collection('staff').get();assert.equal(team.docs.filter(d=>d.id.startsWith('s2-qa')&&d.data().role==='administrador').length,2);assert.equal(team.docs.filter(d=>d.id.startsWith('s2-qa')&&d.data().role==='superadministrador').length,1);
+});
+
+test('QA-24: 20 sesiones SDK simultaneas, aislamiento, reconexion y restauracion sintetica',async()=>{
+ const {initializeApp,deleteApp}=require('firebase/app'),{getAuth,connectAuthEmulator,signInWithEmailAndPassword,signOut}=require('firebase/auth'),{getFirestore,connectFirestoreEmulator,doc,getDocFromServer,collection,query,orderBy,limit,onSnapshot,disableNetwork,enableNetwork}=require('firebase/firestore');const apps=[],clients=[];
+ try{
+  await Promise.all(Array.from({length:20},async(_,n)=>{const app=initializeApp({projectId:'demo-matchu',apiKey:'demo-key'},'qa24-'+n);apps.push(app);const a=getAuth(app);connectAuthEmulator(a,'http://127.0.0.1:9099',{disableWarnings:true});await signInWithEmailAndPassword(a,uid(n)+'@example.test','EmulatorOnly!S2long');const d=getFirestore(app);connectFirestoreEmulator(d,'127.0.0.1',8080);clients[n]={auth:a,db:d};await call(n,'preferences/save',{...pref,interests:['Afinidad '+n]});const own=await getDocFromServer(doc(d,'preferences',uid(n)));assert.deepEqual(own.data().interests,['Afinidad '+n]);await assert.rejects(()=>getDocFromServer(doc(d,'preferences',uid((n+1)%20))));}));
+  const c=clients[17];await signOut(c.auth);await signInWithEmailAndPassword(c.auth,uid(17)+'@example.test','EmulatorOnly!S2long');assert.deepEqual((await getDocFromServer(doc(c.db,'preferences',uid(17)))).data().interests,['Afinidad 17']);
+  await Promise.all([call(17,'vote',{uid:uid(18),kind:'like'}),call(18,'vote',{uid:uid(17),kind:'like'})]);const id=pairId(uid(17),uid(18));
+  await disableNetwork(clients[18].db);await call(17,'message',{matchId:id,text:'Reconectar sin duplicar',requestId:'qa24_reconnect_message_01'});
+  const arrived=new Promise((resolve,reject)=>{let off;const timer=setTimeout(()=>{off?.();reject(Error('Reconnect timeout'));},15000);off=onSnapshot(query(collection(clients[18].db,'matches',id,'messages'),orderBy('createdAt','desc'),limit(100)),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&s.docs.some(d=>d.id==='qa24_reconnect_message_01')){clearTimeout(timer);off();resolve();}},reject);});await enableNetwork(clients[18].db);await arrived;
+  const source=await db.doc('preferences/'+uid(17)).get();const backup=source.data();await db.doc('qaRestoreProof/synthetic-only').set(backup);assert.deepEqual((await db.doc('qaRestoreProof/synthetic-only').get()).data().interests,backup.interests);assert.deepEqual((await source.ref.get()).data().interests,backup.interests);
+ }finally{await Promise.all(apps.map(deleteApp));}
+});
+
+test('QA-25: respaldo y restauracion de preferencias sinteticas sin afectar otros usuarios',async()=>{
+ await call(0,'preferences/save',pref);await call(1,'preferences/save',{...pref,interests:['Segunda cuenta intacta']});
+ const ref=db.doc('preferences/'+uid(0)),snapshot=(await ref.get()).data(),other=(await db.doc('preferences/'+uid(1)).get()).data();
+ await db.doc('qaBackups/synthetic_preferences_0').set(snapshot);
+ await ref.update({interests:['Modificacion temporal exclusivamente de QA']});assert.notDeepEqual((await ref.get()).data().interests,snapshot.interests);
+ await ref.set((await db.doc('qaBackups/synthetic_preferences_0').get()).data());assert.deepEqual((await ref.get()).data(),snapshot);assert.deepEqual((await db.doc('preferences/'+uid(1)).get()).data(),other);
+ assert.deepEqual((await call(0,'preferences/get')).preferences.interests,pref.interests);
+});

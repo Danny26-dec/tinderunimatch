@@ -736,7 +736,9 @@ class _SocialConnectionsState extends State<SocialConnections> {
         final rows = s.data!.docs
             .where(
               (d) =>
-                  d.data()['active'] == true &&
+                  (d.data()['active'] == true ||
+                      (widget.chats &&
+                          d.data()['deletedParticipant'] == true)) &&
                   (!widget.chats || d.data()['lastMessageAt'] != null),
             )
             .toList();
@@ -801,42 +803,53 @@ class _SocialConnectionsState extends State<SocialConnections> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
-                      builder: (_) => SocialChat(matchId: d.id, name: name),
+                      builder: (_) => SocialChat(
+                        matchId: d.id,
+                        name: name,
+                        readOnly: p['deletedParticipant'] == true,
+                      ),
                     ),
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Finalizar conexión',
-                    icon: const Icon(Icons.person_remove_outlined),
-                    onPressed: () async {
-                      final yes = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('¿Finalizar esta conexión?'),
-                          content: const Text('Ya no podrán enviar mensajes.'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('Cancelar'),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Finalizar'),
-                            ),
-                          ],
+                  trailing: p['deletedParticipant'] == true
+                      ? null
+                      : IconButton(
+                          tooltip: 'Finalizar conexión',
+                          icon: const Icon(Icons.person_remove_outlined),
+                          onPressed: () async {
+                            final yes = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('¿Finalizar esta conexión?'),
+                                content: const Text(
+                                  'Ya no podrán enviar mensajes.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Cancelar'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    child: const Text('Finalizar'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (yes == true) {
+                              try {
+                                await Backend.call('/social/unmatch', {
+                                  'uid': other,
+                                });
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(SnackBar(content: Text('$e')));
+                                }
+                              }
+                            }
+                          },
                         ),
-                      );
-                      if (yes == true) {
-                        try {
-                          await Backend.call('/social/unmatch', {'uid': other});
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text('$e')));
-                          }
-                        }
-                      }
-                    },
-                  ),
                 ),
               );
             }),
@@ -848,8 +861,14 @@ class _SocialConnectionsState extends State<SocialConnections> {
 }
 
 class SocialChat extends StatefulWidget {
-  const SocialChat({super.key, required this.matchId, required this.name});
+  const SocialChat({
+    super.key,
+    required this.matchId,
+    required this.name,
+    this.readOnly = false,
+  });
   final String matchId, name;
+  final bool readOnly;
   @override
   State<SocialChat> createState() => _SocialChatState();
 }
@@ -865,7 +884,7 @@ class _SocialChatState extends State<SocialChat> {
   }
 
   Future<void> send() async {
-    if (text.text.trim().isEmpty || busy) return;
+    if (widget.readOnly || text.text.trim().isEmpty || busy) return;
     setState(() => busy = true);
     pendingId ??= List.generate(
       16,
@@ -904,76 +923,77 @@ class _SocialChatState extends State<SocialChat> {
       appBar: AppBar(
         title: Text(widget.name),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'Opciones de conversación',
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'report', child: Text('Denunciar')),
-              PopupMenuItem(value: 'block', child: Text('Bloquear')),
-              PopupMenuItem(
-                value: 'unmatch',
-                child: Text('Finalizar conexión'),
-              ),
-            ],
-            onSelected: (action) async {
-              try {
-                final match = await FirebaseFirestore.instance
-                    .doc('matches/${widget.matchId}')
-                    .get();
-                final members = List<String>.from(
-                  match.data()?['members'] ?? [],
-                );
-                if (!members.contains(uid)) {
-                  throw const ApiException(
-                    'No tienes acceso a esta conversación.',
+          if (!widget.readOnly)
+            PopupMenuButton<String>(
+              tooltip: 'Opciones de conversación',
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'report', child: Text('Denunciar')),
+                PopupMenuItem(value: 'block', child: Text('Bloquear')),
+                PopupMenuItem(
+                  value: 'unmatch',
+                  child: Text('Finalizar conexión'),
+                ),
+              ],
+              onSelected: (action) async {
+                try {
+                  final match = await FirebaseFirestore.instance
+                      .doc('matches/${widget.matchId}')
+                      .get();
+                  final members = List<String>.from(
+                    match.data()?['members'] ?? [],
                   );
-                }
-                final other = members.firstWhere((m) => m != uid);
-                if (!context.mounted) return;
-                if (action == 'report') {
-                  await showReportDialog(
-                    context,
-                    targetUid: other,
-                    targetName: widget.name,
-                  );
-                } else {
-                  final yes = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: Text(
-                        action == 'block'
-                            ? '¿Bloquear esta cuenta?'
-                            : '¿Finalizar conexión?',
-                      ),
-                      content: const Text(
-                        'Se detendrá la conversación y ya no podrán enviarse mensajes.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancelar'),
+                  if (!members.contains(uid)) {
+                    throw const ApiException(
+                      'No tienes acceso a esta conversación.',
+                    );
+                  }
+                  final other = members.firstWhere((m) => m != uid);
+                  if (!context.mounted) return;
+                  if (action == 'report') {
+                    await showReportDialog(
+                      context,
+                      targetUid: other,
+                      targetName: widget.name,
+                    );
+                  } else {
+                    final yes = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(
+                          action == 'block'
+                              ? '¿Bloquear esta cuenta?'
+                              : '¿Finalizar conexión?',
                         ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Confirmar'),
+                        content: const Text(
+                          'Se detendrá la conversación y ya no podrán enviarse mensajes.',
                         ),
-                      ],
-                    ),
-                  );
-                  if (yes != true || !context.mounted) return;
-                  await Backend.call(
-                    action == 'block' ? '/social/block' : '/social/unmatch',
-                    {'uid': other},
-                  );
-                  if (context.mounted) Navigator.pop(context);
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancelar'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Confirmar'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (yes != true || !context.mounted) return;
+                    await Backend.call(
+                      action == 'block' ? '/social/block' : '/social/unmatch',
+                      {'uid': other},
+                    );
+                    if (context.mounted) Navigator.pop(context);
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('$e')));
+                  }
                 }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('$e')));
-                }
-              }
-            },
-          ),
+              },
+            ),
         ],
       ),
       body: MatchPageBackground(
@@ -986,72 +1006,80 @@ class _SocialChatState extends State<SocialChat> {
                 uid: uid,
               ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Insertar emoji',
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              final emoji = await pickChatEmoji(context);
-                              if (emoji == null || !mounted) return;
-                              final selected = text.selection;
-                              final start = selected.isValid
-                                      ? selected.start
-                                      : text.text.length,
-                                  end = selected.isValid
-                                      ? selected.end
-                                      : text.text.length;
-                              final value = text.text.replaceRange(
-                                start,
-                                end,
-                                emoji,
-                              );
-                              if (value.length > 2000) return;
-                              text.value = TextEditingValue(
-                                text: value,
-                                selection: TextSelection.collapsed(
-                                  offset: start + emoji.length,
-                                ),
-                              );
-                              pendingId = null;
-                            },
-                      icon: const Icon(Icons.emoji_emotions_outlined),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: text,
-                        enabled: !busy,
-                        maxLength: 2000,
-                        minLines: 1,
-                        maxLines: 4,
-                        onChanged: (_) => pendingId = null,
-                        decoration: const InputDecoration(
-                          hintText: 'Escribe un mensaje…',
-                          counterText: '',
+            if (widget.readOnly)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Cuenta eliminada · Historial de solo lectura.'),
+              ),
+            if (!widget.readOnly)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Insertar emoji',
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                final emoji = await pickChatEmoji(context);
+                                if (emoji == null || !mounted) return;
+                                final selected = text.selection;
+                                final start = selected.isValid
+                                        ? selected.start
+                                        : text.text.length,
+                                    end = selected.isValid
+                                        ? selected.end
+                                        : text.text.length;
+                                final value = text.text.replaceRange(
+                                  start,
+                                  end,
+                                  emoji,
+                                );
+                                if (value.length > 2000) return;
+                                text.value = TextEditingValue(
+                                  text: value,
+                                  selection: TextSelection.collapsed(
+                                    offset: start + emoji.length,
+                                  ),
+                                );
+                                pendingId = null;
+                              },
+                        icon: const Icon(Icons.emoji_emotions_outlined),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: text,
+                          enabled: !busy,
+                          maxLength: 2000,
+                          minLines: 1,
+                          maxLines: 4,
+                          onChanged: (_) => pendingId = null,
+                          decoration: const InputDecoration(
+                            hintText: 'Escribe un mensaje…',
+                            counterText: '',
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: 'Enviar mensaje',
-                      onPressed: busy ? null : send,
-                      icon: busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Enviar mensaje',
+                        onPressed: busy ? null : send,
+                        icon: busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.send),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

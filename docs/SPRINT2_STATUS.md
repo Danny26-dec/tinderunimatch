@@ -4,7 +4,7 @@ El Sprint 1 está cerrado: 32/32 HU. Punto de restauración `sprint1-closed-32hu
 
 ## Alcance y estado de publicación
 
-Las 35 HU siguientes tienen implementación en código. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. Render 37b8f48 anuncia sprint2-complete-v1 y pasó la verificación HTTPS con las dos cuentas autorizadas. La ampliación completa se publica en Hosting con la compilación verificada; la aceptación real integral de las 35 HU sigue pendiente.
+Las 35 HU siguientes tienen implementación en código. Revisión recuperada: HU-44 incorpora ahora eliminación segura de cuenta según la política aprobada, con QA aislado y publicación nueva pendiente de Render. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. Render 37b8f48 anuncia sprint2-complete-v1 y pasó la verificación HTTPS con las dos cuentas autorizadas. La ampliación completa se publica en Hosting con la compilación verificada; la aceptación real integral de las 35 HU sigue pendiente.
 
 El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No se afirma una entrega integral del Sprint 2 dentro de ese plazo ni se declara cierre de sus validaciones reales pendientes.
 
@@ -27,7 +27,7 @@ El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No
 | 47 | SUPERLIKE | I/E; base publicada | Voto positivo especial único y aviso idempotente según preferencias. | Recepción real por la otra cuenta. |
 | 48 | Match | I/E; base publicada | Dos positivos recíprocos, transacción/ID único, bloqueo y avisos sin duplicados. | Reciprocidad real en dos sesiones. |
 | 49 | Animación Match | I/E | Corazones ascendentes de un segundo, chat/continuar; no se repite por respuesta existing. | Aparición al crear un match real. |
-| 50 | Lista de matches | I/E; base publicada | Conexiones activas separadas de conversaciones iniciadas; metadata heredada preservada sin leer texto. | Contrastar listas con conexiones reales. |
+| 50 | Lista de matches | I/E; base publicada | Conexiones activas separadas de conversaciones iniciadas; paginación de 50 con prueba de 51 relaciones; historial anonimizado de cuenta eliminada solo en Chats. | Contrastar listas con conexiones reales. |
 | 51 | Chat texto | I/E; base publicada | Dos clientes Auth/Firestore independientes reciben texto en tiempo real; permisos, bloqueo, idempotencia y Auth vigente. | Conversación entre cuentas reales; no se enviaron mensajes artificiales en producción. |
 | 52 | Historial chat | I/E | 107 mensajes paginados en dos páginas, sin duplicados; orden con nanosegundos, separadores y hora. | Persistencia/reconexión del historial real. |
 | 53 | Emojis | I/E | Selector e inserción en texto; Unicode enviado por sesiones del emulador. | Emoji enviado/recibido por usuarios reales. |
@@ -70,3 +70,7 @@ Comprobaciones finales: build/sprint2-verified-analysis.log limpio; build/sprint
 Corrección final HU-50: páginas de 50 conexiones con Anterior/Siguiente y consulta en tiempo real por página, sin ocultar activas posteriores a 50 registros históricos. Prueba aislada con 51 relaciones aprobada; análisis limpio y build release correcto (64,4 s), artefacto fa7f474639c98b5b. No requiere otro despliegue de Render porque el ajuste es de interfaz.
 
 Publicacion recuperada: Hosting fa7f474639c98b5b, HTTP 200 y SHA-256 correcto. La paginacion final esta publicada. Reauditoria del documento oficial: HU-44 incluye eliminacion de cuenta transversal; su aceptacion esta pendiente y no se considera I/E completa hasta resolverla. QA requiere expresamente 20 estudiantes, 2 administradores y 1 superadministrador.
+
+## Recuperación y ampliación verificada
+
+Ver [QA_RECUPERACION.md](QA_RECUPERACION.md) para resultados nuevos, población 20/2/1, reconexión, restauración y la única aceptación personal agrupada. La política de eliminación está aprobada; el flujo destructivo fue probado solo en emuladores, sin borrar cuentas reales. Build nuevo 6b039e30a1aa9cc5; analyze limpio; 104 pruebas Flutter aprobadas y una condicional Web omitida en VM. Hosting anterior fa7f474639c98b5b sigue publicado hasta verificar la característica account-deletion-v1 en Render. Sprint 2 no cerrado; Sprint 3 no iniciado.

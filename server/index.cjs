@@ -13,6 +13,7 @@ const social=require('./social.cjs').createSocial({db,F,media,auth});
 const reports=require('./reports.cjs').createReports({db,F});
 const administration=require('./administration.cjs').createAdministration({db,F,auth,media});
 const normalize=require('./administration.cjs').normalize;
+const deletions=require('./account_deletion.cjs').createAccountDeletion({db,auth,F,provider:require('./media.cjs').cloudProvider()});
 const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
 async function identity(req){
  const match=/^Bearer (.+)$/.exec(req.headers.authorization||'');check(match,'Inicia sesión',401);
@@ -26,6 +27,7 @@ async function identity(req){
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
 async function route(path,b,i){
  const {uid,user,staff,token}=i;
+ if(path==='/account/delete')return deletions.begin(i,b);
  if(path.startsWith('/admin/'))return administration.route(path,b,i);
  if(path.startsWith('/social/'))return social.route(path,b,i);
  if(path.startsWith('/reports/'))return reports.route(path,b,i);
@@ -45,7 +47,7 @@ async function route(path,b,i){
  if(path==='/logout'){await db.collection('securityEvents').add(audit(uid,'logout_requested',uid));return {ok:true};}
  if(path==='/profile/save'){
   const p=profileInput(b);
-  await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const current=await tx.get(publicRef);const old=current.data()??{};
+  await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const [account,current]=await tx.getAll(privateRef,publicRef);check((account.data()?.status??'active')==='active','Cuenta restringida');const old=current.data()??{};
    tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,searchName:normalize(p.firstName+' '+p.lastName),emailLower:(user.email??'').trim().toLowerCase(),displayName:p.firstName+' '+p.lastName,updatedAt:time()},{merge:true});
    const {dob,...publicFields}=p;
    const complete=Array.isArray(old.photos)&&old.photos.length>=1&&old.photos.length<=4;
@@ -96,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
@@ -105,9 +107,11 @@ const server=http.createServer(async(req,res)=>{
    const result=req.url==='/reports/evidence'?await reports.upload(i,Buffer.concat(chunks),req.headers['x-request-id']):await media.upload({uid:i.uid,kind:req.url==='/media/photo'?'photo':'card',requestId:req.headers['x-request-id'],replaceId:req.headers['x-replace-id']??null,bytes:Buffer.concat(chunks),emailVerified:i.user.emailVerified});res.writeHead(200);res.end(JSON.stringify(result));return;
   }
   let raw='';for await(const chunk of req){raw+=chunk;check(Buffer.byteLength(raw)<16384,'Solicitud demasiado grande',413);}let b;try{b=JSON.parse(raw||'{}');}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}check(b!==null&&typeof b==='object'&&!Array.isArray(b),'Solicitud inválida',400);
+  if(req.url==='/account/deletion-status'){const result=await deletions.status(b);res.writeHead(200);res.end(JSON.stringify(result));return;}
   const i=await identity(req);trustedIdentity=i;if(['/media/photo-bytes','/media/card-bytes'].includes(req.url)){const bytes=req.url==='/media/photo-bytes'?await media.readPhoto(i.uid,b.id):await media.readCard(i,b.id);res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(bytes);return;}const result=await route(req.url,b,i);if(Buffer.isBuffer(result)){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, no-store'});res.end(result);}else{res.writeHead(200);res.end(JSON.stringify(result));}
  }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
 });
+const deletionWorker=setInterval(()=>deletions.drain().catch(()=>{}),30000);deletionWorker.unref();
 server.listen(runtimeConfig.port,runtimeConfig.host,()=>console.log('MatchU backend: '+runtimeConfig.mode+' — '+runtimeConfig.project+' — puerto '+runtimeConfig.port));
 
 
