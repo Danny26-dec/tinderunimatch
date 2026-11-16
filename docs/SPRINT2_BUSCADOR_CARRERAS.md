@@ -35,3 +35,5 @@ Después de publicar, comprobar solamente:
 2. **Estudiante → Editar perfil → Intereses:** abrir Carreras de interés mediante la flecha; marcar varias, usar Otros con texto, desmarcar/quitar una, guardar y reabrir. Deben persistir sin cambiar la carrera propia ni los demás intereses.
 
 Registrar la confirmación de estas correcciones y las aceptaciones anteriores antes de cerrar Sprint 2. Hasta entonces sigue abierto; Sprint 3 no iniciado.
+
+Publicacion confirmada: Render ebac90201672 y Hosting ea1e4e2c4a5faa6a, HTTP 200, SHA-256 identico y no-cache. La responsable realizara la revision visual y Match. Sprint 2 permanece abierto. Por instruccion expresa se autoriza adelantar Sprint 3 exclusivamente en rama/carpeta aisladas, sin sustituir esta version estable.
