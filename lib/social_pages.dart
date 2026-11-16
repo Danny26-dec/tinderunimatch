@@ -1,3 +1,4 @@
+import 'discovery_filters_hint.dart';
 import 'match_experience.dart';
 import 'preference_persistence.dart';
 import 'chat_attachments.dart';
@@ -28,6 +29,7 @@ class SocialDiscover extends StatefulWidget {
 class _SocialDiscoverState extends State<SocialDiscover> {
   List<Map<String, dynamic>> items = [];
   String? cursor;
+  Map<String, dynamic>? activeFilters;
   bool busy = true;
   bool radar = false, searching = true;
   String? error;
@@ -44,13 +46,34 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       error = null;
     });
     try {
-      final result = await Backend.call('/social/discover', {
-        if (next) 'cursor': cursor,
-        'searchId': List.generate(
-          16,
-          (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
-        ).join(),
-      });
+      final persistence = PreferencePersistence.current();
+      if (persistence.loaded &&
+          persistence.pending &&
+          !await persistence.flush()) {
+        throw ApiException(
+          persistence.error ??
+              'Revisa los cambios de preferencias pendientes antes de buscar.',
+        );
+      }
+      final jobs = await Future.wait([
+        Backend.call('/social/discover', {
+          if (next) 'cursor': cursor,
+          'searchId': List.generate(
+            16,
+            (_) =>
+                Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+          ).join(),
+        }),
+        Backend.call('/social/preferences/get')
+            .catchError((Object _) => <String, dynamic>{}),
+      ]);
+      final result = jobs[0];
+      final filterData = jobs[1]['preferences'];
+      if (mounted) {
+        activeFilters = filterData is Map
+            ? Map<String, dynamic>.from(filterData)
+            : null;
+      }
       if (mounted) {
         setState(() {
           items = List<Map<String, dynamic>>.from(result['items']);
@@ -172,9 +195,24 @@ class _SocialDiscoverState extends State<SocialDiscover> {
             children: [
               const Icon(Icons.favorite_border, size: 48),
               const SizedBox(height: 12),
-              const Text(
-                'No hay perfiles disponibles con estos filtros. Nunca mostramos perfiles de prueba.',
+              Text(
+                cursor == null
+                    ? 'No hay perfiles disponibles con estos filtros.'
+                    : 'No hubo coincidencias en esta página; puedes buscar más perfiles.',
               ),
+              if (activeFilters != null)
+                DiscoveryFiltersHint(
+                  filters: activeFilters!,
+                  onEdit: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PreferencesPage(),
+                      ),
+                    );
+                    if (mounted) load();
+                  },
+                ),
               if (cursor != null)
                 TextButton(
                   onPressed: () => load(next: true),
@@ -1053,11 +1091,18 @@ class _SocialChatState extends State<SocialChat> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.name),
+        leading: const BackButton(),
+        title: ChatContactTitle(
+          name: widget.name,
+          portrait: widget.readOnly
+              ? const Icon(Icons.person_outline)
+              : MatchPortrait(matchId: widget.matchId, side: 'other'),
+        ),
         actions: [
           if (!widget.readOnly)
             PopupMenuButton<String>(
               tooltip: 'Opciones de conversación',
+              icon: const Icon(Icons.more_vert),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'report', child: Text('Denunciar')),
                 PopupMenuItem(value: 'block', child: Text('Bloquear')),

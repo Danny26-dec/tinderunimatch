@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-16T19:09:27.521Z",
+  "hosting": {
+    "release": "e35152668ce34f61",
+    "htmlStatus": 200,
+    "entrypointVersionMatches": true,
+    "jsStatus": 200,
+    "publicHashMatches": true,
+    "actualRelease": "e35152668ce34f61",
+    "cacheControl": "no-cache",
+    "publicUrl": "https://base-af85d.web.app/?matchu_release=e35152668ce34f61"
+  },
+  "backendRevision": "a216dc4ae89e",
+  "backendChanges": false,
+  "diagnosis": {
+    "administrativeRolesExcluded": false,
+    "profilesEligibleAtInspection": true,
+    "reason": "Filtro opcional de signo incompatible; voto previo se excluye de Descubrir sin borrarlo",
+    "productionVotesChanged": 0,
+    "productionMatchesCreated": 0
+  },
+  "isolatedQA": {
+    "students": 20,
+    "administrators": 2,
+    "superadministrators": 1,
+    "integrationPassed": 6,
+    "flutterPassed": 12,
+    "realtimeIndependentSessions": 2,
+    "validated": [
+      "privileged accounts as eligible students",
+      "privacy and zodiac filters",
+      "preserved previous votes",
+      "single mutual match and notifications",
+      "bidirectional realtime text",
+      "private image/PDF/audio",
+      "receipts",
+      "block revocation"
+    ]
+  },
+  "liveReadOnly": {
+    "date": "2026-11-16T18:41:31.683Z",
+    "project": "base-af85d",
+    "backendRevision": "a216dc4ae89e",
+    "apiReady": true,
+    "allPreferenceListsMatchRealFirestoreForBothAccounts": true,
+    "ownerClaimsRetained": true,
+    "existingActiveMatch": false,
+    "realMatchPhotosRead": 0,
+    "chatReadByBoth": false,
+    "realMessageCountInCheckedPage": 0,
+    "bidirectionalRealMessages": false,
+    "realAttachmentTypesRead": [],
+    "productionRecordsCreated": 0,
+    "passwordLoginRetested": false,
+    "secretsPrinted": false
+  },
+  "personalAcceptancePending": true,
+  "realMatchAndMultimediaNotClaimed": true
+}
