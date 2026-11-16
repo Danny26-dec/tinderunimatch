@@ -469,8 +469,10 @@ class _ProfileEditorState extends State<ProfileEditor> {
               MaterialPageRoute<void>(builder: (_) => const PreferencesPage()),
             ),
             leading: Icon(Icons.tune),
-            title: Text('Mis intereses y preferencias'),
-            subtitle: Text('Gustos propios y personas que quieres conocer.'),
+            title: Text('Intereses'),
+            subtitle: Text(
+              'Carreras de interés, gustos y preferencias de búsqueda.',
+            ),
           ),
         ),
         const SizedBox(height: 24),

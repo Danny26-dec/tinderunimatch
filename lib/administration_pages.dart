@@ -179,7 +179,14 @@ String _activityName(dynamic action) =>
     'Operación registrada';
 
 class AdministrationUsers extends StatefulWidget {
-  const AdministrationUsers({super.key, this.request = Backend.call});
+  const AdministrationUsers({
+    super.key,
+    this.request = Backend.call,
+    this.initialQuery = '',
+    this.showSearch = true,
+  });
+  final bool showSearch;
+  final String initialQuery;
   final AdministrationRequest request;
   @override
   State<AdministrationUsers> createState() => _UsersState();
@@ -190,10 +197,11 @@ class _UsersState extends State<AdministrationUsers> {
   List<dynamic> items = [];
   String status = 'all';
   String? cursor, error;
-  bool busy = true;
+  bool busy = true, indexing = false;
   @override
   void initState() {
     super.initState();
+    search.text = widget.initialQuery;
     load();
   }
 
@@ -218,6 +226,7 @@ class _UsersState extends State<AdministrationUsers> {
         setState(() {
           items = more ? [...items, ...r['items']] : r['items'];
           cursor = r['cursor'];
+          indexing = r['indexing'] == true;
         });
       }
     } catch (e) {
@@ -252,30 +261,32 @@ class _UsersState extends State<AdministrationUsers> {
     children: [
       Text('Usuarios', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 280,
-            child: TextField(
-              controller: search,
-              enabled: !busy,
-              onSubmitted: (_) => load(),
-              decoration: const InputDecoration(
-                labelText: 'Nombre o correo',
-                helperText: 'Nombre por prefijo; correo exacto',
+      if (widget.showSearch)
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 280,
+              child: TextField(
+                controller: search,
+                enabled: !busy,
+                onSubmitted: (_) => load(),
+                decoration: const InputDecoration(
+                  labelText: 'Nombre, apellido o correo',
+                  prefixIcon: Icon(Icons.search),
+                  helperText: 'Nombre o apellido por inicio; correo exacto',
+                ),
               ),
             ),
-          ),
-          FilledButton.icon(
-            onPressed: busy ? null : () => load(),
-            icon: const Icon(Icons.search),
-            label: const Text('Buscar'),
-          ),
-        ],
-      ),
+            FilledButton.icon(
+              onPressed: busy ? null : () => load(),
+              icon: const Icon(Icons.search),
+              label: const Text('Buscar'),
+            ),
+          ],
+        ),
       const SizedBox(height: 12),
       Wrap(
         spacing: 6,
@@ -299,6 +310,8 @@ class _UsersState extends State<AdministrationUsers> {
         ],
       ),
       if (busy) const LinearProgressIndicator(),
+      if (indexing)
+        const Text('Preparando datos de búsqueda. Pulsa Buscar otra vez.'),
       if (error != null) Text(error!),
       if (!busy && error == null && items.isEmpty)
         const Padding(
@@ -537,4 +550,48 @@ class _AdministrationProfilePhotosState
           );
         },
       );
+}
+
+class AdministrationSearchBar extends StatefulWidget {
+  const AdministrationSearchBar({
+    super.key,
+    required this.onSearch,
+    this.enabled = true,
+  });
+  final ValueChanged<String> onSearch;
+  final bool enabled;
+  @override
+  State<AdministrationSearchBar> createState() =>
+      _AdministrationSearchBarState();
+}
+
+class _AdministrationSearchBarState extends State<AdministrationSearchBar> {
+  final query = TextEditingController();
+  @override
+  void dispose() {
+    query.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    if (widget.enabled) widget.onSearch(query.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: const Key('admin-global-user-search'),
+    controller: query,
+    enabled: widget.enabled,
+    onSubmitted: (_) => submit(),
+    decoration: InputDecoration(
+      labelText: 'Buscar usuarios',
+      hintText: 'Nombre, apellido o correo',
+      suffixIcon: IconButton(
+        tooltip: 'Buscar usuarios',
+        onPressed: widget.enabled ? submit : null,
+        icon: const Icon(Icons.search),
+      ),
+      helperText: widget.enabled ? null : 'Requiere permiso Gestionar usuarios',
+    ),
+  );
 }

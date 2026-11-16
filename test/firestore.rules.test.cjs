@@ -43,3 +43,7 @@ test('una cuenta administrativa suspendida pierde acceso de personal aunque el t
  finally{await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'users/admin'),{status:'active'}));}
  await assertSucceeds(getDocs(query(collection(db('admin','administrador'),'staff'),limit(25))));
 });
+
+test('searchReady: registro sin verificar solo admite marcador falso, sin privilegios ni indices cliente',async()=>{
+ await assertSucceeds(setDoc(doc(db('searchnew','estudiante',false),'users/searchnew'),{...data('searchnew'),searchReady:false}));await assertFails(updateDoc(doc(db('searchnew'),'users/searchnew'),{searchReady:true,updatedAt:serverTimestamp()}));await assertFails(setDoc(doc(db('searchbad','estudiante',false),'users/searchbad'),{...data('searchbad'),searchReady:true}));await assertFails(setDoc(doc(db('searchrole'),'users/searchrole'),{...data('searchrole','administrador'),searchReady:false}));
+});

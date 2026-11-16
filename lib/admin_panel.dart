@@ -67,7 +67,9 @@ class AdminPanel extends StatefulWidget {
     super.key,
     required this.superadmin,
     this.permissions = const {},
+    this.request = Backend.call,
   });
+  final AdministrationRequest request;
   final bool superadmin;
   final Set<String> permissions;
   @override
@@ -76,6 +78,8 @@ class AdminPanel extends StatefulWidget {
 
 class _AdminPanelState extends State<AdminPanel> {
   String selected = 'Equipo y auditoría', message = '';
+  String userQuery = '';
+  int searchVersion = 0;
   bool busy = false, failed = false;
   List<dynamic> rows = [];
   String status = 'pending', type = 'career', role = 'administrador';
@@ -99,7 +103,9 @@ class _AdminPanelState extends State<AdminPanel> {
   void initState() {
     super.initState();
     if (!has('team') && !has('audit')) {
-      selected = has('reports')
+      selected = has('users')
+          ? 'Usuarios'
+          : has('reports')
           ? 'Denuncias'
           : has('verifications')
           ? 'Verificaciones'
@@ -142,6 +148,7 @@ class _AdminPanelState extends State<AdminPanel> {
   }
 
   Future<void> load({bool more = false}) async {
+    final requestedModule = selected;
     if (!more && mounted) {
       setState(() {
         rows = [];
@@ -150,8 +157,8 @@ class _AdminPanelState extends State<AdminPanel> {
     }
     await run(() async {
       Map<String, dynamic> result = {};
-      if (selected == 'Equipo y auditoría') {
-        result = await Backend.call(
+      if (requestedModule == 'Equipo y auditoría') {
+        result = await widget.request(
           audit ? '/audit/list' : '/staff/list',
           more ? {'cursor': cursor} : {},
         );
@@ -168,7 +175,7 @@ class _AdminPanelState extends State<AdminPanel> {
           if (more) 'cursor': cursor,
         });
       }
-      if (mounted) {
+      if (mounted && selected == requestedModule) {
         setState(() {
           rows = more ? [...rows, ...?result['items']] : result['items'] ?? [];
           cursor = result['cursor']?.toString();
@@ -188,6 +195,25 @@ class _AdminPanelState extends State<AdminPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: AdministrationSearchBar(
+              enabled: has('users'),
+              onSearch: (query) {
+                setState(() {
+                  userQuery = query;
+                  searchVersion++;
+                  selected = 'Usuarios';
+                  rows = [];
+                  message = '';
+                });
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         CompactDropdown<String>(
           initialValue: selected,
           items: modules
@@ -221,8 +247,15 @@ class _AdminPanelState extends State<AdminPanel> {
           'Equipo y auditoría',
         ].contains(selected))
           const Text('Este módulo estará disponible en una próxima etapa.'),
-        if (selected == 'Panel general') const AdministrationDashboard(),
-        if (selected == 'Usuarios') const AdministrationUsers(),
+        if (selected == 'Panel general')
+          AdministrationDashboard(request: widget.request),
+        if (selected == 'Usuarios')
+          AdministrationUsers(
+            key: ValueKey(searchVersion),
+            initialQuery: userQuery,
+            showSearch: false,
+            request: widget.request,
+          ),
         if (selected == 'Denuncias') const ReportsPanel(),
         if (selected == 'Equipo y auditoría') ...[
           SegmentedButton<bool>(

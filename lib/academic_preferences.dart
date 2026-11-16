@@ -22,116 +22,152 @@ String academicSearchKey(String value) {
   return text;
 }
 
-class CareerInterestPicker extends StatelessWidget {
+class CareerInterestPicker extends StatefulWidget {
   const CareerInterestPicker({
     super.key,
     required this.careers,
     required this.selected,
     required this.onAdd,
     required this.onOther,
+    this.onRemove,
     this.enabled = true,
   });
   final List<String> careers, selected;
   final ValueChanged<String> onAdd;
+  final ValueChanged<String>? onRemove;
   final VoidCallback onOther;
   final bool enabled;
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: OutlinedButton.icon(
-      icon: const Icon(Icons.search),
-      label: const Text('Buscar y añadir carreras'),
-      onPressed: !enabled
-          ? null
-          : () async {
-              final choice = await showDialog<String>(
-                context: context,
-                builder: (_) =>
-                    _CareerSearch(careers: careers, selected: selected),
-              );
-              if (choice == null || !context.mounted) return;
-              if (choice == 'Otros') {
-                onOther();
-              } else {
-                onAdd(choice);
-              }
-            },
-    ),
-  );
+  State<CareerInterestPicker> createState() => _CareerInterestPickerState();
 }
 
-class _CareerSearch extends StatefulWidget {
-  const _CareerSearch({required this.careers, required this.selected});
-  final List<String> careers, selected;
+class _CareerInterestPickerState extends State<CareerInterestPicker> {
+  final menu = MenuController();
+  final search = TextEditingController();
+  final careerScroll = ScrollController();
   @override
-  State<_CareerSearch> createState() => _CareerSearchState();
-}
+  void dispose() {
+    search.dispose();
+    careerScroll.dispose();
+    super.dispose();
+  }
 
-class _CareerSearchState extends State<_CareerSearch> {
-  String search = '';
+  bool chosen(String v) =>
+      widget.selected.any((s) => academicSearchKey(s) == academicSearchKey(v));
   @override
   Widget build(BuildContext context) {
-    final rows = widget.careers
-        .where((c) => academicSearchKey(c).contains(academicSearchKey(search)))
-        .toList();
-    return AlertDialog(
-      title: const Text('Carreras de interés'),
-      content: SizedBox(
-        width: 420,
-        height: 340,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              autofocus: true,
-              onChanged: (v) => setState(() => search = v),
-              decoration: const InputDecoration(
-                labelText: 'Buscar carrera',
-                prefixIcon: Icon(Icons.search),
+    final width = (MediaQuery.sizeOf(context).width - 48).clamp(180.0, 360.0);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: MenuAnchor(
+        controller: menu,
+        onClose: () {
+          if (mounted) setState(() => search.clear());
+        },
+        menuChildren: [
+          StatefulBuilder(
+            builder: (context, refresh) => SizedBox(
+              width: width,
+              height: 360,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: search,
+                      onChanged: (_) => refresh(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Buscar carrera',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        controller: careerScroll,
+                        primary: false,
+                        children: [
+                          for (final c in widget.careers.where(
+                            (c) =>
+                                academicSearchKey(c)
+                                    .contains(academicSearchKey(search.text)),
+                          ))
+                            CheckboxListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(c),
+                              value: chosen(c),
+                              onChanged: (value) {
+                                if (value == true) {
+                                  widget.onAdd(c);
+                                } else {
+                                  widget.onRemove?.call(
+                                    widget.selected.firstWhere(
+                                      (s) =>
+                                          academicSearchKey(s) ==
+                                          academicSearchKey(c),
+                                    ),
+                                  );
+                                }
+                                refresh(() {});
+                              },
+                            ),
+                          ListTile(
+                            title: const Text('Otros'),
+                            trailing: const Icon(Icons.edit_outlined),
+                            onTap: () {
+                              menu.close();
+                              widget.onOther();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: menu.close,
+                        child: const Text('Hecho'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView(
+          ),
+        ],
+        builder: (context, controller, child) => ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: InkWell(
+            key: const Key('career-interest-dropdown'),
+            onTap: !widget.enabled
+                ? null
+                : () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      controller.open();
+                    }
+                  },
+            child: InputDecorator(
+              decoration: InputDecoration(enabled: widget.enabled),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (rows.isEmpty)
-                    const ListTile(
-                      title: Text('No hay coincidencias. Puedes usar Otros.'),
+                  Flexible(
+                    child: Text(
+                      widget.selected.isEmpty
+                          ? 'Seleccionar una o varias carreras'
+                          : '${widget.selected.length} seleccionadas',
                     ),
-                  for (final c in rows)
-                    ListTile(
-                      title: Text(c),
-                      trailing:
-                          widget.selected.any(
-                            (s) => academicSearchKey(s) == academicSearchKey(c),
-                          )
-                          ? const Icon(Icons.check)
-                          : const Icon(Icons.add),
-                      onTap:
-                          widget.selected.any(
-                            (s) => academicSearchKey(s) == academicSearchKey(c),
-                          )
-                          ? null
-                          : () => Navigator.pop(context, c),
-                    ),
-                  ListTile(
-                    title: const Text('Otros'),
-                    subtitle: const Text('Escribir otra carrera'),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () => Navigator.pop(context, 'Otros'),
                   ),
+                  const SizedBox(width: 10),
+                  const Icon(Icons.keyboard_arrow_down),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cerrar'),
-        ),
-      ],
     );
   }
 }

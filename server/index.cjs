@@ -12,7 +12,7 @@ const media=createMediaService({db,F});
 const social=require('./social.cjs').createSocial({db,F,media,auth});
 const reports=require('./reports.cjs').createReports({db,F});
 const administration=require('./administration.cjs').createAdministration({db,F,auth,media});
-const normalize=require('./administration.cjs').normalize;
+const {normalize,searchPrefixes}=require('./administration.cjs');
 const deletions=require('./account_deletion.cjs').createAccountDeletion({db,auth,F,provider:require('./media.cjs').cloudProvider()});
 const audit=(actorUid,action,targetId)=>({actorUid,action,targetId,timestamp:time(),outcome:'success'});
 async function identity(req){
@@ -38,7 +38,7 @@ async function route(path,b,i){
  if(path==='/media/card')return media.card(i,b.id);
  const need=p=>check(can(staff,p));
  if(path==='/session'){
-  await db.runTransaction(async tx=>{const ref=db.doc('users/'+uid);const account=await tx.get(ref);if(!account.exists){tx.create(ref,{uid,email:user.email,emailLower:(user.email??'').trim().toLowerCase(),searchName:normalize(user.displayName),displayName:user.displayName?.trim().slice(0,80)||'Estudiante',role:'estudiante',status:'active',createdAt:time(),updatedAt:time()});}else if(account.data().status===undefined||!account.data().searchName||!account.data().emailLower){tx.update(ref,{status:account.data().status??'active',searchName:normalize([account.data().firstName,account.data().lastName].filter(Boolean).join(' ')||account.data().displayName||user.displayName),emailLower:(user.email??'').trim().toLowerCase(),updatedAt:time()});}});
+  await db.runTransaction(async tx=>{const ref=db.doc('users/'+uid);const account=await tx.get(ref);if(!account.exists){tx.create(ref,{uid,email:user.email,emailLower:(user.email??'').trim().toLowerCase(),searchName:normalize(user.displayName),searchReady:true,searchPrefixes:searchPrefixes(user.displayName),displayName:user.displayName?.trim().slice(0,80)||'Estudiante',role:'estudiante',status:'active',createdAt:time(),updatedAt:time()});}else if(account.data().status===undefined||!account.data().searchName||!account.data().emailLower||!Array.isArray(account.data().searchPrefixes)){tx.update(ref,{status:account.data().status??'active',searchName:normalize([account.data().firstName,account.data().lastName].filter(Boolean).join(' ')||account.data().displayName||user.displayName),searchReady:true,searchPrefixes:searchPrefixes([account.data().firstName,account.data().lastName].filter(Boolean).join(' ')||account.data().displayName||user.displayName),emailLower:(user.email??'').trim().toLowerCase(),updatedAt:time()});}});
   const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
   const ref=db.doc('securityEvents/login_'+session);
   await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
@@ -48,7 +48,7 @@ async function route(path,b,i){
  if(path==='/profile/save'){
   const p=profileInput(b);
   await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const [account,current]=await tx.getAll(privateRef,publicRef);check((account.data()?.status??'active')==='active','Cuenta restringida');const old=current.data()??{};
-   tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,searchName:normalize(p.firstName+' '+p.lastName),emailLower:(user.email??'').trim().toLowerCase(),displayName:p.firstName+' '+p.lastName,updatedAt:time()},{merge:true});
+   tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,searchName:normalize(p.firstName+' '+p.lastName),searchReady:true,searchPrefixes:searchPrefixes(p.firstName+' '+p.lastName),emailLower:(user.email??'').trim().toLowerCase(),displayName:p.firstName+' '+p.lastName,updatedAt:time()},{merge:true});
    const {dob,...publicFields}=p;
    const complete=Array.isArray(old.photos)&&old.photos.length>=1&&old.photos.length<=4;
    const eligible=complete&&old.verificationStatus==='approved'&&user.emailVerified&&old.moderationStatus!=='restricted';
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);

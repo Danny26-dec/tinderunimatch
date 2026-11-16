@@ -439,7 +439,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                 if (busy) const LinearProgressIndicator(),
                 if (error != null) Text(error!),
                 ProfileSection(
-                  title: 'Sobre mí',
+                  title: 'Intereses',
                   icon: Icons.interests,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,6 +447,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
                       options('interests', 'Mis intereses', 'interests'),
                       const SizedBox(height: 20),
                       options('hobbies', 'Mis pasatiempos', 'hobbies'),
+                      const SizedBox(height: 20),
+                      options('careers', 'Carreras de interés', 'career'),
+                      const Text(
+                        'Carreras de personas que quieres conocer. No modifica tu carrera propia.',
+                      ),
                       const SizedBox(height: 20),
                       options(
                         'intentions',
@@ -462,7 +467,6 @@ class _PreferencesPageState extends State<PreferencesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      options('careers', 'Carreras de interés', 'career'),
                       const SizedBox(height: 20),
                       Text('Edad: ${ages.start.round()}–${ages.end.round()}'),
                       RangeSlider(
@@ -681,6 +685,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
               enabled: !busy,
               onAdd: (v) => addSelection(key, v),
               onOther: () => custom(key),
+              onRemove: (v) => setState(() => selections[key]!.remove(v)),
             );
           }
 

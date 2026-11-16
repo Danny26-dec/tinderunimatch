@@ -64,20 +64,25 @@ void main() {
       (t) async {
         String? selected;
         var others = 0;
+        final choices = <String>['Medicina'];
         await t.pumpWidget(
           MaterialApp(
             theme: matchTheme(dark),
             home: Scaffold(
               body: CareerInterestPicker(
                 careers: const ['Ingeniería', 'Medicina'],
-                selected: const ['Medicina'],
-                onAdd: (v) => selected = v,
+                selected: choices,
+                onAdd: (v) {
+                  selected = v;
+                  choices.add(v);
+                },
+                onRemove: choices.remove,
                 onOther: () => others++,
               ),
             ),
           ),
         );
-        await t.tap(find.text('Buscar y añadir carreras'));
+        await t.tap(find.byKey(const Key('career-interest-dropdown')));
         await t.pumpAndSettle();
         await t.enterText(find.byType(TextField), 'ingenieria');
         await t.pump();
@@ -87,8 +92,12 @@ void main() {
         await t.tap(find.text('Ingeniería'));
         await t.pumpAndSettle();
         expect(selected, 'Ingeniería');
-        await t.tap(find.text('Buscar y añadir carreras'));
-        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField), '');
+        await t.pump();
+        expect(choices, contains('Ingeniería'));
+        await t.tap(find.text('Medicina'));
+        await t.pump();
+        expect(choices, isNot(contains('Medicina')));
         await t.tap(find.text('Otros'));
         await t.pumpAndSettle();
         expect(others, 1);

@@ -39,6 +39,7 @@ class AuthService {
           'email': user.email,
           'displayName': name ?? user.displayName ?? 'Estudiante',
           'role': 'estudiante',
+          'searchReady': false,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });

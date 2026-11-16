@@ -81,3 +81,6 @@ Publicación posterior confirmada: Render 72e1ea2de1b4 y Hosting 6b039e30a1aa9cc
 
 ## Publicacion verificada
 Render f4548e1dd867 comprobado con sprint2-academic-v2. Hosting 07870366918513fb publicado: HTTP 200, SHA-256 identico al artefacto preparado y Cache-Control no-cache. Evidencia: build/published-academic-verification.json. La publicacion ya no esta pendiente; las referencias anteriores a espera de Render son historicas. Aceptacion personal pendiente; Sprint 2 abierto y Sprint 3 no iniciado. Enlace: https://base-af85d.web.app/?matchu_release=07870366918513fb
+
+## Revision personal: fotos aprobadas, buscador y carreras
+La responsable confirmo la carga real de fotografias de la segunda cuenta; solucion global por UID y QA previo con 20 cuentas nuevas. Buscador superior derecho de Admin/Superadmin y desplegable multiple Carreras de interes corregidos sin tocar carrera propia. Evidencia y dos comprobaciones pendientes en SPRINT2_BUSCADOR_CARRERAS.md. Build ea1e4e2c4a5faa6a listo; API sprint2-user-search-v3 pendiente de despliegue agrupado. Sprint 2 abierto, Sprint 3 no iniciado.
