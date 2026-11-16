@@ -1,11 +1,11 @@
-﻿param([string]$ApiUrl='https://tinderunimatch.onrender.com')
+﻿param([string]$ApiUrl='https://tinderunimatch.onrender.com',[string]$RequiredFeature='')
 $ErrorActionPreference='Stop'
 $matchuUri=[Uri]$ApiUrl
 if ($matchuUri.Scheme -ne 'https' -or $matchuUri.UserInfo -or $matchuUri.Query -or $matchuUri.Fragment -or $matchuUri.IsLoopback) { throw 'Se requiere la URL HTTPS pública, sin credenciales ni parámetros.' }
 $matchuRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Push-Location -LiteralPath $matchuRoot
 try {
-  & node tool/check-public-backend.cjs $ApiUrl
+  & node tool/check-public-backend.cjs $ApiUrl $RequiredFeature
   if ($LASTEXITCODE -ne 0) { throw 'El backend público no pasó la comprobación. No se publica.' }
   # Windows PowerShell 5 converts native stderr warnings into terminating errors
   # under Stop. Flutter's successful optional Wasm notice must not abort delivery.

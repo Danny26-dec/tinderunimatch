@@ -26,7 +26,9 @@ function files(dir) {
     return entry.isDirectory() ? files(target) : [target];
   });
 }
-const frontendFiles = ['lib', 'web', 'build/web'].flatMap(dir => files(path.join(root, dir)));
+const extraFrontend = process.argv[2] ? path.resolve(process.argv[2]) : null;
+if(extraFrontend && !extraFrontend.toLowerCase().startsWith((path.join(root,'build')+path.sep).toLowerCase()))throw Error('Artefacto fuera de build');
+const frontendFiles = ['lib', 'web', 'build/web'].flatMap(dir => files(path.join(root, dir))).concat(extraFrontend ? files(extraFrontend) : []);
 const tracked = execFileSync('git', ['ls-files', '-z'], {cwd:root}).toString().split('\0').filter(Boolean);
 const trackedFiles = tracked.map(file => path.join(root, file)).filter(file => fs.existsSync(file) && fs.statSync(file).isFile());
 function leakedPaths(list) {

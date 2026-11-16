@@ -358,6 +358,9 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
   Widget build(BuildContext context) {
     final p = widget.profile;
     final colors = Theme.of(context).colorScheme;
+    final affinity = p['compatibility'] is Map
+        ? p['compatibility'] as Map
+        : const {};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -373,6 +376,23 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  for (final value
+                      in (affinity['sharedInterests'] as List? ?? []))
+                    Chip(label: Text('Interés en común · $value')),
+                  for (final value
+                      in (affinity['sharedHobbies'] as List? ?? []))
+                    Chip(label: Text('Pasatiempo en común · $value')),
+                  for (final value
+                      in (affinity['sharedIntentions'] as List? ?? []))
+                    Chip(label: Text('Ambos buscan · $value')),
+                  if (affinity['careerMatch'] == true)
+                    const Chip(label: Text('Carrera de tu interés')),
+                  if (p['distanceKmApprox'] is num)
+                    Chip(
+                      label: Text(
+                        'Aprox. ${p['distanceKmApprox'] < 5 ? 5 : p['distanceKmApprox']} km',
+                      ),
+                    ),
                   if (p['sameBirthday'] == true)
                     Chip(
                       backgroundColor: colors.primaryContainer,

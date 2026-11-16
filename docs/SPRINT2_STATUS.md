@@ -1,0 +1,68 @@
+# MatchU · Sprint 2 (35 HU)
+
+El Sprint 1 está cerrado: 32/32 HU. Punto de restauración `sprint1-closed-32hu` (`350bb7a`); avatar de 96 px publicado con release `8a6dc68c1e156a02` y verificado por SHA-256. La responsable confirmó HU-27; HU-28 pasó por el backend real en ambos estados y conservó su estado inicial, fotos y privilegios.
+
+## Alcance y estado de publicación
+
+Las 35 HU siguientes tienen implementación en código. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. La ampliación completa necesita el último backend de main en Render, que debe anunciar `sprint2-complete-v1`. Mientras no lo anuncie, Hosting conserva el Sprint 1 estable y el avance anterior del Sprint 2. No se publica una interfaz que dependa de rutas ausentes.
+
+El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No se afirma una entrega integral del Sprint 2 dentro de ese plazo ni se declara cierre de sus validaciones reales pendientes.
+
+| HU | Nombre oficial | Estado | Evidencia técnica | Validación real pendiente |
+|---|---|---|---|---|
+| 33 | Intereses | I/E | Chips, Otros validado y deduplicación; preferencias propias persistidas en emulador. Catálogo real añadido sin reemplazar existentes. | Selección/guardado y recarga en una cuenta estudiante. |
+| 34 | Hobbies | I/E | Opciones y texto libre; coincidencias de pasatiempos calculadas sin exponer todo el documento privado. | Selección y persistencia personal. |
+| 35 | Carreras de interés | I/E | Desplegable múltiple, Otros al final, diálogo propio, chips eliminables y validación normalizada del servidor. | Seleccionar varias, personalizar y recuperar después de entrar. |
+| 36 | Preferencias de edad y género | I/E | Rango 18–100, género y filtros de servidor; valores inválidos rechazados. | Confirmar filtros con varios candidatos elegibles. |
+| 37 | Preferencias geográficas | I/E | Ciudad optativa/obligatoria al elegir filtro; distancia consentida, coordenadas privadas redondeadas y exclusión sin consentimiento. | Permiso real del navegador y resultados geográficos con otras cuentas consentidas. |
+| 38 | Cumpleaños | I/E; base publicada | Fechas privadas y distintivo de día/mes; límites y privacidad probados. | Coincidencia positiva entre perfiles reales. |
+| 39 | Signos | I/E; base publicada | Signo convencional y distintivo compartido; sin publicar DOB ni año. | Coincidencia positiva real. |
+| 40 | Intenciones | I/E | Amistad, relación y estudio desde catálogo; guardado y afinidad por coincidencias. | Guardar y comprobar resultados reales. |
+| 41 | Bloquear | I/E | Bloqueo en ambas direcciones; transacción, exclusión y revocación del envío; validación de cuentas Auth. | Bloquear una relación real autorizada en dos sesiones. |
+| 42 | Denunciar | I/E; base publicada | Motivo, Otros, evidencia privada opcional, idempotencia y estado; suite previa de denuncias conservada. | Denuncia legítima/autorizada; no se fabricó una en producción. |
+| 43 | Descubrir | I/E; base publicada | Exclusión de propio, votados, bloqueados, no elegibles, Auth deshabilitado/no verificado; batch de lecturas y estados vacío/error. | Resultados con varios estudiantes reales elegibles y activos. |
+| 44 | Radar | I/E | Corazones de candidatos recibidos, selección y nueva búsqueda; no simula ubicación GPS ni borra votos. | Elegir perfiles reales y volver a buscar. |
+| 45 | LIKE | I/E; base publicada | Un voto por par dirigido; reintentos no lo duplican. | Votar entre cuentas reales autorizadas. |
+| 46 | PASS | I/E; base publicada | Descarte persistente, exclusión y ausencia de match. | Ver exclusión después de recargar. |
+| 47 | SUPERLIKE | I/E; base publicada | Voto positivo especial único y aviso idempotente según preferencias. | Recepción real por la otra cuenta. |
+| 48 | Match | I/E; base publicada | Dos positivos recíprocos, transacción/ID único, bloqueo y avisos sin duplicados. | Reciprocidad real en dos sesiones. |
+| 49 | Animación Match | I/E | Corazones ascendentes de un segundo, chat/continuar; no se repite por respuesta existing. | Aparición al crear un match real. |
+| 50 | Lista de matches | I/E; base publicada | Conexiones activas separadas de conversaciones iniciadas; metadata heredada preservada sin leer texto. | Contrastar listas con conexiones reales. |
+| 51 | Chat texto | I/E; base publicada | Dos clientes Auth/Firestore independientes reciben texto en tiempo real; permisos, bloqueo, idempotencia y Auth vigente. | Conversación entre cuentas reales; no se enviaron mensajes artificiales en producción. |
+| 52 | Historial chat | I/E | 107 mensajes paginados en dos páginas, sin duplicados; orden con nanosegundos, separadores y hora. | Persistencia/reconexión del historial real. |
+| 53 | Emojis | I/E | Selector e inserción en texto; Unicode enviado por sesiones del emulador. | Emoji enviado/recibido por usuarios reales. |
+| 54 | Unmatch | I/E; base publicada | Conexión inactiva y nuevos mensajes detenidos; no se borran documentos. | Finalizar una conexión real de prueba autorizada. |
+| 55 | Lista de bloqueados | I/E | Lista propia y paginación; quitar solo bloqueo propio, conservar bloqueo contrario y no restaurar match. | Desbloquear una relación real autorizada. |
+| 56 | Gestionar notificaciones | I/E | Leídas/no leídas previas; preferencias privadas de match/mensaje/superlike y respeto en transacciones. | Guardar preferencias y comprobar avisos reales. |
+| 57 | Panel general | I/E | Recuentos Firestore reales por SDK comprobados: 3 usuarios, 1 perfil visible y 0 matches en esa consulta; interfaz sin ceros ficticios durante error. | Verificación HTTP del backend nuevo y visual del panel publicado. |
+| 58 | Actualizar panel | I/E | Actualización explícita de contadores y actividad del equipo; prueba de dos solicitudes de refresco. | Actualizar después de un evento real. |
+| 59 | Buscar usuarios | I/E | Prefijo normalizado/correo exacto, consulta acotada; tres registros reales enriquecidos solo con metadatos derivados. | Consultar desde el panel publicado. |
+| 60 | Filtrar usuarios | I/E | Todos/activos/suspendidos/bloqueados administrativos; filtrado servidor y paginación sin descarga completa. | Recorrido real de filtros; no sancionar personas para generar evidencia. |
+| 61 | Detalle usuario | I/E | Lectura autorizada, sin DOB completo/carnet/chat/credenciales; fotos por ruta administrativa privada. | Abrir detalle y fotografía real con personal autorizado. |
+| 62 | Suspender cuenta | I/E | Motivo/responsable/fecha, protección propietaria y escritura idempotente; reintento conserva ID. | Medida real únicamente sobre cuenta autorizada para esa prueba. |
+| 63 | Reactivar cuenta | I/E | Estado activo según transición; mantiene perfil oculto hasta activación voluntaria. | Restauración de una cuenta legítimamente suspendida. |
+| 64 | Bloqueo administrativo | I/E | Bloquear/desbloquear, motivo, auditoría, protección del propietario y aplicación de estado. | Ciclo real autorizado; no se alteraron cuentas para simularlo. |
+| 65 | Listar denuncias | I/E; base publicada | Pendientes/en revisión/resueltas, permisos, paginación y evidencia restringida. | Consultar denuncias reales cuando existan. |
+| 66 | Resolver denuncias | I/E; base publicada | Decisión/responsable, aviso y resolución atómica sin duplicados. | Resolver una denuncia legítima/autorizada. |
+| 67 | Moderación de perfiles | I/E | Consulta de contenido y fotos autorizadas; restringir/restaurar separado del carnet y sin publicación automática. | Revisar contenido real y aplicar solo medidas justificadas/autorizadas. |
+
+## Evidencias y límites
+
+- `build/sprint2-backend-retest.log`: 20 pruebas aprobadas de social, reglas y regresión de carnet. Se corrigieron interferencias entre fixtures que afectaban contadores y un caso de cumpleaños que reutilizaba un par ya bloqueado.
+- `build/sprint2-session-tests.log`: 10 pruebas aprobadas; incluye dos sesiones SDK y paginación de 107 mensajes. Las pruebas anteriores se solapan: no se suman como independientes.
+- `build/moderation-photo-test.log`: prueba selectiva de autorización de fotografías administrativas aprobada; proveedor falso solo en emulador.
+- `build/sprint2-verified-auth-tests.log`: 12 pruebas aprobadas con Auth real del emulador; deshabilitación o correo no verificado prevalecen sobre flags antiguos. No son verificaciones de email de producción.
+- `build/sprint2-ui-tests.log`: 12 pruebas nuevas aprobadas en ambos temas; `build/sprint2-final-widget-tests.log`: otras cuatro de afinidad pública y revisión fotográfica; `build/sprint2-admin-retry-test.log`: reintento administrativo aprobado. Imágenes locales únicamente como fixtures, nunca evidencia real de Cloudinary.
+- 20 estudiantes y dos cuentas de equipo independientes en emuladores; no se crearon perfiles, votos, mensajes, denuncias o sanciones ficticios en producción.
+- Catálogo real: 16 opciones de intereses/pasatiempos añadidas, sin reemplazar categorías existentes; auditado. Metadatos reales: tres usuarios enriquecidos para búsqueda; ningún rol, foto, estado o visibilidad alterado por esa preparación; cero contenidos de chats leídos.
+- Reglas de desbloqueo publicadas exclusivamente en `base-af85d`; índices existentes conservados. No se permite acceso público ni privilegios estudiantiles administrativos.
+- La foto circular de 96 px está publicada. La ampliación completa del Sprint 2 se publica después de comprobar `sprint2-complete-v1`, con URLs versionadas y sin worker de caché antiguo. Los datos y sesiones no se borran.
+
+## Única intervención de despliegue
+
+Render → tinderunimatch → Manual Deploy → Deploy latest commit de main (posterior a `4e4c1fb`, debe anunciar `sprint2-complete-v1`). No cambiar secretos, permisos ni plan. Después se verifica el API real y se publica el artefacto completo en Hosting. La versión estable del Sprint 1 permanece operativa mientras tanto.
+
+Para la aceptación real posterior: dos o más cuentas estudiantiles legítimas con perfil, fotos, correo y carnet completos/aprobados, y activación voluntaria. En un recorrido agrupado comprobar preferencias/radar/interacciones/match/chat y después bloqueo/unmatch. No repetir las aprobaciones de carnet ni los avisos de Sprint 1. Moderación y denuncias solo con casos autorizados; no fabricar infracciones ni verificaciones.
+
+Sprint 3 no iniciado. Planes gratuitos conservados; credenciales exclusivamente del servidor y fuera de Git.
+Comprobaciones finales: build/sprint2-verified-analysis.log limpio; build/sprint2-verified-build.log compilación release correcta (93 s), artefacto 87f6cb5636f8b10d. build/sprint2-block-privacy-test.log: caso selectivo adicional aprobado; no se obtienen nombres nuevos mediante bloqueos sin perfil activo. build/sprint2-admin-retry-test.log: reintento administrativo sin ID nuevo aprobado. tool/sprint2-index-readiness.cjs verificó agregados e índice de bloqueados en base-af85d, solo lectura; no equivale a HTTP de Render. La elegibilidad consulta Auth vigente además de Firestore, y el historial compara nanosegundos. Los catálogos reutilizan sus listeners para evitar consultas por cada chip.

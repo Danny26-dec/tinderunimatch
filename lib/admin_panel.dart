@@ -1,3 +1,4 @@
+import 'administration_pages.dart';
 import 'reports_pages.dart';
 import 'match_visuals.dart';
 
@@ -16,6 +17,8 @@ String permissionLabel(dynamic value) =>
       'audit': 'Consultar auditoría',
       'security': 'Eventos de seguridad',
       'reports': 'Gestionar denuncias',
+      'users': 'Gestionar usuarios y moderación',
+      'dashboard': 'Consultar panel general',
     }[value] ??
     'Permiso de equipo';
 String eventLabel(dynamic value) =>
@@ -85,6 +88,8 @@ class _AdminPanelState extends State<AdminPanel> {
   bool moduleAllowed(String module) => switch (module) {
     'Verificaciones' => has('verifications'),
     'Denuncias' => has('reports'),
+    'Usuarios' => has('users'),
+    'Panel general' => has('dashboard'),
     'Categorías' => has('categories'),
     'Eventos de seguridad' => has('security'),
     'Equipo y auditoría' => has('team') || has('audit'),
@@ -207,6 +212,8 @@ class _AdminPanelState extends State<AdminPanel> {
         const SizedBox(height: 16),
         if (busy) const LinearProgressIndicator(),
         if (![
+          'Panel general',
+          'Usuarios',
           'Denuncias',
           'Verificaciones',
           'Categorías',
@@ -214,6 +221,8 @@ class _AdminPanelState extends State<AdminPanel> {
           'Equipo y auditoría',
         ].contains(selected))
           const Text('Este módulo estará disponible en una próxima etapa.'),
+        if (selected == 'Panel general') const AdministrationDashboard(),
+        if (selected == 'Usuarios') const AdministrationUsers(),
         if (selected == 'Denuncias') const ReportsPanel(),
         if (selected == 'Equipo y auditoría') ...[
           SegmentedButton<bool>(
@@ -257,6 +266,8 @@ class _AdminPanelState extends State<AdminPanel> {
               'audit',
               'security',
               'reports',
+              'users',
+              'dashboard',
             ].map(
               (p) => CheckboxListTile(
                 title: Text(
@@ -267,6 +278,8 @@ class _AdminPanelState extends State<AdminPanel> {
                     'audit': 'Consultar auditoría',
                     'security': 'Eventos de seguridad',
                     'reports': 'Gestionar denuncias',
+                    'users': 'Gestionar usuarios y moderación',
+                    'dashboard': 'Consultar panel general',
                   }[p]!,
                 ),
                 value: granted.contains(p),

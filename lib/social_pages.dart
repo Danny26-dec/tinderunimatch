@@ -1,3 +1,9 @@
+import 'chat_timeline.dart';
+
+import 'dart:math';
+
+import 'sprint2_components.dart';
+import 'location_stub.dart' if (dart.library.js_interop) 'location_web.dart';
 import 'reports_pages.dart';
 
 import 'package:flutter/material.dart';
@@ -18,6 +24,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
   List<Map<String, dynamic>> items = [];
   String? cursor;
   bool busy = true;
+  bool radar = false;
   String? error;
   @override
   void initState() {
@@ -31,10 +38,13 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       error = null;
     });
     try {
-      final result = await Backend.call(
-        '/social/discover',
-        next ? {'cursor': cursor} : {},
-      );
+      final result = await Backend.call('/social/discover', {
+        if (next) 'cursor': cursor,
+        'searchId': List.generate(
+          16,
+          (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+        ).join(),
+      });
       if (mounted) {
         setState(() {
           items = List<Map<String, dynamic>>.from(result['items']);
@@ -57,34 +67,24 @@ class _SocialDiscoverState extends State<SocialDiscover> {
         'kind': kind,
       });
       if (!mounted) return;
-      setState(() => items.removeAt(0));
-      if (result['matched'] == true) {
+      setState(() => items.removeWhere((p) => p['uid'] == candidate['uid']));
+      if (result['matched'] == true && result['existing'] != true) {
         await showDialog<void>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('¡Es un Match!'),
-            content: const Text('El interés es mutuo. Ya pueden conversar.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Seguir descubriendo'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => SocialChat(
-                        matchId: result['matchId'],
-                        name: candidate['displayName'] ?? 'Match',
-                      ),
-                    ),
-                  );
-                },
-                child: const Text('Abrir chat'),
-              ),
-            ],
+          builder: (ctx) => MatchCelebration(
+            onContinue: () => Navigator.pop(ctx),
+            onChat: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => SocialChat(
+                    matchId: result['matchId'],
+                    name: candidate['displayName'] ?? 'Match',
+                  ),
+                ),
+              );
+            },
           ),
         );
       }
@@ -105,21 +105,28 @@ class _SocialDiscoverState extends State<SocialDiscover> {
         children: [
           Expanded(
             child: Text(
-              'Descubrir',
+              radar ? 'Radar' : 'Descubrir',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
           IconButton(
+            tooltip: radar ? 'Ver perfiles' : 'Radar de afinidades',
+            onPressed: () => setState(() => radar = !radar),
+            icon: Icon(radar ? Icons.style_outlined : Icons.radar),
+          ),
+          IconButton(
             tooltip: 'Mis intereses y preferencias',
-            onPressed: () =>
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const PreferencesPage(),
-                  ),
-                ).then((_) {
-                  if (mounted) load();
-                }),
+            onPressed: busy
+                ? null
+                : () =>
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PreferencesPage(),
+                        ),
+                      ).then((_) {
+                        if (mounted) load();
+                      }),
             icon: const Icon(Icons.tune),
           ),
           IconButton(
@@ -161,7 +168,18 @@ class _SocialDiscoverState extends State<SocialDiscover> {
             ],
           ),
         ),
-      if (items.isNotEmpty && error == null)
+      if (radar && error == null)
+        MatchRadar(
+          items: items,
+          busy: busy,
+          onSearch: () => load(),
+          onSelect: (index) => setState(() {
+            final selected = items.removeAt(index);
+            items.insert(0, selected);
+            radar = false;
+          }),
+        ),
+      if (!radar && items.isNotEmpty && error == null)
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
@@ -293,7 +311,17 @@ class PreferencesPage extends StatefulWidget {
 }
 
 class _PreferencesPageState extends State<PreferencesPage> {
+  late final categoryStreams = {
+    for (final type in ['career', 'interests', 'hobbies', 'intention'])
+      type: FirebaseFirestore.instance
+          .collection('categories')
+          .where('type', isEqualTo: type)
+          .snapshots(),
+  };
   final city = TextEditingController();
+  bool filterCity = false, locationConsent = false;
+  Map<String, double>? location;
+  double radius = 50;
   RangeValues ages = const RangeValues(18, 100);
   String gender = 'Todos';
   bool busy = true;
@@ -325,6 +353,13 @@ class _PreferencesPageState extends State<PreferencesPage> {
           selections[k] = List<String>.from(p[k] ?? []);
         }
         city.text = p['city'] ?? '';
+        filterCity = city.text.isNotEmpty;
+        locationConsent = p['locationConsent'] == true;
+        if (p['location'] is Map) {
+          location = Map<String, dynamic>.from(p['location'])
+              .map((k, v) => MapEntry(k, (v as num).toDouble()));
+        }
+        radius = (p['radiusKm'] as num?)?.toDouble() ?? 50;
         gender = p['gender'] ?? 'Todos';
         ages = RangeValues(
           (p['minAge'] ?? 18).toDouble(),
@@ -342,7 +377,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
     try {
       await Backend.call('/social/preferences/save', {
         ...selections,
-        'city': city.text,
+        'city': filterCity ? city.text : '',
+        'filterCity': filterCity,
+        'locationConsent': locationConsent,
+        'location': location,
+        'radiusKm': radius.round(),
         'gender': gender,
         'minAge': ages.start.round(),
         'maxAge': ages.end.round(),
@@ -427,13 +466,73 @@ class _PreferencesPageState extends State<PreferencesPage> {
                             : (v) => setState(() => gender = v!),
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: city,
-                        decoration: const InputDecoration(
-                          labelText: 'Ciudad (opcional)',
-                          helperText: 'Déjala vacía para conocer personas de cualquier ciudad.',
-                        ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Filtrar por ciudad'),
+                        value: filterCity,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => filterCity = v),
                       ),
+                      if (filterCity)
+                        TextField(
+                          controller: city,
+                          decoration: const InputDecoration(
+                            labelText: 'Ciudad del filtro',
+                            helperText: 'Escribe la ciudad que quieres usar como filtro.',
+                          ),
+                        ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Usar distancia aproximada'),
+                        subtitle: const Text(
+                          'Opcional. Solo se guarda una zona redondeada; nunca se publica tu ubicación precisa.',
+                        ),
+                        value: locationConsent,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() {
+                                locationConsent = v;
+                                if (!v) location = null;
+                              }),
+                      ),
+                      if (locationConsent) ...[
+                        OutlinedButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  setState(() => busy = true);
+                                  try {
+                                    final p =
+                                        await requestApproximateLocation();
+                                    if (mounted) setState(() => location = p);
+                                  } catch (e) {
+                                    if (mounted) setState(() => error = '$e');
+                                  } finally {
+                                    if (mounted) setState(() => busy = false);
+                                  }
+                                },
+                          icon: const Icon(Icons.my_location),
+                          label: Text(
+                            location == null
+                                ? 'Autorizar ubicación aproximada'
+                                : 'Actualizar zona aproximada',
+                          ),
+                        ),
+                        Text('Distancia: aproximadamente ${radius.round()} km'),
+                        Slider(
+                          value: radius,
+                          min: 5,
+                          max: 500,
+                          divisions: 99,
+                          onChanged: busy
+                              ? null
+                              : (v) => setState(() => radius = v),
+                        ),
+                        const Text(
+                          'Solo se mostrarán perfiles que también hayan consentido compartir una zona aproximada.',
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -474,10 +573,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
             .toList(),
       ),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('categories')
-            .where('type', isEqualTo: type)
-            .snapshots(),
+        stream: categoryStreams[type],
         builder: (ctx, s) {
           if (s.hasError) {
             return const Text('No se pudieron cargar las categorías.');
@@ -491,6 +587,30 @@ class _PreferencesPageState extends State<PreferencesPage> {
                         .toList() ??
                     [])
                 ..sort();
+          if (key == 'careers') {
+            return CompactDropdown<String>(
+              decoration: const InputDecoration(
+                labelText: 'Agregar carrera de interés',
+              ),
+              items: [
+                ...names.where(
+                  (n) => !selections[key]!.any(
+                    (s) => s.toLowerCase() == n.toLowerCase(),
+                  ),
+                ),
+                'Otros',
+              ].map((n) => DropdownMenuItem(value: n, child: Text(n))).toList(),
+              onChanged: busy
+                  ? null
+                  : (v) {
+                      if (v == 'Otros') {
+                        custom(key);
+                      } else if (v != null) {
+                        addSelection(key, v);
+                      }
+                    },
+            );
+          }
           return Wrap(
             spacing: 6,
             children: [
@@ -499,9 +619,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                   .map(
                     (n) => ActionChip(
                       label: Text(n),
-                      onPressed: busy
-                          ? null
-                          : () => setState(() => selections[key]!.add(n)),
+                      onPressed: busy ? null : () => addSelection(key, n),
                     ),
                   ),
               ActionChip(
@@ -515,51 +633,23 @@ class _PreferencesPageState extends State<PreferencesPage> {
       ),
     ],
   );
+  void addSelection(String key, String value) {
+    if (selections[key]!.any((s) => s.toLowerCase() == value.toLowerCase())) {
+      return;
+    }
+    if (selections[key]!.length >= 30) {
+      setState(() => error = 'Selecciona hasta 30 opciones.');
+      return;
+    }
+    setState(() => selections[key]!.add(value));
+  }
+
   Future<void> custom(String key) async {
-    final text = TextEditingController();
-    String? validation;
-    await showDialog<void>(
+    final value = await showDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: const Text('Agregar opción personalizada'),
-          content: TextField(
-            controller: text,
-            maxLength: 100,
-            decoration: InputDecoration(
-              labelText: 'Escribe una opción',
-              errorText: validation,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final v = text.text.trim();
-                if (v.length < 2 ||
-                    v.toLowerCase() == 'otros' ||
-                    selections[key]!.any(
-                      (s) => s.toLowerCase() == v.toLowerCase(),
-                    )) {
-                  set(
-                    () => validation =
-                        'Escribe una opción válida que no esté repetida.',
-                  );
-                  return;
-                }
-                setState(() => selections[key]!.add(v));
-                Navigator.pop(ctx);
-              },
-              child: const Text('Agregar'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _CustomPreferenceDialog(existing: selections[key]!),
     );
-    text.dispose();
+    if (value != null && mounted) addSelection(key, value);
   }
 }
 
@@ -568,7 +658,10 @@ class SocialConnections extends StatelessWidget {
   final bool chats;
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      return const Text('Inicia sesión para consultar tus conexiones.');
+    }
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
           .collection('matches')
@@ -583,7 +676,11 @@ class SocialConnections extends StatelessWidget {
         }
         if (!s.hasData) return const LinearProgressIndicator();
         final rows = s.data!.docs
-            .where((d) => d.data()['active'] == true)
+            .where(
+              (d) =>
+                  d.data()['active'] == true &&
+                  (!chats || d.data()['lastMessageAt'] != null),
+            )
             .toList();
         rows.sort(
           (a, b) =>
@@ -687,14 +784,17 @@ class _SocialChatState extends State<SocialChat> {
   Future<void> send() async {
     if (text.text.trim().isEmpty || busy) return;
     setState(() => busy = true);
-    pendingId ??=
-        '${DateTime.now().microsecondsSinceEpoch}_${FirebaseAuth.instance.currentUser!.uid}';
+    pendingId ??= List.generate(
+      16,
+      (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     try {
       await Backend.call('/social/message', {
         'matchId': widget.matchId,
         'text': text.text,
         'requestId': pendingId,
       });
+      if (!mounted) return;
       text.clear();
       pendingId = null;
     } catch (e) {
@@ -709,7 +809,14 @@ class _SocialChatState extends State<SocialChat> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Tu sesión terminó. Vuelve a iniciar sesión.'),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.name),
@@ -790,93 +897,10 @@ class _SocialChatState extends State<SocialChat> {
         child: Column(
           children: [
             Expanded(
-              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('matches')
-                    .doc(widget.matchId)
-                    .collection('messages')
-                    .orderBy('createdAt', descending: true)
-                    .limit(100)
-                    .snapshots(),
-                builder: (context, s) {
-                  if (s.hasError) {
-                    return const Center(
-                      child: Text('Chat no disponible o conexión finalizada.'),
-                    );
-                  }
-                  if (!s.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final rows = s.data!.docs;
-                  if (rows.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        '¡Saluda! Este es el comienzo de una conversación.',
-                      ),
-                    );
-                  }
-                  return ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: rows.length,
-                    itemBuilder: (context, n) {
-                      final m = rows[n].data();
-                      final mine = m['senderUid'] == uid;
-                      final date = (m['createdAt'] as Timestamp?)
-                          ?.toDate()
-                          .toLocal();
-                      final time = date == null
-                          ? 'Enviando…'
-                          : '${MaterialLocalizations.of(context).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}';
-                      return Align(
-                        alignment: mine
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: mine
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                : Theme.of(context).colorScheme.surface,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                m['text'],
-                                style: TextStyle(
-                                  color: mine
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer
-                                      : Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                time,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      color: mine
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .onPrimaryContainer
-                                          : Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+              child: ChatTimeline(
+                key: ValueKey(widget.matchId),
+                matchId: widget.matchId,
+                uid: uid,
               ),
             ),
             SafeArea(
@@ -885,6 +909,36 @@ class _SocialChatState extends State<SocialChat> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
+                    IconButton(
+                      tooltip: 'Insertar emoji',
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final emoji = await pickChatEmoji(context);
+                              if (emoji == null || !mounted) return;
+                              final selected = text.selection;
+                              final start = selected.isValid
+                                      ? selected.start
+                                      : text.text.length,
+                                  end = selected.isValid
+                                      ? selected.end
+                                      : text.text.length;
+                              final value = text.text.replaceRange(
+                                start,
+                                end,
+                                emoji,
+                              );
+                              if (value.length > 2000) return;
+                              text.value = TextEditingValue(
+                                text: value,
+                                selection: TextSelection.collapsed(
+                                  offset: start + emoji.length,
+                                ),
+                              );
+                              pendingId = null;
+                            },
+                      icon: const Icon(Icons.emoji_emotions_outlined),
+                    ),
                     Expanded(
                       child: TextField(
                         controller: text,
@@ -920,4 +974,57 @@ class _SocialChatState extends State<SocialChat> {
       ),
     );
   }
+}
+
+class _CustomPreferenceDialog extends StatefulWidget {
+  const _CustomPreferenceDialog({required this.existing});
+  final List<String> existing;
+  @override
+  State<_CustomPreferenceDialog> createState() =>
+      _CustomPreferenceDialogState();
+}
+
+class _CustomPreferenceDialogState extends State<_CustomPreferenceDialog> {
+  final text = TextEditingController();
+  String? validation;
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Agregar opción personalizada'),
+    content: TextField(
+      controller: text,
+      maxLength: 100,
+      decoration: InputDecoration(
+        labelText: 'Escribe una opción',
+        errorText: validation,
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () {
+          final v = text.text.trim();
+          if (v.length < 2 ||
+              v.toLowerCase() == 'otros' ||
+              widget.existing.any((s) => s.toLowerCase() == v.toLowerCase())) {
+            setState(
+              () => validation =
+                  'Escribe una opción válida que no esté repetida.',
+            );
+            return;
+          }
+          Navigator.pop(context, v);
+        },
+        child: const Text('Agregar'),
+      ),
+    ],
+  );
 }

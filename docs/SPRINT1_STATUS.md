@@ -1,6 +1,6 @@
 # MatchU · Sprint 1
 
-Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 32 del Sprint 1. Revisión del 15/11/2026 (America/La_Paz). Se conserva el avance existente de otros sprints, con su desarrollo pausado hasta cerrar este sprint.
+Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 32 del Sprint 1. Revisión del 15/11/2026 (America/La_Paz). Se conserva el avance existente de otros sprints, con Sprint 2 autorizado después del cierre de este sprint.
 
 **32/32 aprobadas. Sprint 1 cerrado:** HU-27 confirmada personalmente; HU-28 comprobada realmente mediante el backend en ambos estados y Firestore, restaurando el estado original.
 

@@ -1,7 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const root = path.resolve(__dirname, '../build/web');
+const buildRoot = path.resolve(__dirname, '../build');
+const root = path.resolve(process.argv[2] || path.join(buildRoot, 'web'));
+if(!root.toLowerCase().startsWith((buildRoot+path.sep).toLowerCase()))throw Error('La compilación debe estar dentro de build del proyecto.');
 const main = fs.readFileSync(path.join(root, 'main.dart.js'));
 const release = crypto.createHash('sha256').update(main).digest('hex').slice(0, 16);
 const file = path.join(root, 'index.html');

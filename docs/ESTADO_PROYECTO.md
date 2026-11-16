@@ -10,7 +10,7 @@
 Commit ed4be95 conserva el Sprint 1 antes de incorporar Sprint 2. Credenciales de Cloudinary excluidas por .gitignore; comprobación de aislamiento sin filtraciones. No se cambió ningún plan ni se activó facturación.
 
 ### Sprint 1
-30 historias con criterio acreditado. HU-08 validada por Authentication y HU-15/HU-20 por confirmación personal y evidencias previas; HU-16 confirmada personalmente; siguen pendientes HU-27 y HU-28; motivos y evidencias individuales en SPRINT1_STATUS.md. Publicar/compilar no cierra esas validaciones.
+32/32 HU aprobadas y cierre registrado en SPRINT1_STATUS.md. HU-27 confirmada por la responsable; HU-28 comprobada por API real y Firestore, restaurando su estado inicial. Avatar de 96 px publicado. Punto de restauración remoto sprint1-closed-32hu.
 
 ### Sprint 2: implementación esencial inicial
 - Intereses, pasatiempos, intenciones y preferencias separados del perfil. Chips eliminables, Otros abre texto personalizado; no se guarda literalmente Otros. Carreras múltiples, rango de edad, género y ciudad opcional. Persistencia privada mediante backend.
@@ -142,3 +142,6 @@ Publicación de caché corregida comprobada: release 8128dde5e7bf7950, HTTP 200,
 ### Cierre oficial Sprint 1: 32/32
 HU-27 confirmada personalmente. HU-28 aprobada por ciclo real autorizado mediante backend/Firebase, ambos estados persistidos y estado inicial restaurado; fotos y roles intactos. Sesión técnica, no prueba nueva de contraseña. Matriz actual en SPRINT1_STATUS.md. Único ajuste visual solicitado: imagen circular 96 px, sin modificar los demás elementos. Desarrollo de Sprint 2 reautorizado; se conservan las funciones existentes.
 
+
+### Estado actual Sprint 2
+Implementación de las 35 HU consolidada en SPRINT2_STATUS.md, separando pruebas aisladas de validación real. Hosting conserva el Sprint 1 estable mientras Render sigue en da5927b; el backend completo debe anunciar sprint2-complete-v1 antes de publicar su interfaz. La verificación de publicación impide hacerlo sobre rutas ausentes. No se declara cierre del Sprint 2 ni cumplimiento del plazo de las 20:00, ya transcurrido. Sprint 3 no iniciado.

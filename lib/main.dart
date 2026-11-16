@@ -1,3 +1,4 @@
+import 'social_settings_pages.dart';
 import 'match_theme.dart';
 export 'match_theme.dart' show matchTheme;
 import 'match_visuals.dart';
@@ -224,6 +225,22 @@ class _AccessPageState extends State<AccessPage> {
           ),
           onSelected: (v) {
             if (v == 'theme') widget.onTheme();
+            if (v == 'blocked') {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const BlockedAccountsPage(),
+                ),
+              );
+            }
+            if (v == 'notifications') {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationPreferencesPage(),
+                ),
+              );
+            }
             if (v == 'password') {
               Navigator.push(
                 context,
@@ -254,6 +271,16 @@ class _AccessPageState extends State<AccessPage> {
                 value: 'password',
                 child: Text('Cambiar contraseña'),
               ),
+            if (FirebaseAuth.instance.currentUser?.emailVerified == true) ...[
+              const PopupMenuItem(
+                value: 'blocked',
+                child: Text('Cuentas bloqueadas'),
+              ),
+              const PopupMenuItem(
+                value: 'notifications',
+                child: Text('Preferencias de notificaciones'),
+              ),
+            ],
             const PopupMenuItem(
               value: 'legal',
               child: Text('Privacidad y condiciones'),
