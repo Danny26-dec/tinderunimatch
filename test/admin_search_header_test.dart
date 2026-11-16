@@ -52,7 +52,8 @@ void main() {
           await t.pumpAndSettle();
           expect(queries.last, 'Flores');
           expect(find.text('Ana Flores'), findsOneWidget);
-          expect(find.byType(TextField), findsOneWidget);
+          expect(find.byKey(const Key('admin-global-user-search')), findsOneWidget);
+          expect(find.byType(DropdownMenu<String>), findsNWidgets(3));
           expect(t.takeException(), isNull);
         },
       );

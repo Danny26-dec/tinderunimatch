@@ -171,7 +171,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
       last = TextEditingController(),
       city = TextEditingController(),
       bio = TextEditingController(),
-      career = TextEditingController();
+      career = TextEditingController(),
+      university = TextEditingController();
   DateTime? dob;
   String gender = 'Prefiero no decirlo';
   int semester = 1;
@@ -201,6 +202,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       first.text = p['firstName'] ?? u['firstName'] ?? '';
       last.text = p['lastName'] ?? u['lastName'] ?? '';
       city.text = p['city'] ?? '';
+      university.text = p['university'] ?? '';
       bio.text = p['bio'] ?? '';
       setState(() {
         saved = p;
@@ -218,7 +220,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   @override
   void dispose() {
-    for (final c in [first, last, city, bio, career]) {
+    for (final c in [first, last, city, bio, career, university]) {
       c.dispose();
     }
     super.dispose();
@@ -312,6 +314,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             '${dob!.year}-${dob!.month.toString().padLeft(2, '0')}-${dob!.day.toString().padLeft(2, '0')}',
         'gender': gender,
         'career': career.text,
+        'university': university.text.trim(),
         'semester': semester,
       });
       await load();
@@ -460,6 +463,12 @@ class _ProfileEditorState extends State<ProfileEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              field(
+                'Universidad (opcional)',
+                university,
+                120,
+                validate: (v) => null,
+              ),
               field(
                 'Carrera que estudias',
                 career,

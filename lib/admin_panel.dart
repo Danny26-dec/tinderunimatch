@@ -328,18 +328,7 @@ class _AdminPanelState extends State<AdminPanel> {
               'operationalReports',
             ].map(
               (p) => CheckboxListTile(
-                title: Text(
-                  {
-                    'categories': 'Categorías',
-                    'verifications': 'Revisión de carnets',
-                    'team': 'Consultar equipo',
-                    'audit': 'Consultar auditoría',
-                    'security': 'Eventos de seguridad',
-                    'reports': 'Gestionar denuncias',
-                    'users': 'Gestionar usuarios y moderación',
-                    'dashboard': 'Consultar panel general',
-                  }[p]!,
-                ),
+                title: Text(permissionLabel(p)),
                 value: granted.contains(p),
                 onChanged: (v) => setState(() {
                   if (v == true) {

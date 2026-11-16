@@ -1,0 +1,25 @@
+{
+  "live": {
+    "date": "2026-11-16T17:46:34.362Z",
+    "project": "base-af85d",
+    "backendRevision": "2a7ec7009d21",
+    "apiReady": true,
+    "allPreferenceListsMatchRealFirestoreForBothAccounts": true,
+    "ownerClaimsRetained": true,
+    "existingActiveMatch": false,
+    "realMatchPhotosRead": 0,
+    "chatReadByBoth": false,
+    "realAttachmentTypesRead": [],
+    "productionRecordsCreated": 0,
+    "passwordLoginRetested": false,
+    "secretsPrinted": false
+  },
+  "published": {
+    "release": "7a7bb58954fcc154",
+    "hosting": "https://base-af85d.web.app",
+    "publicHashMatches": true,
+    "htmlStatus": 200,
+    "cacheControl": "no-cache"
+  },
+  "personalAcceptancePending": true
+}

@@ -116,8 +116,9 @@ void main() {
       (tester) async {
         Map<String, dynamic>? remote;
         final p = PreferencePersistence('widget-$dark', (path, b) async {
-          if (path.endsWith('/get'))
+          if (path.endsWith('/get')) {
             return {'preferences': remote, 'birth': {}};
+          }
           remote = PreferencePersistence.clone(b);
           return {};
         });

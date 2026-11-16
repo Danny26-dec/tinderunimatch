@@ -12,8 +12,9 @@ function profileInput(b,now=new Date()){
  const local=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/La_Paz',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(p=>[p.type,p.value]));const year=Number(local.year),month=Number(local.month)-1,day=Number(local.day);let age=year-dob.getUTCFullYear();if(month<dob.getUTCMonth()||(month===dob.getUTCMonth()&&day<dob.getUTCDate()))age--;
  check(age>=18,'Debes tener al menos 18 años',400);check(['Mujer','Hombre','Prefiero no decirlo'].includes(b.gender),'Género inválido',400);
  check(Number.isInteger(b.semester)&&b.semester>=1&&b.semester<=20,'Semestre inválido',400);
+ if(b.university!==undefined)check(typeof b.university==='string'&&b.university.trim().length<=120,'Universidad inválida.',400);
  const career=text('career',2,100).replace(/\s+/g,' ');check(career.toLocaleLowerCase('es')!=='otros'&&!/[\r\n]/.test(b.career),'Escribe una sola carrera propia, sin utilizar Otros',400);
- return {firstName,lastName,city,bio,dob:b.dob,age,gender:b.gender,semester:b.semester,career,careerLabel:career};
+ return {firstName,lastName,city,bio,dob:b.dob,age,gender:b.gender,semester:b.semester,career,careerLabel:career,...(b.university===undefined?{}:{university:b.university.trim()})};
 }
 module.exports={check,can,staffInput,categoryId,profileInput,careers,permissions};
 

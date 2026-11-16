@@ -69,6 +69,7 @@ test('SUP-S2: edad administrativa vigente sin revelar fecha privada',async()=>{
 
 test('SEARCH-V3: apellidos, nombre y correo; cuentas nuevas sin verificar y permisos',async()=>{
  const id='new-surname-user';await auth.createUser({uid:id,email:'surname-new@example.test',emailVerified:false});await db.doc('users/'+id).set({status:'active',displayName:'Ana Perez Gomez',firstName:'Ana',lastName:'Perez Gomez',email:'surname-new@example.test',searchReady:false});
- for(const actor of [root,{uid:uid(21),staff:{active:true,role:'administrador',permissions:['users']},token:{role:'administrador'}}]){for(const q of ['ana','perez','gomez','surname-new@example.test']){const r=await admin.route('/admin/users/list',{query:q,status:'all'},actor);assert.ok(r.items.some(u=>u.uid===id),q);assert.ok(!JSON.stringify(r).includes('dob'));}}
+ await db.doc('staff/'+uid(21)).update({active:true});
+ for(const actor of [root,moderator]){for(const q of ['ana','perez','gomez','surname-new@example.test']){const r=await admin.route('/admin/users/list',{query:q,status:'all'},actor);assert.ok(r.items.some(u=>u.uid===id),q);assert.ok(!JSON.stringify(r).includes('dob'));}}
  await assert.rejects(()=>admin.route('/admin/users/list',{query:'perez'},{uid:uid(1)}));assert.equal((await db.doc('users/'+id).get()).data().searchReady,true);assert.equal((await auth.getUser(id)).emailVerified,false);
 });

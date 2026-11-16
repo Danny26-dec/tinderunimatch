@@ -195,7 +195,9 @@ class AdministrationUsers extends StatefulWidget {
 class _UsersState extends State<AdministrationUsers> {
   final search = TextEditingController();
   List<dynamic> items = [];
-  String status = 'all';
+  String status = 'all', university = '', city = '', zodiac = '';
+  int? matchedCount;
+  List<String> universities = [], cities = [];
   String? cursor, error;
   bool busy = true, indexing = false;
   @override
@@ -220,6 +222,9 @@ class _UsersState extends State<AdministrationUsers> {
       final r = await widget.request('/admin/users/list', {
         'query': search.text,
         'status': status,
+        'university': university,
+        'city': city,
+        'zodiac': zodiac,
         if (more) 'cursor': cursor,
       });
       if (mounted) {
@@ -227,6 +232,11 @@ class _UsersState extends State<AdministrationUsers> {
           items = more ? [...items, ...r['items']] : r['items'];
           cursor = r['cursor'];
           indexing = r['indexing'] == true;
+          matchedCount = r['matchedCount'];
+          universities = List<String>.from(
+            r['availableFilters']?['universities'] ?? [],
+          );
+          cities = List<String>.from(r['availableFilters']?['cities'] ?? []);
         });
       }
     } catch (e) {
@@ -255,6 +265,33 @@ class _UsersState extends State<AdministrationUsers> {
     }
   }
 
+  Widget filter(
+    String title,
+    String value,
+    List<String> values,
+    ValueChanged<String> change,
+  ) => DropdownMenu<String>(
+    width: min(230.0, MediaQuery.sizeOf(context).width - 120),
+    menuHeight: 280,
+    key: ValueKey('$title:$value:${values.join("|")}'),
+    label: Text(title),
+    initialSelection: value,
+    enabled: !busy,
+    dropdownMenuEntries: [
+      DropdownMenuEntry(value: '', label: 'Todas las opciones'),
+      DropdownMenuEntry(value: '__missing__', label: 'Sin registrar'),
+      for (final item in {
+        ...values,
+        if (value.isNotEmpty && value != '__missing__') value,
+      })
+        DropdownMenuEntry(value: item, label: item),
+    ],
+    onSelected: (v) {
+      if (v == null) return;
+      setState(() => change(v));
+      load();
+    },
+  );
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,6 +346,41 @@ class _UsersState extends State<AdministrationUsers> {
             ),
         ],
       ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            filter(
+              'Universidad',
+              university,
+              universities,
+              (v) => university = v,
+            ),
+            filter('Ciudad', city, cities, (v) => city = v),
+            filter('Signo zodiacal', zodiac, const [
+              'Aries',
+              'Tauro',
+              'Géminis',
+              'Cáncer',
+              'Leo',
+              'Virgo',
+              'Libra',
+              'Escorpio',
+              'Sagitario',
+              'Capricornio',
+              'Acuario',
+              'Piscis',
+            ], (v) => zodiac = v),
+          ],
+        ),
+      ),
+      if (matchedCount != null && !busy && error == null)
+        Text(
+          'Usuarios coincidentes: $matchedCount',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
       if (busy) const LinearProgressIndicator(),
       if (indexing)
         const Text('Preparando datos de búsqueda. Pulsa Buscar otra vez.'),
