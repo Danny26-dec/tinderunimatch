@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);

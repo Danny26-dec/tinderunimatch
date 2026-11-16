@@ -34,6 +34,7 @@ function createMediaService({db,F,provider=cloudProvider()}){
  const now=()=>F.serverTimestamp();
  async function status(){return {ready:await provider.ready()};}
  async function upload({uid,kind,requestId,replaceId=null,bytes,emailVerified}){
+  check(emailVerified===true,'Verifica tu correo antes de subir imagenes.',403);
   check(['photo','card'].includes(kind),'Tipo de imagen inválido',400);check(/^[a-f0-9]{32}$/.test(requestId??''),'Identificador de carga inválido',400);
   check(replaceId===null||(kind==='photo'&&/^[a-f0-9]{32}$/.test(replaceId)),'Fotografía a sustituir inválida',400);
   check(await provider.ready(),'El servicio de imágenes no está disponible temporalmente.',503);
@@ -41,8 +42,8 @@ function createMediaService({db,F,provider=cloudProvider()}){
   const uidHash=crypto.createHash('sha256').update(uid).digest('hex');const jobId=uidHash+'_'+kind+'_'+requestId;
   const jobRef=db.doc('mediaJobs/'+jobId),quotaRef=db.doc('mediaQuota/'+uid),profileRef=db.doc('profiles/'+uid);
   const existing=await db.runTransaction(async tx=>{
-   const [jobDoc,quotaDoc,profileDoc,accountDoc]=await tx.getAll(jobRef,quotaRef,profileRef,db.doc('users/'+uid));check((accountDoc.data()?.status??'active')==='active','Cuenta restringida.',403);const job=jobDoc.data();const p=profileDoc.data();const q=quotaDoc.data()??{};
-   check(p&&p.firstName&&(p.career||p.careerLabel||p.careerId),'Guarda primero tus datos de perfil.',400);
+   const [jobDoc,quotaDoc,profileDoc,accountDoc]=await tx.getAll(jobRef,quotaRef,profileRef,db.doc('users/'+uid));check((accountDoc.data()?.status??'active')==='active','Cuenta restringida.',403);const job=jobDoc.data();const p=profileDoc.data()??{};const q=quotaDoc.data()??{};
+   if(kind==='card')check(p&&p.firstName&&(p.career||p.careerLabel||p.careerId),'Guarda los datos academicos de tu perfil antes de enviar el carnet.',400);
    if(job){check(job.hash===hash&&(job.replaceId??null)===replaceId,'La carga no coincide con el intento anterior.',409);if(job.state==='uploaded')return job.asset;check(job.state!=='reserved'||Date.now()-(job.updatedAt?.toMillis()??0)>300000,'Esta imagen se está procesando. Inténtalo de nuevo en unos momentos.',409);}
    const reservedIds=[...new Set([...(q.photos??[]),...(q.card?[q.card]:[])])];
    const reservations=reservedIds.length?await tx.getAll(...reservedIds.map(id=>db.doc('mediaJobs/'+id))):[];
@@ -62,7 +63,7 @@ function createMediaService({db,F,provider=cloudProvider()}){
    check(response?.public_id===publicId&&response.type==='authenticated'&&response.resource_type==='image','La imagen no se guardó con la protección requerida.',503);
    const asset={id:requestId,publicId,format:'jpg',assetId:response.asset_id};
    await db.runTransaction(async tx=>{
-    const [pdoc,qdoc,jdoc,udoc]=await tx.getAll(profileRef,quotaRef,jobRef,db.doc('users/'+uid));const p=pdoc.data(),q=qdoc.data()??{};
+    const [pdoc,qdoc,jdoc,udoc]=await tx.getAll(profileRef,quotaRef,jobRef,db.doc('users/'+uid));const p=pdoc.data()??{},q=qdoc.data()??{};
     if(jdoc.data()?.state==='uploaded')return;check(jdoc.data()?.state==='reserved','La carga venció; vuelve a intentarlo.',409);check(udoc.data()?.status===undefined||udoc.data()?.status==='active','Cuenta restringida');
     let previousCardRef=null,previousCard;
     if(kind==='card'&&p.latestVerificationId){previousCardRef=db.doc('verificationRequests/'+p.latestVerificationId);previousCard=(await tx.get(previousCardRef)).data();}
@@ -70,7 +71,7 @@ function createMediaService({db,F,provider=cloudProvider()}){
      check(!replaceId||p.photos?.some(a=>a.id===replaceId),'La fotografía a sustituir ya no está disponible.',409);
      const photos=replaceId?p.photos.map(a=>a.id===replaceId?asset:a):[...(p.photos??[]),asset];check(photos.length<=4,'Solo puedes tener hasta cuatro fotos personales.',409);
      const isComplete=complete(p,photos),eligible=isComplete&&emailVerified===true&&p.verificationStatus==='approved'&&p.moderationStatus!=='restricted';
-     tx.update(profileRef,{photos,mainPhotoId:p.mainPhotoId===replaceId?asset.id:p.mainPhotoId??asset.id,coverPhotoId:p.coverPhotoId===replaceId?asset.id:p.coverPhotoId??asset.id,complete:isComplete,eligible,visible:p.visible===true&&eligible,updatedAt:now()});
+     tx.set(profileRef,{uid,verificationStatus:p.verificationStatus??'not_submitted',photos,mainPhotoId:p.mainPhotoId===replaceId?asset.id:p.mainPhotoId??asset.id,coverPhotoId:p.coverPhotoId===replaceId?asset.id:p.coverPhotoId??asset.id,complete:isComplete,eligible,visible:p.visible===true&&eligible,updatedAt:now()},{merge:true});
     }else{
      check(p.verificationStatus!=='approved','El carnet ya fue aprobado.',409);
      if(previousCard?.status==='pending')tx.update(previousCardRef,{status:'superseded',supersededBy:jobId,updatedAt:now()});

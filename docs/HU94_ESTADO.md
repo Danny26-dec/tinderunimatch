@@ -1,5 +1,7 @@
 # MatchU · Estado de las 94 historias
 
+Sprint 2 sigue abierto tras aceptación personal: error de fotos de nuevas cuentas corregido en código/QA, más complementos académicos, privacidad y gestos. Ver SPRINT2_COMPLEMENTOS.md. No se incorporan números de HU adicionales y no se inicia Sprint 3.
+
 Fuente oficial completa: MatchU_Version_3.2_Web.docx. Roles cotejados: 48 Estudiante, 23 Administrador, 23 Superadministrador. Distribución: 32/35/27. Se conservan 8 módulos de Administrador y 10 de Superadministrador.
 
 Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada publicada con Render 72e1ea2 y Hosting 6b039e30a1aa9cc5. Sprint 3: 27 pendientes de ejecución del sprint; se reutilizarán componentes existentes. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.

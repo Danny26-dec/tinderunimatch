@@ -119,6 +119,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   bool busy = true;
   String message = '';
   Map<String, dynamic>? saved;
+  late final profileStream = repository.watch();
   @override
   void initState() {
     super.initState();
@@ -429,10 +430,10 @@ class _ProfileEditorState extends State<ProfileEditor> {
           ),
         ),
         const Text(
-          'Guarda tus datos al final del formulario. Después podrás añadir fotografías y enviar tu carnet.',
+          'Puedes añadir fotografías antes de guardar. Completa y guarda tus datos para enviar tu carnet.',
         ),
         StreamBuilder<Map<String, dynamic>>(
-          stream: repository.watch(),
+          stream: profileStream,
           builder: (context, snapshot) =>
               widget.mediaBuilder?.call(snapshot.data ?? {}, refreshPublic) ??
               MediaUploader(

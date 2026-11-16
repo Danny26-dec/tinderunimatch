@@ -1,5 +1,7 @@
 # MatchU · Sprint 2 (35 HU)
 
+**Aceptación abierta por observaciones de la responsable.** Corrección de fotos para cuentas nuevas y requisitos complementarios registrados en [SPRINT2_COMPLEMENTOS.md](SPRINT2_COMPLEMENTOS.md), sin alterar las 94 HU. Código y QA listos; publicación de ese bloque pendiente del API sprint2-academic-v2. Las evidencias anteriores se conservan, pero no acreditan por sí solas la resolución real de la observación.
+
 El Sprint 1 está cerrado: 32/32 HU. Punto de restauración `sprint1-closed-32hu` (`350bb7a`); avatar de 96 px publicado con release `8a6dc68c1e156a02` y verificado por SHA-256. La responsable confirmó HU-27; HU-28 pasó por el backend real en ambos estados y conservó su estado inicial, fotos y privilegios.
 
 ## Alcance y estado de publicación

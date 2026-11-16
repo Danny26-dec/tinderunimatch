@@ -10,9 +10,11 @@ class ProfilePhotoHeader extends StatelessWidget {
     super.key,
     required this.profile,
     required this.photos,
+    this.swipePhotos = true,
   });
   final Map<String, dynamic> profile;
   final List<Map<String, dynamic>> photos;
+  final bool swipePhotos;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +57,7 @@ class ProfilePhotoHeader extends StatelessWidget {
                   child: _CoverGallery(
                     key: ValueKey(slides.map((p) => p['id']).join('|')),
                     photos: slides,
+                    swipePhotos: swipePhotos,
                   ),
                 ),
               ),
@@ -137,8 +140,13 @@ class _ProfileImage extends StatelessWidget {
 }
 
 class _CoverGallery extends StatefulWidget {
-  const _CoverGallery({super.key, required this.photos});
+  const _CoverGallery({
+    super.key,
+    required this.photos,
+    this.swipePhotos = true,
+  });
   final List<Map<String, dynamic>> photos;
+  final bool swipePhotos;
   @override
   State<_CoverGallery> createState() => _CoverGalleryState();
 }
@@ -177,6 +185,9 @@ class _CoverGalleryState extends State<_CoverGallery> {
         else
           PageView.builder(
             controller: pager,
+            physics: widget.swipePhotos
+                ? null
+                : const NeverScrollableScrollPhysics(),
             itemCount: widget.photos.length,
             onPageChanged: (value) => setState(() => current = value),
             itemBuilder: (_, i) => _ProfileImage(
@@ -346,9 +357,11 @@ class PublicProfileCard extends StatefulWidget {
     super.key,
     required this.profile,
     required this.photos,
+    this.swipePhotos = true,
   });
   final Map<String, dynamic> profile;
   final List<Map<String, dynamic>> photos;
+  final bool swipePhotos;
   @override
   State<PublicProfileCard> createState() => _PublicProfileCardState();
 }
@@ -364,7 +377,11 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProfilePhotoHeader(profile: p, photos: widget.photos),
+        ProfilePhotoHeader(
+          profile: p,
+          photos: widget.photos,
+          swipePhotos: widget.swipePhotos,
+        ),
         Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -418,6 +435,16 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                         'Mismo signo · ${p['sharedZodiac']}',
                         style: TextStyle(color: colors.onPrimaryContainer),
                       ),
+                    ),
+                  if (p['zodiac'] is String)
+                    Chip(
+                      avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
+                      label: Text(p['zodiac']),
+                    ),
+                  if (p['birthdayDayMonth'] is String)
+                    Chip(
+                      avatar: const Icon(Icons.cake_outlined, size: 18),
+                      label: Text('Cumpleaños · ${p['birthdayDayMonth']}'),
                     ),
                   if (p['city'] != null)
                     Chip(

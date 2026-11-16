@@ -15,6 +15,20 @@ test('PASS persiste una vez y excluye candidato; no crea Match',async()=>{await 
 test('HU-38/39: Descubrir muestra coincidencias privadas sin exponer DOB ni cambiar elegibilidad',async()=>{
  for(const uid of ['birthday-a','birthday-b','birthday-c']){await db.doc('users/'+uid).set({status:'active'});await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],age:22,career:'Medicina',displayName:uid});}
  await db.doc('users/birthday-a').update({dob:'2000-05-17'});await db.doc('users/birthday-b').update({dob:'2003-05-17'});await db.doc('users/birthday-c').update({dob:'2001-05-19'});
+ for(const uid of ['birthday-a','birthday-b','birthday-c'])await call(uid,'preferences/save',{...pref,showBirthday:true,showZodiac:true});
  const result=await call('birthday-a','discover');const b=result.items.find(p=>p.uid==='birthday-b'),c=result.items.find(p=>p.uid==='birthday-c');assert.ok(b&&c);assert.equal(b.sameBirthday,true);assert.equal(b.sharedZodiac,'Tauro');assert.equal(c.sameBirthday,false);assert.equal(c.sameZodiac,true);assert.equal(b.dob,undefined);assert.ok(!JSON.stringify(result).includes('2003-05-17'));
  await db.doc('users/birthday-b').update({status:'suspended'});assert.ok(!(await call('birthday-a','discover')).items.some(p=>p.uid==='birthday-b'));
+});
+
+test('privacidad academica: signo optativo, filtro consentido y edad vigente sin DOB publico',async()=>{
+ await db.doc('users/birthday-b').update({status:'active'});await call('birthday-b','preferences/save',{...pref,showBirthday:false,showZodiac:false});
+ let r=await call('birthday-a','discover'),b=r.items.find(p=>p.uid==='birthday-b');assert.ok(b);assert.equal(b.zodiac,undefined);assert.equal(b.birthdayDayMonth,undefined);assert.equal(b.sameBirthday,false);assert.equal(b.sameZodiac,false);assert.equal(b.age,require('../server/birth_matches.cjs').ageFromDob('2003-05-17'));
+ await call('birthday-a','preferences/save',{...pref,showBirthday:true,showZodiac:true,zodiacSigns:['Tauro']});r=await call('birthday-a','discover');assert.ok(r.items.some(p=>p.uid==='birthday-c'));assert.ok(!r.items.some(p=>p.uid==='birthday-b'));assert.ok(r.items.every(p=>p.zodiac==='Tauro'));assert.ok(!JSON.stringify(r).includes('2001-05-19'));
+ const birth=(await call('birthday-a','preferences/get')).birth;assert.equal(birth.zodiac,'Tauro');assert.equal(birth.dob,undefined);assert.throws(()=>preferences({...pref,zodiacSigns:['Inventado']}));assert.throws(()=>preferences({...pref,showBirthday:'yes'}));
+});
+
+test('SUP-S2: carreras academicas filtran y puntuan sin cambiar carrera propia',async()=>{
+ for(const [uid,career] of [['academic-own','Arquitectura'],['academic-med','Medicina'],['academic-ing','Ingenieria']]){await db.doc('users/'+uid).set({status:'active',dob:'2000-01-01'});await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],age:25,career,displayName:uid});}
+ await call('academic-own','preferences/save',{...pref,careers:['Astronomia']});assert.equal((await call('academic-own','discover')).items.length,0);
+ await call('academic-own','preferences/save',{...pref,careers:['Medicina','Ingenieria']});const r=await call('academic-own','discover');assert.ok(r.items.some(p=>p.uid==='academic-med'));const ing=r.items.find(p=>p.uid==='academic-ing');assert.ok(ing);assert.equal(ing.compatibility.careerMatch,true);assert.equal((await db.doc('profiles/academic-own').get()).data().career,'Arquitectura');
 });

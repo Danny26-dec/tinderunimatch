@@ -9,6 +9,18 @@ import 'camera_page.dart';
 import 'verification_status.dart';
 import 'profile_preview.dart';
 
+typedef MediaRequest = Future<Map<String, dynamic>> Function(
+  String,
+  Map<String, dynamic>,
+);
+typedef MediaImage = Future<Uint8List> Function(String, Map<String, dynamic>);
+typedef MediaUpload = Future<Map<String, dynamic>> Function(
+  String,
+  Uint8List,
+  String, {
+  String? replaceId,
+});
+
 class MediaUploader extends StatefulWidget {
   const MediaUploader({
     super.key,
@@ -17,7 +29,15 @@ class MediaUploader extends StatefulWidget {
     required this.verificationStatus,
     this.verificationId,
     this.profile = const {},
+    this.request = Backend.call,
+    this.readImage = Backend.image,
+    this.upload = Backend.upload,
+    this.pickImage,
   });
+  final MediaRequest request;
+  final MediaImage readImage;
+  final MediaUpload upload;
+  final Future<XFile?> Function(bool camera)? pickImage;
   final bool profileReady;
   final Map<String, dynamic> profile;
   final String verificationStatus;
@@ -41,22 +61,24 @@ class _MediaUploaderState extends State<MediaUploader> {
 
   Future<void> refresh() async {
     try {
-      final status = await Backend.call('/media/status');
+      final status = await widget.request('/media/status', {});
       final available = status['ready'] == true;
       // Card submission must not wait for all personal-photo thumbnails.
       if (mounted) setState(() => ready = available);
       final data = available
-          ? await Backend.call('/media/photos')
+          ? await widget.request('/media/photos', {})
           : <String, dynamic>{};
-      for (final photo in (data['items'] as List? ?? [])) {
-        try {
-          photo['bytes'] = await Backend.image('/media/photo-bytes', {
-            'id': photo['id'],
-          });
-        } catch (_) {
-          photo['bytes'] = null;
-        }
-      }
+      await Future.wait(
+        (data['items'] as List? ?? []).map((photo) async {
+          try {
+            photo['bytes'] = await widget.readImage('/media/photo-bytes', {
+              'id': photo['id'],
+            });
+          } catch (_) {
+            photo['bytes'] = null;
+          }
+        }),
+      );
       if (mounted) {
         setState(() {
           ready = available;
@@ -70,7 +92,9 @@ class _MediaUploaderState extends State<MediaUploader> {
 
   Future<void> pick(String target, bool camera, {String? replacing}) async {
     try {
-      final XFile? file = camera
+      final XFile? file = widget.pickImage != null
+          ? await widget.pickImage!(camera)
+          : camera
           ? await Navigator.push<XFile>(
               context,
               MaterialPageRoute(builder: (_) => const CameraPage()),
@@ -117,10 +141,10 @@ class _MediaUploaderState extends State<MediaUploader> {
   }
 
   Future<void> send() async {
-    if (bytes == null) return;
+    if (bytes == null || busy) return;
     setState(() => busy = true);
     try {
-      await Backend.upload(
+      await widget.upload(
         kind == 'photo' ? '/media/photo' : '/media/card-upload',
         bytes!,
         requestId,
@@ -147,7 +171,7 @@ class _MediaUploaderState extends State<MediaUploader> {
       message = '';
     });
     try {
-      await Backend.call(path, data);
+      await widget.request(path, data);
       await widget.onChanged();
       await refresh();
     } catch (e) {
@@ -216,7 +240,7 @@ class _MediaUploaderState extends State<MediaUploader> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = ready && !busy && widget.profileReady;
+    final enabled = ready && !busy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -239,11 +263,16 @@ class _MediaUploaderState extends State<MediaUploader> {
           'Una foto puede ser principal y portada a la vez. De 1 a 4 fotos · JPG, PNG o WebP · hasta 5 MB.',
         ),
         if (!widget.profileReady)
-          const Text('Guarda primero los datos de tu perfil.'),
+          const Text(
+            'Puedes añadir fotos ahora. Guarda los datos académicos antes de enviar tu carnet.',
+          ),
         if (!ready)
           const Text(
             'El servicio de imágenes no está disponible temporalmente.',
           ),
+        const Text(
+          'JPG, PNG o WebP · hasta 5 MB por imagen · 1 a 4 fotos. Las fotos de un borrador permanecen privadas.',
+        ),
         const SizedBox(height: 16),
         ProfilePhotosEditor(
           profile: widget.profile,
@@ -286,7 +315,10 @@ class _MediaUploaderState extends State<MediaUploader> {
                   'Privado. Solo tú y el personal autorizado de verificación pueden consultarlo. Nunca aparece en tu perfil público.',
                 ),
                 const SizedBox(height: 12),
-                const VerificationStatus(),
+                if (widget.verificationId == null)
+                  const Text('Estado: sin enviar')
+                else
+                  const VerificationStatus(),
                 if (widget.verificationStatus == 'pending')
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),

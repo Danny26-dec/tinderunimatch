@@ -1,3 +1,5 @@
+import 'academic_preferences.dart';
+import 'discovery_swipe.dart';
 import 'chat_timeline.dart';
 
 import 'dart:math';
@@ -59,6 +61,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
   }
 
   Future<void> vote(String kind) async {
+    if (busy || items.isEmpty) return;
     final candidate = items.first;
     setState(() => busy = true);
     try {
@@ -68,6 +71,10 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       });
       if (!mounted) return;
       setState(() => items.removeWhere((p) => p['uid'] == candidate['uid']));
+      if (items.isEmpty && cursor != null) {
+        await load(next: true);
+      }
+      if (!mounted) return;
       if (result['matched'] == true && result['existing'] != true) {
         await showDialog<void>(
           context: context,
@@ -184,9 +191,15 @@ class _SocialDiscoverState extends State<SocialDiscover> {
           constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
             children: [
-              DiscoveredCard(
+              DiscoverySwipe(
                 key: ValueKey(items.first['uid']),
-                profile: items.first,
+                enabled: !busy,
+                onVote: vote,
+                child: DiscoveredCard(profile: items.first),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('← Pass · Desliza la tarjeta · Like →'),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -298,7 +311,11 @@ class _DiscoveredCardState extends State<DiscoveredCard> {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return PublicProfileCard(profile: widget.profile, photos: s.data!);
+        return PublicProfileCard(
+          profile: widget.profile,
+          photos: s.data!,
+          swipePhotos: false,
+        );
       },
     ),
   );
@@ -320,6 +337,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
   };
   final city = TextEditingController();
   bool filterCity = false, locationConsent = false;
+  bool showBirthday = false, showZodiac = false;
+  Map<String, dynamic> birth = {};
   Map<String, double>? location;
   double radius = 50;
   RangeValues ages = const RangeValues(18, 100);
@@ -331,6 +350,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     'hobbies': [],
     'careers': [],
     'intentions': [],
+    'zodiacSigns': [],
   };
   @override
   void initState() {
@@ -347,11 +367,14 @@ class _PreferencesPageState extends State<PreferencesPage> {
   Future<void> load() async {
     try {
       final r = await Backend.call('/social/preferences/get');
+      birth = Map<String, dynamic>.from(r['birth'] ?? {});
       final p = r['preferences'] as Map<String, dynamic>?;
       if (p != null) {
         for (final k in selections.keys) {
           selections[k] = List<String>.from(p[k] ?? []);
         }
+        showBirthday = p['showBirthday'] == true;
+        showZodiac = p['showZodiac'] == true;
         city.text = p['city'] ?? '';
         filterCity = city.text.isNotEmpty;
         locationConsent = p['locationConsent'] == true;
@@ -377,6 +400,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
     try {
       await Backend.call('/social/preferences/save', {
         ...selections,
+        'showBirthday': showBirthday,
+        'showZodiac': showZodiac,
         'city': filterCity ? city.text : '',
         'filterCity': filterCity,
         'locationConsent': locationConsent,
@@ -536,6 +561,68 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     ],
                   ),
                 ),
+                ProfileSection(
+                  title: 'Signos y privacidad',
+                  icon: Icons.auto_awesome_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Edad: ${birth['age'] ?? 'Guarda tu fecha de nacimiento'} · Signo: ${birth['zodiac'] ?? 'Sin calcular'}',
+                      ),
+                      const Text(
+                        'Calculados desde tu fecha de nacimiento privada. Tu carrera propia se edita en Mi perfil; aquí eliges carreras de personas que deseas conocer.',
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Signos de interés (opcional; ninguno = todos)',
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final sign in zodiacSigns)
+                            FilterChip(
+                              label: Text(sign),
+                              selected: selections['zodiacSigns']!.contains(
+                                sign,
+                              ),
+                              onSelected: busy
+                                  ? null
+                                  : (selected) => setState(() {
+                                      if (selected) {
+                                        selections['zodiacSigns']!.add(sign);
+                                      } else {
+                                        selections['zodiacSigns']!.remove(sign);
+                                      }
+                                    }),
+                            ),
+                        ],
+                      ),
+                      const Text(
+                        'El filtro solo incluye personas que decidieron mostrar su signo.',
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Mostrar mi signo'),
+                        value: showZodiac,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => showZodiac = v),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Mostrar día y mes de mi cumpleaños'),
+                        subtitle: const Text(
+                          'Nunca se publica el año ni la fecha completa.',
+                        ),
+                        value: showBirthday,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => showBirthday = v),
+                      ),
+                    ],
+                  ),
+                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
@@ -588,29 +675,15 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     [])
                 ..sort();
           if (key == 'careers') {
-            return CompactDropdown<String>(
-              decoration: const InputDecoration(
-                labelText: 'Agregar carrera de interés',
-              ),
-              items: [
-                ...names.where(
-                  (n) => !selections[key]!.any(
-                    (s) => s.toLowerCase() == n.toLowerCase(),
-                  ),
-                ),
-                'Otros',
-              ].map((n) => DropdownMenuItem(value: n, child: Text(n))).toList(),
-              onChanged: busy
-                  ? null
-                  : (v) {
-                      if (v == 'Otros') {
-                        custom(key);
-                      } else if (v != null) {
-                        addSelection(key, v);
-                      }
-                    },
+            return CareerInterestPicker(
+              careers: names,
+              selected: selections[key]!,
+              enabled: !busy,
+              onAdd: (v) => addSelection(key, v),
+              onOther: () => custom(key),
             );
           }
+
           return Wrap(
             spacing: 6,
             children: [
@@ -634,7 +707,9 @@ class _PreferencesPageState extends State<PreferencesPage> {
     ],
   );
   void addSelection(String key, String value) {
-    if (selections[key]!.any((s) => s.toLowerCase() == value.toLowerCase())) {
+    if (selections[key]!.any(
+      (s) => academicSearchKey(s) == academicSearchKey(value),
+    )) {
       return;
     }
     if (selections[key]!.length >= 30) {

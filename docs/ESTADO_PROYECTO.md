@@ -1,6 +1,7 @@
 ## MatchU
 
-### Estado vigente recuperado
+### Estado vigente
+- Aceptación Sprint 2 interrumpida por fallo real de fotos de cuenta nueva. Causa: no existía perfil y se bloqueaba la carga antes de guardar datos académicos. Corrección global y complementos académicos/privacidad/gestos implementados y probados; ver SPRINT2_COMPLEMENTOS.md. Build preparado 07870366918513fb, pendiente de un despliegue agrupado de Render (sprint2-academic-v2) antes de Hosting. No se cierra Sprint 2 ni se inicia Sprint 3.
 - Sprint 1: 32/32 aprobadas; cierre acreditado conservado.
 - Hosting vigente: 6b039e30a1aa9cc5, HTTP 200 y SHA-256 iguales al build preparado; no-cache. Backend vigente: Render 72e1ea2de1b4, con account-deletion-v1; CORS y denegaciones comprobados sin eliminar cuentas reales.
 - Sprint 2: 35 HU con implementación y QA aislado. La eliminación transversal HU-44 fue detectada, aprobada como política e implementada con recuperación de fallos; ninguna cuenta real fue eliminada. Ampliación 6b039e30a1aa9cc5 publicada y verificada con el backend nuevo.

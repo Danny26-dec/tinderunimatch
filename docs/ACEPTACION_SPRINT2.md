@@ -1,5 +1,7 @@
 # Aceptación personal · Sprint 2
 
+**Actualización:** la aceptación detectó un fallo de fotografías. No cerrar el Sprint. El recorrido nuevo de los casos afectados se encuentra en SPRINT2_COMPLEMENTOS.md y se ejecutará tras publicar ese bloque. Conservar las confirmaciones anteriores; este checklist permanece como referencia para casos aún no informados.
+
 Publicación comprobada: Render `72e1ea2de1b4`; Hosting `6b039e30a1aa9cc5`, HTTP 200, SHA-256 igual al build preparado y `Cache-Control: no-cache`. Las nuevas rutas rechazan eliminación sin sesión y comprobante inválido. No se eliminaron cuentas reales. Evidencia local: `build/published-72e1ea2-verification.json`.
 
 Abrir https://base-af85d.web.app/?matchu_release=6b039e30a1aa9cc5. Usar **A: propietaria en ventana normal, vista Estudiante** y **B: segunda cuenta autorizada en ventana incógnita o navegador distinto**. No abrir ambas cuentas en pestañas de una misma sesión. No repetir registro, contraseña, carnet de A ni otras pruebas aprobadas del Sprint 1.
