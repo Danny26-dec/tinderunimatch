@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-16T16:22:05.649Z",
+  "environment": "production",
+  "project": "base-af85d",
+  "backend": "https://tinderunimatch.onrender.com",
+  "api": {
+    "project": "base-af85d",
+    "revision": "9e30d2e89ad8",
+    "newApi": true,
+    "realFirestoreStatistics": true,
+    "historicalMetadataReconciled": true,
+    "realGeneralReport": true,
+    "reportSnapshotPersistent": true,
+    "pdf": true,
+    "pdfBytes": 4443,
+    "exportAudited": true,
+    "studentAdvancedDenied": true,
+    "directFirestoreReportDenied": true,
+    "attachmentCors": true,
+    "technicalSessions": true,
+    "passwordLoginRetested": false,
+    "productionVotesCreated": 0,
+    "productionMessagesCreated": 0,
+    "syntheticProductionUsers": 0,
+    "uploadsCreated": 0,
+    "secretsPrinted": false
+  },
+  "hosting": {
+    "hosting": "https://base-af85d.web.app",
+    "release": "4f08c5b52951e591",
+    "publicHashMatches": true,
+    "htmlStatus": 200,
+    "jsStatus": 200,
+    "cacheControl": "no-cache",
+    "publicUrl": "https://base-af85d.web.app/?matchu_release=4f08c5b52951e591"
+  },
+  "security": {
+    "configured": true,
+    "envIgnored": true,
+    "envTracked": false,
+    "frontendFilesChecked": 129,
+    "trackedFilesChecked": 184,
+    "frontendLeaks": [],
+    "trackedLeaks": [],
+    "firebasePrivateKeyChecked": true,
+    "secretsPrinted": false
+  },
+  "roles": {
+    "student": "integrado, aceptación personal de Match/chat pendiente",
+    "administratorModules": 8,
+    "superadministratorModules": 10,
+    "moduleEvidence": "estructura conservada y regresión previa aprobada; no se repitieron recorridos personales"
+  },
+  "pending": [
+    "Aceptación personal pendiente de Sprint 2: carreras de interés, buscadores y Match/chat según resultados de la responsable.",
+    "Adjuntos reales de chat en Cloudinary, grabación/permiso de micrófono y revisión visual de Sprint 3.",
+    "Revisión personal de los módulos y exportaciones nuevos."
+  ],
+  "productionSyntheticUsersCreated": 0,
+  "productionVotesCreated": 0,
+  "productionMessagesCreated": 0,
+  "automaticDeletionExecuted": false,
+  "plansChanged": false,
+  "secretsPrinted": false
+}

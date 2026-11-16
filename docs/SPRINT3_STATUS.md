@@ -2,7 +2,7 @@
 
 Fecha: 16/11/2026. Fuente: [MatchU_Version_3.2_Web.docx](MatchU_Version_3.2_Web.docx), backlog HU-68–HU-94, QA y Definition of Done.
 
-**Integrado en main: `cfcec9d`; publicación final en preparación por autorización expresa. No está cerrado.** El punto previo es `stable-sprint2-before-sprint3-20261116` (`709df17`), Hosting `ea1e4e2c4a5faa6a`, Render `ebac902`. El Sprint 2 permanece abierto por aceptación personal. No se han modificado cuentas, permisos ni datos productivos para este QA. Se conservan 8 módulos de Administrador, 10 de Superadministrador y las tres vistas propietarias.
+**Integrado y publicado: código `cfcec9d`, Render `9e30d2e89ad8`, Hosting `4f08c5b52951e591`. No está cerrado: aceptación personal pendiente.** El punto previo es `stable-sprint2-before-sprint3-20261116` (`709df17`), Hosting `ea1e4e2c4a5faa6a`, Render `ebac902`. El Sprint 2 permanece abierto por aceptación personal. No se han modificado cuentas, permisos ni datos productivos para este QA. Se conservan 8 módulos de Administrador, 10 de Superadministrador y las tres vistas propietarias.
 
 Las 27 HU tienen implementación integrada; implementación no equivale a aprobación. Las pruebas aisladas no acreditan carga real de adjuntos de chat en Cloudinary, permisos reales del micrófono ni revisión de la versión pública de Sprint 3. HU-72 reutiliza la confirmación personal existente, respetando la instrucción posterior sobre la cuenta propietaria.
 
@@ -61,7 +61,7 @@ No eliminar cuentas reales para aceptación. La eliminación y fallos parciales 
 - 3/3 validación PDF/contrato de purga Cloudinary: `test/sprint3.pdf.test.cjs`.
 - 35/35 Flutter de módulos afectados: 6 casos nuevos en ambos temas, más componentes sociales, roles y contraste. Después de agregar la tabla de vista previa se repitieron solo sus 6 casos: 6/6.
 - `flutter analyze`: sin incidencias. `flutter build web --release --no-web-resources-cdn --dart-define=MATCHU_API=https://tinderunimatch.onrender.com`: correcto. Advertencia informativa del dry-run opcional Wasm; el artefacto JavaScript se generó correctamente.
-- Artefacto aislado `4f08c5b52951e591`, sin publicación. `npm audit --omit=dev`: cero vulnerabilidades informadas al consultar.
+- Artefacto aislado `4f08c5b52951e591`, publicado posteriormente tras verificar Render. `npm audit --omit=dev`: cero vulnerabilidades informadas al consultar.
 - PDF del emulador renderizado e inspeccionado: encabezado, responsable, fecha local, tabla y gráfico legibles. No se usó información real.
 - Regresión de eliminación existente: casos aprobados en el QA agrupado previo; no se eliminó ninguna cuenta real.
 - Evidencia resumida y comandos reproducibles: [qa/sprint3-2026-11-16.txt](qa/sprint3-2026-11-16.txt). Los fallos intermedios de expectativas de tests fueron corregidos y sus casos repetidos; los resultados finales no contienen fallos.
@@ -69,3 +69,12 @@ No eliminar cuentas reales para aceptación. La eliminación y fallos parciales 
 Comandos: `npx firebase emulators:exec --only auth,firestore --project demo-matchu "node --test --test-concurrency=1 test/sprint3.integration.test.cjs test/sprint3.rules.test.cjs test/reports.http.test.cjs"`; Java 21 existente de Android Studio. `flutter test test/sprint3_components_test.dart test/sprint2_components_test.dart test/account_views_test.dart test/contrast_test.dart`; `node --test test/sprint3.pdf.test.cjs`.
 
 Seguridad de compilación: revisión de valores reales de Cloudinary y del JSON privado protegido, solo en memoria y sin mostrarlos; sin coincidencias en frontend. Archivos de secretos continúan ignorados y sus permisos no se modificaron. El estado main permanece limpio en 709df17.
+
+
+## Publicación final verificada — 16/11/2026
+
+Firebase Hosting **4f08c5b52951e591** publicado: https://base-af85d.web.app/?matchu_release=4f08c5b52951e591 . HTTP 200, SHA-256 público idéntico al artefacto preparado y Cache-Control no-cache. Render **9e30d2e89ad8**, API sprint3-media-insights-v1. Estudiante, 8 módulos administrativos y 10 de Superadministrador integrados y conservados; sin cambiar roles ni permisos.
+
+Verificación real del bloque nuevo: estadísticas Firestore conciliadas, reporte general persistido y reabierto, PDF de 4443 bytes, auditoría de exportación, estudiante sin acceso avanzado, acceso SDK directo a reportes denegado y CORS de adjuntos correcto. Sesiones técnicas autorizadas, no pruebas nuevas de contraseña. Se creó un reporte general real y sus eventos normales de auditoría; no se crearon perfiles sintéticos, votos, mensajes ni archivos de chat en producción. Conciliación histórica solo de metadatos, sin leer textos de conversaciones. Secretos ignorados y sin coincidencias en frontend/archivos versionados; planes intactos.
+
+**Cierre:** Sprint 1 32/32 acreditado; Sprint 2 35 HU implementadas y Sprint 3 27 implementadas, ambos con aceptación personal pendiente. No se declara 94/94 aprobado. Faltan únicamente los recorridos personales no confirmados: carreras/buscadores/Match y chat, y el bloque nuevo de multimedia real, micrófono y revisión de estadísticas/reportes. No repetir carnet, notificaciones o fotos ya aprobados. Evidencia: [qa/publicacion-final-2026-11-16.json](qa/publicacion-final-2026-11-16.json). Punto previo recuperable: etiqueta stable-sprint2-before-sprint3-20261116 y artefacto ea1e4e2c4a5faa6a.

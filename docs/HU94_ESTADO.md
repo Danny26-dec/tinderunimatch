@@ -4,7 +4,7 @@ Sprint 2 sigue abierto: aceptación personal integral pendiente; error de fotos 
 
 Fuente oficial completa: MatchU_Version_3.2_Web.docx. Roles cotejados: 48 Estudiante, 23 Administrador, 23 Superadministrador. Distribución: 32/35/27. Se conservan 8 módulos de Administrador y 10 de Superadministrador.
 
-Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada publicada con Render 72e1ea2 y Hosting 6b039e30a1aa9cc5. Sprint 3: 27 con implementación en rama aislada, sin publicación ni aceptación personal; ver SPRINT3_STATUS.md. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.
+Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptación integral pendiente; HU-44 ampliada publicada con Render 72e1ea2 y Hosting 6b039e30a1aa9cc5. Sprint 3: 27 implementadas e integradas, publicadas en Hosting 4f08c5b52951e591 con Render 9e30d2e; aceptación personal pendiente; ver SPRINT3_STATUS.md. La vista propietaria de tres modos ya funciona y se preserva por instrucción actualizada, sin degradarla a solo vista previa. No equivale al cierre del Sprint 3.
 
 | HU | Sprint | Rol | Nombre oficial | Estado / evidencia |
 |---|---|---|---|---|
@@ -75,30 +75,30 @@ Sprint 1: 32 aprobadas. Sprint 2: 35 con implementación y QA técnico, aceptaci
 | HU-65 | 2 | Administrador | Listar denuncias | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-66 | 2 | Administrador | Resolver denuncias | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
 | HU-67 | 2 | Administrador | Moderación de perfiles | Implementada y QA aislado · SPRINT2_STATUS.md; revisión pendiente |
-| HU-68 | 3 | Estudiante | Imágenes chat | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-69 | 3 | Estudiante | Archivos chat | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-70 | 3 | Estudiante | Audio chat | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-71 | 3 | Estudiante | Estados de lectura | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-72 | 3 | Superadministrador | Cambiar modo Usuario | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-73 | 3 | Superadministrador | Buscador global | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-74 | 3 | Superadministrador | Historial individual | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-75 | 3 | Superadministrador | Detalle de matches | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-76 | 3 | Superadministrador | Detalle de actividad | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-77 | 3 | Superadministrador | Estadísticas generales | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-78 | 3 | Superadministrador | Estadísticas por ciudad | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-79 | 3 | Superadministrador | Estadísticas demográficas | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-80 | 3 | Superadministrador | Estadísticas académicas | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-81 | 3 | Superadministrador | Estadísticas de intereses | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-82 | 3 | Superadministrador | Estadísticas de búsquedas | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-83 | 3 | Superadministrador | Estadísticas de interacciones | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-84 | 3 | Superadministrador | Estadísticas de mensajería | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-85 | 3 | Superadministrador | Estadísticas operativas | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-86 | 3 | Administrador | Reportes administrativos | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-87 | 3 | Administrador | Búsqueda de reportes | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-88 | 3 | Administrador | Filtros de reportes | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-89 | 3 | Superadministrador | Reportes avanzados | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-90 | 3 | Superadministrador | Vista previa | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-91 | 3 | Superadministrador | Exportar PDF general | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-92 | 3 | Superadministrador | Exportar PDF individual | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-93 | 3 | Superadministrador | Historial de reportes | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
-| HU-94 | 3 | Superadministrador | Auditoría completa | Implementada en rama aislada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-68 | 3 | Estudiante | Imágenes chat | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-69 | 3 | Estudiante | Archivos chat | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-70 | 3 | Estudiante | Audio chat | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-71 | 3 | Estudiante | Estados de lectura | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-72 | 3 | Superadministrador | Cambiar modo Usuario | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-73 | 3 | Superadministrador | Buscador global | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-74 | 3 | Superadministrador | Historial individual | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-75 | 3 | Superadministrador | Detalle de matches | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-76 | 3 | Superadministrador | Detalle de actividad | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-77 | 3 | Superadministrador | Estadísticas generales | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-78 | 3 | Superadministrador | Estadísticas por ciudad | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-79 | 3 | Superadministrador | Estadísticas demográficas | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-80 | 3 | Superadministrador | Estadísticas académicas | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-81 | 3 | Superadministrador | Estadísticas de intereses | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-82 | 3 | Superadministrador | Estadísticas de búsquedas | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-83 | 3 | Superadministrador | Estadísticas de interacciones | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-84 | 3 | Superadministrador | Estadísticas de mensajería | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-85 | 3 | Superadministrador | Estadísticas operativas | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-86 | 3 | Administrador | Reportes administrativos | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-87 | 3 | Administrador | Búsqueda de reportes | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-88 | 3 | Administrador | Filtros de reportes | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-89 | 3 | Superadministrador | Reportes avanzados | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-90 | 3 | Superadministrador | Vista previa | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-91 | 3 | Superadministrador | Exportar PDF general | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-92 | 3 | Superadministrador | Exportar PDF individual | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-93 | 3 | Superadministrador | Historial de reportes | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |
+| HU-94 | 3 | Superadministrador | Auditoría completa | Implementada y publicada · QA y aceptación: SPRINT3_STATUS.md · no aprobada |

@@ -178,3 +178,12 @@ Se conserva main/Hosting ea1e4e2c4a5faa6a. Sprint 2 abierto: la responsable est�
 ## Integración final autorizada — 16/11/2026
 
 Main integra por fast-forward `cfcec9d` y conserva las correcciones del Sprint 2. GitHub sincronizado. Recuperación: etiqueta remota `stable-sprint2-before-sprint3-20261116` (`709df17`), artefacto exacto `ea1e4e2c4a5faa6a` preservado localmente y en el historial de Hosting. Compilación preparada: `4f08c5b52951e591`. Se solicitó un solo despliegue agrupado en Render de cfcec9d; Hosting se mantiene hasta verificar el API nuevo. La publicación se acreditará mediante revisión/hash, no por la sola existencia del código. Sprint 1 32/32 cerrado; Sprint 2 y Sprint 3 conservan las aceptaciones personales pendientes.
+
+
+## Publicación final verificada — 16/11/2026
+
+Firebase Hosting **4f08c5b52951e591** publicado: https://base-af85d.web.app/?matchu_release=4f08c5b52951e591 . HTTP 200, SHA-256 público idéntico al artefacto preparado y Cache-Control no-cache. Render **9e30d2e89ad8**, API sprint3-media-insights-v1. Estudiante, 8 módulos administrativos y 10 de Superadministrador integrados y conservados; sin cambiar roles ni permisos.
+
+Verificación real del bloque nuevo: estadísticas Firestore conciliadas, reporte general persistido y reabierto, PDF de 4443 bytes, auditoría de exportación, estudiante sin acceso avanzado, acceso SDK directo a reportes denegado y CORS de adjuntos correcto. Sesiones técnicas autorizadas, no pruebas nuevas de contraseña. Se creó un reporte general real y sus eventos normales de auditoría; no se crearon perfiles sintéticos, votos, mensajes ni archivos de chat en producción. Conciliación histórica solo de metadatos, sin leer textos de conversaciones. Secretos ignorados y sin coincidencias en frontend/archivos versionados; planes intactos.
+
+**Cierre:** Sprint 1 32/32 acreditado; Sprint 2 35 HU implementadas y Sprint 3 27 implementadas, ambos con aceptación personal pendiente. No se declara 94/94 aprobado. Faltan únicamente los recorridos personales no confirmados: carreras/buscadores/Match y chat, y el bloque nuevo de multimedia real, micrófono y revisión de estadísticas/reportes. No repetir carnet, notificaciones o fotos ya aprobados. Evidencia: [qa/publicacion-final-2026-11-16.json](qa/publicacion-final-2026-11-16.json). Punto previo recuperable: etiqueta stable-sprint2-before-sprint3-20261116 y artefacto ea1e4e2c4a5faa6a.
