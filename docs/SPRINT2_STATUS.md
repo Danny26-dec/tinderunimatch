@@ -4,7 +4,7 @@ El Sprint 1 está cerrado: 32/32 HU. Punto de restauración `sprint1-closed-32hu
 
 ## Alcance y estado de publicación
 
-Las 35 HU siguientes tienen implementación en código. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. La ampliación completa necesita el último backend de main en Render, que debe anunciar `sprint2-complete-v1`. Mientras no lo anuncie, Hosting conserva el Sprint 1 estable y el avance anterior del Sprint 2. No se publica una interfaz que dependa de rutas ausentes.
+Las 35 HU siguientes tienen implementación en código. **I/E** significa implementada con cobertura automatizada aislada; **no significa aceptación integral con estudiantes reales**. Render 37b8f48 anuncia sprint2-complete-v1 y pasó la verificación HTTPS con las dos cuentas autorizadas. La ampliación completa se publica en Hosting con la compilación verificada; la aceptación real integral de las 35 HU sigue pendiente.
 
 El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No se afirma una entrega integral del Sprint 2 dentro de ese plazo ni se declara cierre de sus validaciones reales pendientes.
 
@@ -58,11 +58,15 @@ El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No
 - Reglas de desbloqueo publicadas exclusivamente en `base-af85d`; índices existentes conservados. No se permite acceso público ni privilegios estudiantiles administrativos.
 - La foto circular de 96 px está publicada. La ampliación completa del Sprint 2 se publica después de comprobar `sprint2-complete-v1`, con URLs versionadas y sin worker de caché antiguo. Los datos y sesiones no se borran.
 
-## Única intervención de despliegue
+## Publicación y aceptación
 
-Render → tinderunimatch → Manual Deploy → Deploy latest commit de main (posterior a `4e4c1fb`, debe anunciar `sprint2-complete-v1`). No cambiar secretos, permisos ni plan. Después se verifica el API real y se publica el artefacto completo en Hosting. La versión estable del Sprint 1 permanece operativa mientras tanto.
+Render 37b8f4889dcd comprobado: preferencias, avisos y bloqueados propios accesibles en ambas cuentas; panel, búsqueda y detalle administrativos disponibles a la propietaria y denegados al estudiante; fotografía personal real leída con autorización y denegada al estudiante. CORS correcto. No se crearon interacciones ficticias ni se modificaron perfiles durante la comprobación.
 
 Para la aceptación real posterior: dos o más cuentas estudiantiles legítimas con perfil, fotos, correo y carnet completos/aprobados, y activación voluntaria. En un recorrido agrupado comprobar preferencias/radar/interacciones/match/chat y después bloqueo/unmatch. No repetir las aprobaciones de carnet ni los avisos de Sprint 1. Moderación y denuncias solo con casos autorizados; no fabricar infracciones ni verificaciones.
 
 Sprint 3 no iniciado. Planes gratuitos conservados; credenciales exclusivamente del servidor y fuera de Git.
 Comprobaciones finales: build/sprint2-verified-analysis.log limpio; build/sprint2-verified-build.log compilación release correcta (93 s), artefacto 87f6cb5636f8b10d. build/sprint2-block-privacy-test.log: caso selectivo adicional aprobado; no se obtienen nombres nuevos mediante bloqueos sin perfil activo. build/sprint2-admin-retry-test.log: reintento administrativo sin ID nuevo aprobado. tool/sprint2-index-readiness.cjs verificó agregados e índice de bloqueados en base-af85d, solo lectura; no equivale a HTTP de Render. La elegibilidad consulta Auth vigente además de Firestore, y el historial compara nanosegundos. Los catálogos reutilizan sus listeners para evitar consultas por cada chip.
+
+Corrección final HU-50: páginas de 50 conexiones con Anterior/Siguiente y consulta en tiempo real por página, sin ocultar activas posteriores a 50 registros históricos. Prueba aislada con 51 relaciones aprobada; análisis limpio y build release correcto (64,4 s), artefacto fa7f474639c98b5b. No requiere otro despliegue de Render porque el ajuste es de interfaz.
+
+Publicacion recuperada: Hosting fa7f474639c98b5b, HTTP 200 y SHA-256 correcto. La paginacion final esta publicada. Reauditoria del documento oficial: HU-44 incluye eliminacion de cuenta transversal; su aceptacion esta pendiente y no se considera I/E completa hasta resolverla. QA requiere expresamente 20 estudiantes, 2 administradores y 1 superadministrador.

@@ -10,7 +10,7 @@ Aplicación universitaria general en Flutter Web. Firebase exclusivo: base-af85d
 
 Para desarrollo local, iniciar node server/index.cjs y flutter run -d chrome --release --no-web-resources-cdn --web-port 5858 --web-hostname localhost desde esta carpeta. El backend necesita la sesión local autorizada de Firebase CLI; no introducir claves privadas en Flutter ni publicar este servidor de desarrollo.
 
-Sprint 1 cerrado: 32/32 HU acreditadas. Avatar de 96 px publicado. La ampliación de las 35 HU del Sprint 2 tiene código y pruebas aisladas; su publicación integral requiere el backend nuevo de Render y validación real posterior. Ver docs/SPRINT2_STATUS.md.
+Sprint 1 cerrado: 32/32 HU acreditadas. Avatar de 96 px publicado. La ampliación de las 35 HU del Sprint 2 tiene código y pruebas aisladas; Render ya está actualizado; la ampliación está publicada en Hosting y requiere validación real posterior. Ver docs/SPRINT2_STATUS.md.
 - [Checklist manual consolidado](docs/SPRINT1_MANUAL_QA.md)
 - [Arranque estable en Chrome](docs/STARTUP_FIX.md)
 

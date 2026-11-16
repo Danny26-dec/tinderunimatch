@@ -653,33 +653,91 @@ class _PreferencesPageState extends State<PreferencesPage> {
   }
 }
 
-class SocialConnections extends StatelessWidget {
+class SocialConnections extends StatefulWidget {
   const SocialConnections({super.key, this.chats = false});
   final bool chats;
   @override
+  State<SocialConnections> createState() => _SocialConnectionsState();
+}
+
+class _SocialConnectionsState extends State<SocialConnections> {
+  late final uid = FirebaseAuth.instance.currentUser!.uid;
+  late final baseQuery = FirebaseFirestore.instance
+      .collection('matches')
+      .where('members', arrayContains: uid)
+      .orderBy(FieldPath.documentId);
+  QueryDocumentSnapshot<Map<String, dynamic>>? cursor;
+  final previous = <QueryDocumentSnapshot<Map<String, dynamic>>?>[];
+  late Stream<QuerySnapshot<Map<String, dynamic>>> pageStream = baseQuery
+      .limit(50)
+      .snapshots();
+  void selectPage() {
+    pageStream =
+        (cursor == null ? baseQuery : baseQuery.startAfterDocument(cursor!))
+            .limit(50)
+            .snapshots();
+  }
+
+  void nextPage(QueryDocumentSnapshot<Map<String, dynamic>> last) {
+    if (cursor?.id == last.id) return;
+    setState(() {
+      previous.add(cursor);
+      cursor = last;
+      selectPage();
+    });
+  }
+
+  void backPage() {
+    if (previous.isEmpty) return;
+    setState(() {
+      cursor = previous.removeLast();
+      selectPage();
+    });
+  }
+
+  void resetPage() {
+    setState(() {
+      previous.clear();
+      cursor = null;
+      selectPage();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant SocialConnections oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chats != widget.chats) {
+      previous.clear();
+      cursor = null;
+      selectPage();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == null) {
       return const Text('Inicia sesión para consultar tus conexiones.');
     }
+    if (currentUid != uid) {
+      return const Text('Tu sesión cambió. Vuelve a abrir esta sección.');
+    }
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('matches')
-          .where('members', arrayContains: uid)
-          .limit(50)
-          .snapshots(),
+      stream: pageStream,
       builder: (ctx, s) {
         if (s.hasError) {
           return const Text(
             'No se pudieron cargar tus conexiones. Comprueba tu conexión.',
           );
         }
-        if (!s.hasData) return const LinearProgressIndicator();
+        if (!s.hasData || s.connectionState == ConnectionState.waiting) {
+          return const LinearProgressIndicator();
+        }
         final rows = s.data!.docs
             .where(
               (d) =>
                   d.data()['active'] == true &&
-                  (!chats || d.data()['lastMessageAt'] != null),
+                  (!widget.chats || d.data()['lastMessageAt'] != null),
             )
             .toList();
         rows.sort(
@@ -696,15 +754,40 @@ class SocialConnections extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              chats ? 'Chats' : 'Tus matches',
+              widget.chats ? 'Chats' : 'Tus matches',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             if (rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Todavía no tienes conexiones activas. Un Match aparece cuando ambos expresan interés.',
+                  widget.chats
+                      ? 'No hay conversaciones iniciadas en esta página.'
+                      : 'No hay conexiones activas en esta página. Un Match aparece cuando ambos expresan interés.',
                 ),
+              ),
+            if (s.data!.docs.length == 50 || previous.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Página ${previous.length + 1}'),
+                  TextButton(
+                    onPressed: previous.isEmpty ? null : backPage,
+                    child: const Text('Anterior'),
+                  ),
+                  TextButton(
+                    onPressed: s.data!.docs.length < 50
+                        ? null
+                        : () => nextPage(s.data!.docs.last),
+                    child: const Text('Siguiente'),
+                  ),
+                  IconButton(
+                    tooltip: 'Volver a la primera página',
+                    onPressed: resetPage,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
             ...rows.map((d) {
               final p = d.data();

@@ -1,5 +1,9 @@
 ## MatchU
 
+### Estado vigente recuperado
+Hosting confirmado: release `fa7f474639c98b5b`, HTTP 200 y SHA-256 igual al build local. Render `37b8f48` verificado por HTTPS. Sprint 1 cerrado 32/32. Sprint 2: 35 HU con implementacion base y QA aislado; NO cerrado. Revision oficial detecta eliminacion de cuenta transversal HU-44 y ampliacion a dos administradores como requisitos por resolver. Sprint 3 no iniciado: depende del cierre acreditado de Sprint 2. Los apartados siguientes conservan evidencias historicas; no sustituyen este estado vigente.
+
+
 ### Enlaces
 - Código: https://github.com/Danny26-dec/tinderunimatch
 - Interfaz publicada: https://base-af85d.web.app
@@ -145,3 +149,6 @@ HU-27 confirmada personalmente. HU-28 aprobada por ciclo real autorizado mediant
 
 ### Estado actual Sprint 2
 Implementación de las 35 HU consolidada en SPRINT2_STATUS.md, separando pruebas aisladas de validación real. Hosting conserva el Sprint 1 estable mientras Render sigue en da5927b; el backend completo debe anunciar sprint2-complete-v1 antes de publicar su interfaz. La verificación de publicación impide hacerlo sobre rutas ausentes. No se declara cierre del Sprint 2 ni cumplimiento del plazo de las 20:00, ya transcurrido. Sprint 3 no iniciado.
+
+### Render y Hosting: ampliación Sprint 2
+Render 37b8f4889dcd validado por HTTPS: las dos cuentas acceden a sus preferencias/notificaciones/bloqueados; propietaria recibe datos administrativos y fotografía real; estudiante recibe 403 para administración y fotografía ajena. CORS correcto, cero perfiles/interacciones de producción creados para fingir resultados. Corrección de paginación de conexiones probada con 51 relaciones en emulador. Análisis sin incidencias y build release correcto; revisión de secretos sin filtraciones. La aceptación integral real del Sprint 2 sigue pendiente. Actualmente hay 3 usuarios, 1 perfil visible y 0 matches según consulta real; hacen falta al menos dos perfiles reales elegibles y activos para validar reciprocidad/chat. Sprint 1 32/32 cerrado; Sprint 3 0/27, no iniciado.
