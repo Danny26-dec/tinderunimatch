@@ -1,4 +1,5 @@
 const PDFDocument = require('pdfkit');
+const {randomUUID}=require('node:crypto');
 const {check,can,staffRole} = require('./policy.cjs');
 const {normalize} = require('./administration.cjs');
 const {ageFromDob,zodiac,signs} = require('./birth_matches.cjs');
@@ -10,7 +11,11 @@ const titles = {
  interests:'Intereses',verifications:'Verificaciones',like:'Likes',pass:'Pass',matches:'Matches',
  conversations:'Conversaciones',messages:'Mensajes',matchRanking:'Ranking de Matches',
  messageRanking:'Ranking de mensajes',complaints:'Denuncias',sanctions:'Suspendidos o bloqueados',
- activity:'Actividad del equipo',zodiac:'Signos zodiacales',hobbies:'Hobbies',likeRanking:'Estudiantes con más Likes',
+ activity:'Actividad del equipo',zodiac:'Signos zodiacales',hobbies:'Hobbies',likeRanking:'Estudiantes con más Likes recibidos',
+ sentLikeRanking:'Estudiantes con más Likes enviados',passTimeline:'Pass por mes',verificationTimeline:'Solicitudes por mes',
+ rejectionReasons:'Motivos de rechazo',complaintTimeline:'Denuncias por mes',complaintReasons:'Motivos de denuncia',
+ complaintActions:'Medidas aplicadas',conversationParticipation:'Mensajes por participante',
+ individualTimeline:'Actividad por fecha',
 };
 const states = {active:'Activa',pending:'Pendiente',rejected:'Rechazada',suspended:'Suspendida',
  approved:'Aprobada',in_review:'En revisión',resolved:'Resuelta',blocked:'Bloqueada'};
@@ -57,8 +62,18 @@ const rowStatus = (u,p) => {
 };
 const actorLabel = i => i.staff.displayName || i.user.displayName || i.user.email || i.uid;
 
-function createAdminStage2({db,F}) {
+const statScopes={
+ students:['students','gender','ages','universities','careers','departments','interests','hobbies','zodiac'],
+ universities:['universities'],careers:['careers'],departments:['departments'],
+ verifications:['verifications','rejectionReasons','verificationTimeline'],
+ complaints:['complaints','complaintReasons','complaintActions','complaintTimeline'],
+ like:['like','sentLikeRanking','likeRanking'],pass:['pass','passTimeline'],matches:['matches','matchRanking'],
+ conversations:['conversations','messages','messageRanking','conversationParticipation'],
+ interests:['interests'],hobbies:['hobbies'],zodiac:['zodiac'],
+};
+function createAdminStage2({db,F,media}) {
  let cached, pending, revision=0;
+ const reportSnapshots=new Map();
  function invalidate() { cached=null; revision++; }
  async function source() {
   if(cached?.until>Date.now()) return cached.data;
@@ -72,12 +87,12 @@ function createAdminStage2({db,F}) {
    readCatalog(db),
    read(db,'users',['firstName','lastName','displayName','email','dob','status','sanction','createdAt']),
    read(db,'profiles',['firstName','lastName','displayName','age','gender','departmentId','universityId','careerId','department','university','career','careerLabel','verificationStatus','bio','semester','photos','mainPhotoId']),
-   read(db,'preferences',['interests','hobbies','intentions','careers','gender','minAge','maxAge','zodiacSigns','city','radiusKm','locationConsent','showBirthday','showZodiac']),
+   read(db,'preferences',['interests','hobbies','intentions','careers','gender','minAge','maxAge','zodiacSigns','city','radiusKm','locationConsent','showBirthday','showZodiac','updatedAt']),
    read(db,'interactionEvents',['uid','targetUid','kind','createdAt']),
-   read(db,'matches',['members','createdAt','active','lastMessageAt']),
+   read(db,'matches',['members','createdAt','active','lastMessageAt','unmatchedAt','deletedAt']),
    read(db,'messageEvents',['uid','matchId','createdAt']),
-   read(db,'verificationRequests',['uid','status','createdAt','reviewedAt','reason']),
-   read(db,'reports',['reporterUid','targetUid','reason','reasonId','status','createdAt','decision','reviewerName','history']),
+   read(db,'verificationRequests',['uid','status','createdAt','reviewedAt','reason','reviewerUid']),
+   read(db,'reports',['reporterUid','targetUid','reason','reasonId','status','createdAt','resolvedAt','details','decision','reviewerName','history']),
    read(db,'auditLogs',['actorUid','actorLabel','action','reason','timestamp','targetId']),
    read(db,'securityEvents',['actorUid','action','timestamp']),
    read(db,'staff',['displayName','email']),
@@ -114,7 +129,7 @@ function createAdminStage2({db,F}) {
   });
   const byId=index(students), member=id=>{
    const u=byId.get(id);
-   return u ? {id,name:u.name,email:u.email,university:u.university,career:u.career,
+   return u ? {id,name:u.name,email:u.email,age:u.age,university:u.university,career:u.career,
     photoId:pIndex.get(id)?.mainPhotoId??pIndex.get(id)?.photos?.[0]?.id??null} : {id,name:'Estudiante no disponible'};
   };
   const byMatch=new Map();
@@ -124,7 +139,9 @@ function createAdminStage2({db,F}) {
   }
   const connections=matches.filter(m=>m.members?.length===2).map(m=>{
    const events=(byMatch.get(m.id)??[]).sort(sortDate);
-   return {id:m.id,members:m.members.map(member),date:iso(m.createdAt),active:m.active??null,start:events.at(-1)?.date??null,last:events[0]?.date??iso(m.lastMessageAt),
+   const first=events.at(-1), prior=events.at(-2);
+   return {id:m.id,members:m.members.map(member),date:iso(m.createdAt),active:m.active??null,start:first?.date??null,last:events[0]?.date??iso(m.lastMessageAt),
+    startedBy:first&&(!prior||prior.date!==first.date)?member(first.uid).name:null,end:iso(m.unmatchedAt??m.deletedAt),
     messages:events.length,participation:m.members.map(id=>({id,name:member(id).name,count:events.filter(e=>e.uid===id).length}))};
   });
   const likesSent=new Map(),likesReceived=new Map();
@@ -134,9 +151,11 @@ function createAdminStage2({db,F}) {
   }
   const interactions=votes.map(v=>({id:v.id,kind:v.kind,members:[member(v.uid),member(v.targetUid)],date:iso(v.createdAt),
    ...(v.kind==='like'?{sent:likesSent.get(v.uid),received:likesReceived.get(v.targetUid)}:{})}));
-  const reviews=verifications.map(v=>({id:v.id,student:member(v.uid),date:iso(v.createdAt),reviewedAt:iso(v.reviewedAt),status:v.status,reason:v.reason??''}));
+  const reviews=verifications.map(v=>({id:v.id,student:member(v.uid),date:iso(v.createdAt),reviewedAt:iso(v.reviewedAt),status:v.status,reason:v.reason??'',
+   reviewer:staffIndex.get(v.reviewerUid)?.displayName??staffIndex.get(v.reviewerUid)?.email??null}));
   const reports=complaints.map(v=>({id:v.id,members:[member(v.reporterUid),member(v.targetUid)],reason:v.reason,
-   reasonId:v.reasonId,status:v.status,date:iso(v.createdAt),decision:v.decision??'',reviewerName:v.reviewerName??'',history:v.history??[]}));
+   reasonId:v.reasonId,status:v.status,date:iso(v.createdAt),resolvedAt:iso(v.resolvedAt),details:v.details,
+   decision:v.decision??'',reviewerName:v.reviewerName??'',history:v.history??[]}));
   const activity=[...audit,...security.filter(a=>a.action!=='login_verified'&&a.action!=='logout_requested')]
    .filter(a=>staffIndex.has(a.actorUid)).map(a=>({id:a.id,actor:a.actorLabel??staffIndex.get(a.actorUid).displayName??staffIndex.get(a.actorUid).email??a.actorUid,
     action:a.action,reason:a.reason??'',date:iso(a.timestamp)})).sort(sortDate);
@@ -154,18 +173,33 @@ function createAdminStage2({db,F}) {
    (!b.zodiac||b.zodiac===s.zodiac)&&(!b.hobby||s.hobbies.includes(b.hobby))).map(s=>s.id));
   const matches = rows=>rows.filter(r=>period(r.date)&&r.members.some(m=>included.has(m.id))).sort(sortDate);
   const students=source.students.filter(s=>included.has(s.id)&&period(s.date));
-  const connections=matches(source.connections), conversations=connections.filter(x=>x.messages>0), interactions=matches(source.interactions);
+  const connections=matches(source.connections), interactions=matches(source.interactions);
+  let conversations=connections.filter(x=>x.messages>0);
+  let messages=source.messages.filter(m=>included.has(m.uid)&&period(iso(m.createdAt)));
+  if(['messages','conversations'].includes(b.type)){
+   const byId=new Map(source.connections.filter(r=>r.members.some(m=>included.has(m.id))).map(r=>[r.id,r]));
+   messages=source.messages.filter(m=>byId.has(m.matchId)&&period(iso(m.createdAt)));
+   const byMatch=new Map();
+   for(const message of messages){
+    if(!byMatch.has(message.matchId))byMatch.set(message.matchId,[]);
+    byMatch.get(message.matchId).push(message);
+   }
+   conversations=[...byMatch].map(([id,events])=>{
+    const match=byId.get(id);
+    return {...match,messages:events.length,participation:match.participation.map(p=>({...p,count:events.filter(m=>m.uid===p.id).length}))};
+   }).sort(sortDate);
+  }
   const like=interactions.filter(x=>x.kind==='like'),pass=interactions.filter(x=>x.kind==='pass');
   const reviews=source.reviews.filter(r=>included.has(r.student.id)&&period(r.date)&&
    (b.type!=='verifications'||!b.status||r.status===b.status)).sort(sortDate);
-  const reports=matches(source.reports).filter(r=>b.type!=='complaints'||!b.status||r.status===b.status);
+  const reports=matches(source.reports).filter(r=>(!b.reasonId||r.reasonId===b.reasonId)&&(b.type!=='complaints'||!b.status||r.status===b.status));
   const sanctions=students.filter(s=>['suspended','blocked'].includes(s.status));
-  const messages=source.messages.filter(m=>included.has(m.uid)&&period(iso(m.createdAt)));
   const activity=source.activity.filter(a=>period(a.date));
   const messageTotal=conversations.reduce((n,m)=>n+m.messages,0);
-  const overview={matches:connections.length,withConversation:conversations.length,withoutConversation:connections.length-conversations.length,
+  const cohort=connections.filter(m=>m.messages>0).length;
+  const overview={matches:connections.length,withConversation:cohort,withoutConversation:connections.length-cohort,
    messages:messageTotal,average:conversations.length?messageTotal/conversations.length:0,
-   percentage:connections.length?100*conversations.length/connections.length:0};
+   percentage:connections.length?100*cohort/connections.length:0};
   const charts={
    students:group(students,s=>human(s.status)),universities:group(students,s=>s.university),careers:group(students,s=>s.career),
    departments:group(students,s=>s.department),gender:group(students,s=>s.gender),ages:group(students,s=>s.age),
@@ -175,13 +209,22 @@ function createAdminStage2({db,F}) {
    conversations:group(conversations,x=>x.date?.slice(0,7)),messages:group(messages,x=>iso(x.createdAt)?.slice(0,7)),
    matchRanking:group(connections,r=>r.members.map(m=>m.id)).map(x=>({...x,label:source.member(x.label).name})),
    likeRanking:group(like,r=>r.members[1].id).map(x=>({...x,label:source.member(x.label).name})),
+   sentLikeRanking:group(like,r=>r.members[0].id).map(x=>({...x,label:source.member(x.label).name})),
+   passTimeline:group(pass,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
+   verificationTimeline:group(reviews,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
+   rejectionReasons:group(reviews.filter(r=>r.status==='rejected'),r=>r.reason),
+   complaintTimeline:group(reports,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
+   complaintReasons:group(reports,r=>r.reason),
+   complaintActions:group(reports.flatMap(r=>r.history).filter(h=>period(iso(h.at))),h=>({warn:'Advertencia',temporary:'Suspensión temporal',permanent:'Suspensión permanente'}[h.action]?[{warn:'Advertencia',temporary:'Suspensión temporal',permanent:'Suspensión permanente'}[h.action]]:[])),
+   conversationParticipation:conversations.flatMap(c=>c.participation.map(p=>({label:p.name+' · '+c.members.map(m=>m.name).join(' / '),count:p.count,percent:100*p.count/c.messages}))),
    messageRanking:group(messages,r=>r.uid).map(x=>({...x,label:source.member(x.label).name})),
    complaints:group(reports,r=>human(r.status)),sanctions:group(sanctions,s=>human(s.status)),activity:group(activity,r=>r.action),
   };
   for(const [key, choices] of [['verifications',['Pendiente','Aprobada','Rechazada']],['complaints',['Pendiente','En revisión','Resuelta','Rechazada']]]){
    for(const label of choices)if(!charts[key].some(row=>row.label===label))charts[key].push({label,count:0,percent:0});
   }
-  const rows={students,verifications:reviews,like,pass,matches:connections,conversations,complaints:reports,sanctions,activity};
+  const rows={students,verifications:reviews,like,pass,matches:connections,conversations,
+   complaints:reports.map(({details,history,...report})=>report),sanctions,activity};
   const counts=Object.fromEntries(Object.entries(charts).map(([key,chart])=>[key,rows[key]?.length??chart.reduce((n,x)=>n+x.count,0)]));
   for(const key of ['universities','careers','departments','interests','zodiac','hobbies'])counts[key]=charts[key].filter(x=>x.label!=='No registrado').length;
   if(!['departmentId','universityId','careerId','gender','status','categoryId','interestId','from','to'].some(k=>b[k])){
@@ -191,13 +234,16 @@ function createAdminStage2({db,F}) {
    counts.careers=new Set(catalog.offerings.flatMap(o=>Object.keys(o.careers??{}).map(id=>o.universityId+'--'+id))).size;
    counts.interests=catalog.interests.length;
   }
-  return {overview,counts,charts,rows};
+  return {overview,counts,charts,rows,totalStudents:students.length};
  }
  const page=(rows,b)=>{const start=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;return {items:rows.slice(start,start+25),total:rows.length,next:start+25<rows.length?start+25:null};};
  async function route(path,b,i) {
   const endpoint=path.split('/').at(-1);
+  if(endpoint==='statistics')check(Object.hasOwn(statScopes,b.type),'Estadística no disponible.',400);
   const permission={catalog:'categories',save:'categories',dashboard:'dashboard',interactions:'dashboard',
-   detail:'users',detailPdf:'users',students:'users',preview:'operationalReports',pdf:'operationalReports'}[endpoint];
+   detail:'users',detailPdf:'users',detailExport:'users',students:'users',preview:'operationalReports',pdf:'operationalReports',
+   statistics:{students:'users',universities:'categories',careers:'categories',departments:'categories',verifications:'verifications',complaints:'reports'}[b.type]??
+    (['like','pass','matches','conversations','interests','hobbies','zodiac'].includes(b.type)?'dashboard':null)}[endpoint];
   check(permission&&(can(i.staff,permission) || endpoint==='catalog' &&
    ['dashboard','users','operationalReports'].some(p=>can(i.staff,p))),'Permiso administrativo requerido.',403);
   if(endpoint==='save'){const result=await saveCatalog(db,F,i,b);invalidate();return result;}
@@ -216,7 +262,7 @@ function createAdminStage2({db,F}) {
     categories:group(students,s=>s.categoryIds),interests:group(students,s=>s.interestIds)}};
   }
   const data=await source();
-  if(endpoint==='detail'||endpoint==='detailPdf'){
+  if(['detail','detailPdf','detailExport'].includes(endpoint)){
    const student=data.byId.get(b.uid);check(student,'Cuenta no disponible.',404);
    const related=rows=>rows.filter(r=>r.members.some(m=>m.id===student.id)).sort(sortDate);
    const votes=related(data.interactions);
@@ -226,21 +272,43 @@ function createAdminStage2({db,F}) {
    const p=data.pIndex.get(student.id)??{}, u=data.userIndex.get(student.id), pref=data.prefsIndex.get(student.id);
    const full={student,votes,matches,complaints,logins};
    full.sections=require('./admin_student_detail.cjs').studentSections(data,full,u,p,pref);
-   const exporting=endpoint==='detailPdf';
-   await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:actorLabel(i),action:exporting?'report_exported_pdf':'student_history_viewed',
+   const dated=full.sections.at(-1).rows.filter(r=>r.label.startsWith('Actividad del '));
+   const activityTotal=dated.reduce((sum,r)=>sum+Number(r.value),0);
+   full.timeline=dated.map(r=>({label:r.label.slice(14),count:Number(r.value),percent:100*Number(r.value)/activityTotal})).reverse();
+   const exporting=endpoint!=='detail', action=endpoint==='detail'?'student_history_viewed':
+    b.preview===true?'report_generated':'report_exported_pdf';
+   await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:actorLabel(i),action,
     targetId:student.id,...(exporting?{reason:'Detalle de estudiante'}:{}),timestamp:F.serverTimestamp(),outcome:'success'});
    invalidate();
    if(!exporting)return full;
+   if(endpoint==='detailExport')return {ok:true};
+   if(media){
+    const rows=full.sections.flatMap(section=>section.rows).filter(row=>row.photo);
+    const key=photo=>photo.id+'/'+photo.photoId;
+    const accounts=[...new Map(rows.map(row=>[key(row.photo),row.photo])).values()];
+    const pictures=new Map();
+    for(let offset=0;offset<accounts.length;offset+=6)await Promise.all(accounts.slice(offset,offset+6).map(async photo=>{
+     pictures.set(key(photo),await media.readPhoto(photo.id,photo.photoId).catch(()=>null));
+    }));
+    for(const row of rows)row.image=pictures.get(key(row.photo));
+   }
    const bytes=await pdf({title:'Detalle de estudiante',actor:actorLabel(i),date:new Date().toISOString(),filters:[],
-    counts:{},charts:{},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))});
+    counts:{},charts:{individualTimeline:full.timeline},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))});
    return {bytes,contentType:'application/pdf',filename:'MatchU_detalle_estudiante.pdf'};
   }
   const result=filtered(data,endpoint==='interactions'&&['zodiac','hobbies'].includes(b.type)?{...b,query:''}:b);
+  if(endpoint==='statistics'){
+   const keys=statScopes[b.type];
+   const catalog={universities:data.catalog.universities.length,departments:data.catalog.departments.length,
+    careers:new Set(data.catalog.offerings.flatMap(o=>Object.keys(o.careers??{}).map(id=>o.universityId+'--'+id))).size};
+   return {counts:{[b.type]:result.counts[b.type]},catalogTotal:catalog[b.type]??null,studentTotal:result.totalStudents,overview:result.overview,
+    charts:Object.fromEntries(keys.map(key=>[key,result.charts[key]]))};
+  }
   if(endpoint==='students'){
    const rows=result.rows.students.sort((a,b)=>a.name.localeCompare(b.name,'es'));
    const query=normalize(b.query);
    const exact=query?rows.filter(s=>[s.name,s.email,s.firstName,s.lastName].some(value=>normalize(value)===query)):[];
-   return {...page(rows,b),exactId:exact.length===1?exact[0].id:null};
+   return {...page(rows,b),exactId:exact.length===1?exact[0].id:query&&rows.length===1?rows[0].id:null};
   }
   if(endpoint==='dashboard')return {counts:result.counts,charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
   if(endpoint==='interactions'){
@@ -256,8 +324,8 @@ function createAdminStage2({db,F}) {
   }
   check(Object.hasOwn(titles,b.type),'Tipo de reporte inválido.',400);
   const all=b.type==='general', rows=result.rows[b.type]??result.charts[b.type];
-  const extra={students:['ages'],like:['likeRanking'],matches:['matchRanking'],messages:['messageRanking','conversations','matches']}[b.type]??[];
-  const report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
+  const extra=b.type==='messages'?statScopes.conversations:statScopes[b.type]??[];
+  let report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
    charts:all?result.charts:Object.fromEntries([b.type,...extra].map(key=>[key,result.charts[key]])),items:all?[]:rows,
    overview:all||b.type==='messages'?result.overview:null,
    sections:all?result.rows:b.type==='messages'?{conversations:result.rows.conversations}:{},actor:actorLabel(i),date:new Date().toISOString()};
@@ -272,8 +340,15 @@ function createAdminStage2({db,F}) {
    timestamp:F.serverTimestamp(),outcome:'success'});
   if(endpoint==='preview'){
    await log('report_generated');invalidate();
-   return {...report,sections:Object.fromEntries(Object.entries(report.sections).map(([key,items])=>[key,items.slice(0,20)])),
-    items:report.items.slice(0,100),total:report.items.length};
+   if(reportSnapshots.size>=24)reportSnapshots.delete(reportSnapshots.keys().next().value);
+   const snapshotId=randomUUID();
+   reportSnapshots.set(snapshotId,{uid:i.uid,until:Date.now()+900000,report});
+   return {...report,snapshotId,total:report.items.length};
+  }
+  if(b.snapshotId){
+   const saved=reportSnapshots.get(b.snapshotId);
+   check(saved&&saved.uid===i.uid&&saved.until>Date.now(),'Vista previa vencida. Pulsa Buscar de nuevo.',409);
+   report=saved.report;
   }
   const bytes=await pdf(report);
   await log('report_exported_pdf');invalidate();
@@ -307,11 +382,37 @@ function pdf(report) {
    line(label+': '+Number(report.overview[key]).toLocaleString('es-BO',{maximumFractionDigits:1})+(key==='percentage'?' %':''));
   for (const [key,rows] of Object.entries(report.charts)) {
    doc.moveDown();line(titles[key],14);
+   const colors=['#087e8b','#a42462','#a85b12','#435bbb','#417047','#8344a2'];
+   const total=rows.reduce((sum,r)=>sum+r.count,0);
+   if(total>0&&(key.endsWith('Timeline')||['students','gender','zodiac','verifications','complaints','matches'].includes(key))){
+    if(doc.y>650)doc.addPage();
+    const y=doc.y;
+    if(key.endsWith('Timeline')){
+     const max=Math.max(...rows.map(r=>r.count));
+     const points=rows.map((r,i)=>[52+320*(rows.length===1 ? 0.5 : i/(rows.length-1)),y+68-60*r.count/max]);
+     doc.moveTo(...points[0]);
+     for(const point of points.slice(1))doc.lineTo(...point);
+     doc.strokeColor(colors[0]).lineWidth(1.5).stroke();
+     for(const point of points)doc.circle(...point,2.5).fill(colors[0]);
+    }else{
+     let angle=-Math.PI/2;
+     rows.forEach((r,i)=>{
+      if(r.count===0)return;
+      const next=angle+2*Math.PI*r.count/total;
+      doc.moveTo(86,y+35);
+      for(let n=0;n<=24;n++){
+       const a=angle+(next-angle)*n/24;
+       doc.lineTo(86+32*Math.cos(a),y+35+32*Math.sin(a));
+      }
+      doc.closePath().fill(colors[i%colors.length]);angle=next;
+     });
+    }
+    doc.y=y+78;doc.x=42;
+   }
    for (const [index,row] of rows.entries()) {
     if(doc.y>730)doc.addPage();
     line(description(row));
-    const colors=['#087e8b','#a42462','#a85b12','#435bbb','#417047','#8344a2'];
-    doc.fillColor(colors[index%colors.length]).rect(42,doc.y+2,Math.max(1,row.percent*4.5),5).fill();
+    if(row.percent>0)doc.fillColor(colors[index%colors.length]).rect(42,doc.y+2,row.percent*4.5,5).fill();
     doc.y+=11;
    }
   }
@@ -320,16 +421,18 @@ function pdf(report) {
    const columns=studentTable
     ? [{label:'Estudiante',width:153},{label:'Datos académicos',width:165},{label:'Intereses y registro',width:192}]
     : [{label:'Registro',width:165},{label:'Detalle',width:345}];
-   function cells(values, header=false){
+   function cells(values, header=false, picture=null){
     doc.font(header?'Helvetica-Bold':'Helvetica').fontSize(9);
-    const height=Math.max(...values.map((v,n)=>doc.heightOfString(v,{width:columns[n].width-12})))+12;
+    const height=Math.max(...values.map((v,n)=>doc.heightOfString(v,{width:columns[n].width-12-(n===0&&picture?38:0)})),picture?34:0)+12;
     if(doc.y+height>755){doc.addPage();if(!header)cells(columns.map(c=>c.label),true);}
     const y=doc.y;
     let x=42;
     for(let n=0;n<columns.length;n++){
      const {width}=columns[n];
      doc.rect(x,y,width,height).fillAndStroke(header?'#f9e5df':'#ffffff','#e0d1df');
-     doc.fillColor('#3e243c').text(values[n],x+6,y+6,{width:width-12});
+     if(n===0&&picture){try{doc.image(picture,x+6,y+6,{fit:[34,34]});}catch{}}
+     const inset=n===0&&picture?38:0;
+     doc.fillColor('#3e243c').text(values[n],x+6+inset,y+6,{width:width-12-inset});
      x+=width;
     }
     doc.x=42;doc.y=y+height;doc.font('Helvetica');
@@ -347,7 +450,7 @@ function pdf(report) {
        row.actor?[row.action,row.reason,time(row.date)].filter(Boolean).join(' · '):
         row.count==null?description(row):row.count+(row.percent===undefined?'':' · '+row.percent.toFixed(1)+' %')),
     ];
-    cells(values);
+    cells(values,false,row.image);
    }
   }
   for (const [key,rows] of Object.entries(tables)) {

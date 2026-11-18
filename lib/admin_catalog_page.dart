@@ -229,6 +229,21 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AdminStatsButton(
+            type:
+                const {
+                  'university': 'universities',
+                  'career': 'careers',
+                  'department': 'departments',
+                  'interest': 'interests',
+                }[type] ??
+                'interests',
+            request: widget.request,
+            filters: applied,
+          ),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 10,

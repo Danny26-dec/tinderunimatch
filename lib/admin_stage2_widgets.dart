@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'dart:math' as math;
+
 import 'event_time.dart';
 import 'match_visuals.dart';
 
@@ -22,6 +24,14 @@ const metricLabels = {
   'zodiac': 'Signos zodiacales',
   'hobbies': 'Hobbies',
   'likeRanking': 'Estudiantes con más Likes',
+  'sentLikeRanking': 'Estudiantes con más Likes enviados',
+  'passTimeline': 'Pass por mes',
+  'verificationTimeline': 'Solicitudes por mes',
+  'rejectionReasons': 'Motivos de rechazo',
+  'complaintTimeline': 'Denuncias por mes',
+  'complaintReasons': 'Motivos de denuncia',
+  'complaintActions': 'Medidas aplicadas',
+  'conversationParticipation': 'Mensajes por participante',
   'verifications': 'Verificaciones',
   'like': 'Likes',
   'pass': 'Pass',
@@ -334,6 +344,95 @@ class AdminBars extends StatelessWidget {
         );
 }
 
+class AdminChart extends StatelessWidget {
+  const AdminChart(this.metric, this.rows, {super.key});
+  final String metric;
+  final List<Map<String, dynamic>> rows;
+  @override
+  Widget build(BuildContext context) {
+    final temporal = metric.endsWith('Timeline');
+    final circular = [
+      'students',
+      'gender',
+      'zodiac',
+      'verifications',
+      'complaints',
+      'matches',
+    ].contains(metric);
+    final counts = rows
+        .map((r) => (r['count'] as num? ?? 0).toDouble())
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if ((temporal || circular) && counts.any((n) => n > 0))
+          Center(
+            child: SizedBox(
+              width: temporal ? 340 : 120,
+              height: 100,
+              child: CustomPaint(
+                painter: _DistributionPainter(counts, temporal),
+              ),
+            ),
+          ),
+        AdminBars(rows),
+      ],
+    );
+  }
+}
+
+class _DistributionPainter extends CustomPainter {
+  const _DistributionPainter(this.counts, this.temporal);
+  final List<double> counts;
+  final bool temporal;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (temporal) {
+      final max = counts.reduce(math.max);
+      final points = [
+        for (final (i, n) in counts.indexed)
+          Offset(
+            8 +
+                (size.width - 16) *
+                    (counts.length == 1 ? 0.5 : i / (counts.length - 1)),
+            size.height - 8 - (size.height - 16) * n / max,
+          ),
+      ];
+      final path = Path()..moveTo(points.first.dx, points.first.dy);
+      for (final p in points.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      final paint = Paint()
+        ..color = adminChartColors.first
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke;
+      canvas.drawPath(path, paint);
+      for (final p in points) {
+        canvas.drawCircle(p, 3, paint..style = PaintingStyle.fill);
+      }
+      return;
+    }
+    final total = counts.fold<double>(0, (sum, n) => sum + n);
+    var angle = -math.pi / 2;
+    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: 46);
+    for (final (i, n) in counts.indexed) {
+      final sweep = 2 * math.pi * n / total;
+      canvas.drawArc(
+        rect,
+        angle,
+        sweep,
+        true,
+        Paint()..color = adminChartColors[i % adminChartColors.length],
+      );
+      angle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DistributionPainter old) =>
+      old.counts != counts || old.temporal != temporal;
+}
+
 Future<T?> adminDialog<T>(
   BuildContext context,
   String title,
@@ -377,6 +476,106 @@ class AdminEditDialog extends StatefulWidget {
   final Future<void> Function(Map<String, String>) save;
   @override
   State<AdminEditDialog> createState() => _AdminEditDialogState();
+}
+
+class AdminStatsButton extends StatelessWidget {
+  const AdminStatsButton({
+    super.key,
+    required this.type,
+    required this.request,
+    this.filters = const {},
+  });
+  final String type;
+  final AdminRequest request;
+  final Map<String, dynamic> filters;
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    icon: const Icon(Icons.bar_chart),
+    label: const Text('Ver estadísticas'),
+    onPressed: () {
+      final query = {...filters, 'type': type}
+        ..remove('offset')
+        ..remove('cursor');
+      final data = request('$adminPath/statistics', query);
+      adminDialog<
+        void
+      >(context, 'Estadísticas · ${metricLabels[type] ?? type}', [
+        FutureBuilder<Map<String, dynamic>>(
+          future: data,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text('${snapshot.error}');
+            final result = snapshot.data;
+            if (result == null) return const LinearProgressIndicator();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (result['catalogTotal'] != null)
+                  Text(
+                    "Total registrado en catálogo: ${result['catalogTotal']}",
+                  ),
+                if ([
+                  'students',
+                  'universities',
+                  'careers',
+                  'departments',
+                  'interests',
+                  'hobbies',
+                  'zodiac',
+                ].contains(type))
+                  Text("Estudiantes en el filtro: ${result['studentTotal']}"),
+                if (!['universities', 'careers', 'departments'].contains(type))
+                  Text("Total: ${result['counts']?[type] ?? 0}"),
+                if (type == 'like')
+                  Text(
+                    "Likes enviados: ${result['counts']?[type] ?? 0} · Recibidos: ${result['counts']?[type] ?? 0}",
+                  ),
+                if (type == 'conversations')
+                  if (result['overview'] case Map overview)
+                    Text(
+                      "Mensajes: ${overview['messages']} · Promedio: ${(overview['average'] as num).toStringAsFixed(1)}",
+                    ),
+                for (final chart
+                    in (result['charts'] as Map? ?? {}).entries) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    metricLabels[chart.key] ?? chart.key,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  AdminChart(chart.key.toString(), adminRows(chart.value)),
+                  if (adminRows(chart.value).isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('Grupo')),
+                          DataColumn(label: Text('Cantidad'), numeric: true),
+                          DataColumn(label: Text('%'), numeric: true),
+                        ],
+                        rows: [
+                          for (final row in adminRows(chart.value))
+                            DataRow(
+                              cells: [
+                                DataCell(Text(itemValue(row['label']))),
+                                DataCell(Text(itemValue(row['count']))),
+                                DataCell(
+                                  Text(
+                                    (row['percent'] as num? ?? 0)
+                                        .toStringAsFixed(1),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            );
+          },
+        ),
+      ]);
+    },
+  );
 }
 
 class _AdminEditDialogState extends State<AdminEditDialog> {

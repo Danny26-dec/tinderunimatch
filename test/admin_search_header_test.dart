@@ -53,6 +53,17 @@ void main() {
                                 {'label': 'Nombre', 'value': 'Ana'},
                               ],
                             },
+                            {
+                              'title': 'MATCHES',
+                              'rows': [
+                                {
+                                  'label': 'Registro',
+                                  'value': root
+                                      ? 'Estudiante de control'
+                                      : 'No tiene Matches.',
+                                },
+                              ],
+                            },
                           ],
                         };
                       }
@@ -79,7 +90,13 @@ void main() {
           await t.pumpAndSettle();
           expect(queries.last, 'Flores');
           expect(find.text('DATOS PERSONALES'), findsOneWidget);
-          await t.tap(find.text('Cerrar'));
+          expect(find.text('Vista previa'), findsOneWidget);
+          expect(find.text('Exportar PDF'), findsOneWidget);
+          expect(
+            find.text(root ? 'Estudiante de control' : 'No tiene Matches.'),
+            findsOneWidget,
+          );
+          await t.tap(find.byType(BackButton));
           await t.pumpAndSettle();
           for (final label in [
             'Departamento',

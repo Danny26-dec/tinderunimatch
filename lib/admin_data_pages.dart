@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'dart:typed_data';
+
+import 'admin_pdf_preview.dart'
+    if (dart.library.js_interop) 'admin_pdf_preview_web.dart';
+
 import 'admin_stage2_widgets.dart';
 import 'administration_pages.dart' show AdministrationProfilePhotos;
+import 'backend.dart';
 import 'chat_attachments.dart' show attachmentNonce, privateDownload;
 import 'browser_media_stub.dart'
     if (dart.library.js_interop) 'browser_media_web.dart';
@@ -320,7 +326,7 @@ class _MetricDialogState extends State<_MetricDialog> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text("Total: ${data['counts'][widget.metric]}"),
-                    AdminBars(rows),
+                    AdminChart(widget.metric, rows),
                     if (rows.isNotEmpty)
                       DataTable(
                         columns: const [
@@ -443,10 +449,11 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
 
   Future<void> detail(Map<String, dynamic> row) async {
     if (users) {
-      final changed = await showDialog<bool>(
-        context: context,
-        builder: (_) =>
-            AdminStudentDialog(id: row['id'], request: widget.request),
+      final changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) =>
+              AdminStudentDialog(id: row['id'], request: widget.request),
+        ),
       );
       if (changed == true && mounted) await load();
       return;
@@ -491,6 +498,16 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AdminStatsButton(
+            type: widget.kind,
+            request: widget.request,
+            filters: ['hobbies', 'zodiac'].contains(widget.kind)
+                ? const {}
+                : applied,
+          ),
+        ),
         const SizedBox(height: 12),
         SizedBox(
           width: 350,
@@ -630,21 +647,59 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
 
   bool exporting = false;
   String? exportError;
+  Uint8List? previewBytes;
 
-  Future<void> export() async {
+  Future<void> export({bool preview = false}) async {
     setState(() {
       exporting = true;
       exportError = null;
     });
     try {
-      final bytes = await privateDownload('$adminPath/detailPdf', {
-        'uid': widget.id,
-      });
-      await downloadAttachment(
-        bytes,
-        'MatchU_detalle_estudiante.pdf',
-        'application/pdf',
-      );
+      final bytes =
+          previewBytes ??
+          await privateDownload('$adminPath/detailPdf', {
+            'uid': widget.id,
+            if (preview) 'preview': true,
+          });
+      if (preview) {
+        if (!mounted) return;
+        previewBytes = bytes;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Vista previa del PDF'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Exportar PDF',
+                    icon: const Icon(Icons.download),
+                    onPressed: () async {
+                      await widget.request('$adminPath/detailExport', {
+                        'uid': widget.id,
+                      });
+                      await downloadAttachment(
+                        bytes,
+                        'application/pdf',
+                        'MatchU_detalle_estudiante.pdf',
+                      );
+                    },
+                  ),
+                ],
+              ),
+              body: adminPdfPreview(bytes),
+            ),
+          ),
+        );
+      } else {
+        if (previewBytes != null) {
+          await widget.request('$adminPath/detailExport', {'uid': widget.id});
+        }
+        await downloadAttachment(
+          bytes,
+          'application/pdf',
+          'MatchU_detalle_estudiante.pdf',
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => exportError = '$e');
     } finally {
@@ -664,6 +719,9 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
           contentPadding: EdgeInsets.zero,
           title: Text(itemValue(row['label'])),
           subtitle: Text(itemValue(row['value'])),
+          leading: photos && row['photo'] is Map
+              ? _AdminPhotoThumb(photo: Map<String, dynamic>.from(row['photo']))
+              : null,
           trailing: photos && row['photo'] is Map
               ? IconButton(
                   tooltip: 'Ver fotografía',
@@ -687,74 +745,115 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
   );
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: future,
-    builder: (context, snapshot) {
-      final data = snapshot.data?.first ?? {};
-      final account = snapshot.data?.last['user'] as Map? ?? {};
-      final sections = adminRows(data['sections']);
-      final canAct =
-          account['protected'] != true &&
-          ['active', 'suspended'].contains(account['status']);
-      return AlertDialog(
-        title: Text(data['student']?['name'] ?? 'Detalle de estudiante'),
-        content: SizedBox(
-          width: 690,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (snapshot.hasError)
-                  Text('${snapshot.error}')
-                else if (!snapshot.hasData)
-                  const LinearProgressIndicator(),
-                for (final block in sections) section(block),
-                if (sections.isNotEmpty) ...[
-                  const Divider(),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          final data = snapshot.data?.first ?? {};
+          final account = snapshot.data?.last['user'] as Map? ?? {};
+          final sections = adminRows(data['sections']);
+          final canAct =
+              account['protected'] != true &&
+              ['active', 'suspended'].contains(account['status']);
+          Widget actions() => Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: exporting ? null : () => export(preview: true),
+                icon: const Icon(Icons.preview_outlined),
+                label: const Text('Vista previa'),
+              ),
+              FilledButton.icon(
+                onPressed: exporting ? null : () => export(),
+                icon: const Icon(Icons.download),
+                label: const Text('Exportar PDF'),
+              ),
+              if (canAct)
+                FilledButton.tonal(
+                  onPressed: () => act(account['status']),
+                  child: Text(
+                    account['status'] == 'suspended'
+                        ? 'Reactivar cuenta'
+                        : 'Suspender cuenta',
+                  ),
+                ),
+            ],
+          );
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(data['student']?['name'] ?? 'Detalle de estudiante'),
+            ),
+            bottomNavigationBar: sections.isEmpty
+                ? null
+                : SafeArea(
+                    child: Material(
+                      elevation: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: actions(),
+                      ),
+                    ),
+                  ),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1050),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            adminDialog<void>(context, 'Vista previa del PDF', [
-                              for (final block in sections)
-                                section(block, photos: false),
-                            ]),
-                        icon: const Icon(Icons.preview_outlined),
-                        label: const Text('Vista previa'),
-                      ),
-                      FilledButton.icon(
-                        onPressed: exporting ? null : export,
-                        icon: const Icon(Icons.download),
-                        label: const Text('Exportar PDF'),
-                      ),
+                      if (snapshot.hasError)
+                        Text('${snapshot.error}')
+                      else if (!snapshot.hasData)
+                        const LinearProgressIndicator(),
+                      for (final block in sections) ...[
+                        section(block),
+                        if (block['title'] == 'ESTADÍSTICAS INDIVIDUALES' &&
+                            adminRows(data['timeline']).isNotEmpty)
+                          AdminChart(
+                            'individualTimeline',
+                            adminRows(data['timeline']),
+                          ),
+                      ],
+                      if (exportError != null) Text(exportError!),
                     ],
                   ),
-                  if (exportError != null) Text(exportError!),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cerrar'),
-          ),
-          if (canAct)
-            FilledButton.tonal(
-              onPressed: () => act(account['status']),
-              child: Text(
-                account['status'] == 'suspended' ? 'Reactivar' : 'Suspender',
+                ),
               ),
             ),
-        ],
+          );
+        },
       );
-    },
+}
+
+class _AdminPhotoThumb extends StatefulWidget {
+  const _AdminPhotoThumb({required this.photo});
+  final Map<String, dynamic> photo;
+  @override
+  State<_AdminPhotoThumb> createState() => _AdminPhotoThumbState();
+}
+
+class _AdminPhotoThumbState extends State<_AdminPhotoThumb> {
+  late final picture = Backend.image('/admin/users/photo', {
+    'uid': widget.photo['id'],
+    'id': widget.photo['photoId'],
+  });
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+    future: picture,
+    builder: (context, result) => SizedBox(
+      width: 40,
+      height: 40,
+      child: result.hasData
+          ? ClipOval(child: Image.memory(result.data!, fit: BoxFit.cover))
+          : Icon(
+              result.hasError
+                  ? Icons.hide_image_outlined
+                  : Icons.person_outline,
+            ),
+    ),
   );
 }
 
@@ -803,15 +902,19 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         final bytes = await privateDownload('$adminPath/pdf', input);
         await downloadAttachment(
           bytes,
-          'MatchU_${input['type']}.pdf',
           'application/pdf',
+          'MatchU_${input['type']}.pdf',
         );
       } else {
         final response = await widget.request('$adminPath/preview', input);
         if (mounted) {
           setState(() {
             preview = response;
-            applied = input;
+            applied = {
+              ...input,
+              if (response['snapshotId'] != null)
+                'snapshotId': response['snapshotId'],
+            };
           });
         }
       }
@@ -821,6 +924,41 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  Widget records(List<Map<String, dynamic>> rows) => rows.isEmpty
+      ? const Text('No hay registros con estos filtros.')
+      : SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columns: const [
+              DataColumn(label: Text('Registro')),
+              DataColumn(label: Text('Detalle')),
+            ],
+            dataRowMaxHeight: double.infinity,
+            rows: [
+              for (final r in rows)
+                DataRow(
+                  cells: [
+                    DataCell(Text(adminRowTitle(r))),
+                    DataCell(
+                      SizedBox(
+                        width: 390,
+                        child: Text(
+                          [
+                            adminRowSummary(r),
+                            if (r['age'] != null) "${r['age']} años",
+                            if (r['gender'] != null) itemValue(r['gender']),
+                            if (r['interests'] != null)
+                              itemValue(r['interests']),
+                          ].where((v) => v.isNotEmpty).join(' · '),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -974,7 +1112,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           for (final e in charts.entries)
             ExpansionTile(
               title: Text(metricLabels[e.key] ?? e.key),
-              children: [AdminBars(adminRows(e.value))],
+              children: [AdminChart(e.key.toString(), adminRows(e.value))],
             ),
           for (final section in (data['sections'] as Map? ?? {}).entries)
             if (adminRows(section.value).isNotEmpty)
@@ -982,32 +1120,9 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                 title: Text(
                   'Registros de ${(metricLabels[section.key] ?? section.key).toString().toLowerCase()}',
                 ),
-                children: [
-                  for (final row in adminRows(section.value))
-                    ListTile(
-                      dense: true,
-                      title: Text(adminRowTitle(row)),
-                      subtitle: Text(adminRowSummary(row)),
-                    ),
-                ],
+                children: [records(adminRows(section.value))],
               ),
-          for (final r in adminRows(data['items']))
-            ListTile(
-              title: Text(adminRowTitle(r)),
-              subtitle: Text(
-                [
-                  adminRowSummary(r),
-                  if (r['age'] != null) "${r['age']} años",
-                  if (r['gender'] != null) itemValue(r['gender']),
-                  if (r['categories'] != null) itemValue(r['categories']),
-                  if (r['interests'] != null) itemValue(r['interests']),
-                ].where((v) => v.isNotEmpty).join(' · '),
-              ),
-            ),
-          if ((data['total'] as int? ?? 0) > 100)
-            const Text(
-              'La vista previa muestra los primeros 100 resultados. El PDF incluye todos.',
-            ),
+          if (type != 'general') records(adminRows(data['items'])),
         ],
       ],
     );

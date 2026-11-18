@@ -202,6 +202,15 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AdminStatsButton(
+          type: widget.verifications ? 'verifications' : 'complaints',
+          request: widget.request,
+          filters: widget.verifications ? const {} : {...applied}
+            ..remove('status'),
+        ),
+      ),
       AdminTabs(widget.verifications ? verificationTabs : complaintTabs, tab, (
         value,
       ) {

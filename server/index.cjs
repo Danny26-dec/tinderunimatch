@@ -15,7 +15,7 @@ const chatMedia=require('./chat_media.cjs').createChatMedia({db,F,auth});
 const reports=require('./reports.cjs').createReports({db,F});
 const administration=require('./administration.cjs').createAdministration({db,F,auth,media});
 const insights=require('./insights.cjs').createInsights({db,F,administration});
-const stage2=require('./admin_stage2.cjs').createAdminStage2({db,F});
+const stage2=require('./admin_stage2.cjs').createAdminStage2({db,F,media});
 const stage2Changes=new Set(['/profile/save','/social/vote','/social/message','/social/preferences/save','/chat/send',
  '/reports/submit','/reports/moderate','/verifications/review','/admin/users/action','/media/card','/media/card-bytes',
  '/media/card-upload','/logout','/session','/account/delete']);
