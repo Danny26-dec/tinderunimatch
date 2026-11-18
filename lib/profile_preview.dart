@@ -87,7 +87,7 @@ class ProfilePhotoHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                age == null ? '$name' : '$name, $age',
+                age == null ? '$name' : '$name, $age años',
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),

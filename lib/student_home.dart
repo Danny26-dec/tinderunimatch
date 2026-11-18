@@ -177,7 +177,6 @@ class _ProfileEditorState extends State<ProfileEditor> {
   final form = GlobalKey<FormState>();
   final first = TextEditingController(),
       last = TextEditingController(),
-      city = TextEditingController(),
       bio = TextEditingController();
   String? departmentId, universityId, careerId;
   String legacyCareer = '', legacyUniversity = '';
@@ -195,6 +194,17 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 )
           : null);
   DateTime? dob;
+  int? get age => _ageFromDob(dob);
+
+  int? _ageFromDob(DateTime? birthDate) {
+    if (birthDate == null) return null;
+    final today = DateTime.now().toUtc().subtract(const Duration(hours: 4));
+    final birthdayPending =
+        today.month < birthDate.month ||
+        (today.month == birthDate.month && today.day < birthDate.day);
+    final years = today.year - birthDate.year - (birthdayPending ? 1 : 0);
+    return years < 0 ? null : years;
+  }
   String gender = 'Prefiero no decirlo';
   int semester = 1;
   bool busy = true;
@@ -210,7 +220,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
   Future<void> refreshPublic() async {
     final data = await repository.read();
     if (mounted) {
-      setState(() => saved = Map<String, dynamic>.from(data['public']));
+      final p = Map<String, dynamic>.from(data['public']);
+      final birthDate = DateTime.tryParse(data['private']['dob'] ?? '');
+      setState(() => saved = {...p, 'age': _ageFromDob(birthDate) ?? p['age']});
     }
   }
 
@@ -222,12 +234,11 @@ class _ProfileEditorState extends State<ProfileEditor> {
       if (!mounted) return;
       first.text = p['firstName'] ?? u['firstName'] ?? '';
       last.text = p['lastName'] ?? u['lastName'] ?? '';
-      city.text = p['city'] ?? '';
       legacyUniversity = p['university'] ?? u['university'] ?? '';
       bio.text = p['bio'] ?? '';
       setState(() {
-        saved = p;
         dob = DateTime.tryParse(u['dob'] ?? '');
+        saved = {...p, 'age': age ?? p['age']};
         gender = p['gender'] ?? gender;
         legacyCareer = p['career'] ?? p['careerLabel'] ?? '';
         departmentId = p['departmentId'];
@@ -245,7 +256,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   @override
   void dispose() {
-    for (final c in [first, last, city, bio]) {
+    for (final c in [first, last, bio]) {
       c.dispose();
     }
     super.dispose();
@@ -477,7 +488,6 @@ class _ProfileEditorState extends State<ProfileEditor> {
       await repository.save({
         'firstName': first.text,
         'lastName': last.text,
-        'city': city.text,
         'bio': bio.text,
         'dob':
             '${dob!.year}-${dob!.month.toString().padLeft(2, '0')}-${dob!.day.toString().padLeft(2, '0')}',
@@ -627,8 +637,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 ),
               ),
               const SizedBox(height: 20),
-              field('Ciudad', city, 100),
               field('Biografía', bio, 1000),
+              if (age case final years?) Text('Edad: $years años'),
             ],
           ),
         ),

@@ -26,7 +26,7 @@ class FormFixtureRepository implements ProfileRepository {
   @override
   Future<void> save(Map<String, dynamic> input) async {
     writes++;
-    fields = {...input};
+    fields = {...fields, ...input};
   }
 
   @override
@@ -85,6 +85,10 @@ void main() {
       final store = FormFixtureRepository();
       await tester.pumpWidget(editor(store, dark));
       await tester.pumpAndSettle();
+      final today = DateTime.now().toUtc().subtract(const Duration(hours: 4));
+      final age = find.text('Edad: ${today.year - 2000} años');
+      expect(age, findsOneWidget);
+      expect(find.text('Ciudad'), findsNothing);
       expect(find.text('¿En qué universidad estudias?'), findsWidgets);
       expect(
         find.descendant(
@@ -105,11 +109,14 @@ void main() {
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(store.writes, 1);
+      expect(store.fields['city'], 'La Paz');
+      expect(age, findsOneWidget);
       expect(store.fields['departmentId'], 'cochabamba');
       expect(store.fields['universityId'], 'univalle');
       expect(store.fields['careerId'], 'medicina');
       await tester.pumpWidget(editor(store, dark));
       await tester.pumpAndSettle();
+      expect(age, findsOneWidget);
       expect(
         tester.state<FormFieldState<String>>(field('career')).value,
         'medicina',

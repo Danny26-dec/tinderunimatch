@@ -32,6 +32,7 @@ void main() {
             ),
           ),
         );
+        expect(find.text('Fixture local, 25 años'), findsOneWidget);
         expect(find.text('Cumpleaños en común'), findsOneWidget);
         expect(find.text('Mismo signo · Tauro'), findsOneWidget);
         expect(find.textContaining('2000-05-17'), findsNothing);
