@@ -34,90 +34,96 @@ class FormFixtureRepository implements ProfileRepository {
 }
 
 void main() {
-  Widget editor(FormFixtureRepository store) => MaterialApp(
-    theme: matchTheme(true),
+  final catalog = {
+    'department--cochabamba': {'label': 'Cochabamba', 'enabled': true},
+    'department--la-paz': {'label': 'La Paz', 'enabled': true},
+    'university--univalle': {
+      'enabled': true,
+      'label': 'Universidad Privada del Valle',
+      'acronym': 'Univalle',
+      'locations': {
+        'cochabamba': ['Cochabamba'],
+        'la-paz': ['La Paz'],
+      },
+    },
+    'offering--univalle--cochabamba': {
+      'enabled': true,
+      'careers': {'medicina': 'Medicina'},
+    },
+  };
+  Widget editor(FormFixtureRepository store, bool dark) => MaterialApp(
+    theme: matchTheme(dark),
     home: Scaffold(
       body: SingleChildScrollView(
         child: ProfileEditor(
           key: UniqueKey(),
           repository: store,
           mediaBuilder: (_, _) => const SizedBox(),
+          academicCatalog: Stream.value(catalog),
         ),
       ),
     ),
   );
-  Finder careerField() => find.byKey(const ValueKey('own-career'));
-  testWidgets(
-    'Guardar perfil persiste carrera libre y la recupera al recrear la pantalla',
-    (tester) async {
+
+  Finder field(String key) => find.descendant(
+    of: find.byKey(ValueKey('own-$key')),
+    matching: find.byType(DropdownButtonFormField<String>),
+  );
+
+  Future<void> choose(WidgetTester tester, String key, String value) async {
+    await tester.ensureVisible(field(key));
+    await tester.tap(field(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(value).last);
+    await tester.pumpAndSettle();
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('Catálogo dependiente conserva IDs en tema oscuro=$dark', (
+      tester,
+    ) async {
       final store = FormFixtureRepository();
-      await tester.pumpWidget(editor(store));
+      await tester.pumpWidget(editor(store, dark));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(careerField());
-      await tester.enterText(careerField(), 'Arte y Diseño');
+      expect(find.text('¿En qué universidad estudias?'), findsWidgets);
+      expect(
+        find.descendant(
+          of: field('university'),
+          matching: find.byIcon(Icons.school_outlined),
+        ),
+        findsOneWidget,
+      );
+      await choose(tester, 'department', 'Cochabamba');
+      await choose(
+        tester,
+        'university',
+        'Universidad Privada del Valle (Univalle)',
+      );
+      await choose(tester, 'career', 'Medicina');
       final save = find.widgetWithText(FilledButton, 'Guardar perfil');
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(store.writes, 1);
-      expect(store.fields['career'], 'Arte y Diseño');
-      expect(store.fields['careerId'], isNull);
-      await tester.pumpWidget(editor(store));
-      await tester.pumpAndSettle();
-      final field = tester.widget<TextFormField>(careerField());
-      expect(field.controller!.text, 'Arte y Diseño');
-      expect(find.text('Vista previa'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-  testWidgets('Otros no se guarda como carrera propia', (tester) async {
-    final store = FormFixtureRepository();
-    await tester.pumpWidget(editor(store));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(careerField());
-    await tester.enterText(careerField(), 'Otros');
-    final save = find.widgetWithText(FilledButton, 'Guardar perfil');
-    await tester.ensureVisible(save);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(store.writes, 0);
-    expect(
-      find.text('Escribe tu carrera, sin utilizar Otros.'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets(
-    'Universidad con pregunta e icono, texto libre y persistencia independiente de carrera',
-    (tester) async {
-      final store = FormFixtureRepository();
-      await tester.pumpWidget(editor(store));
-      await tester.pumpAndSettle();
-      final uni = find.byKey(const ValueKey('own-university'));
-      expect(uni, findsOneWidget);
-      expect(find.text('¿En qué universidad estudias?'), findsWidgets);
-      expect(
-        find.descendant(of: uni, matching: find.byIcon(Icons.school_outlined)),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(uni);
-      await tester.enterText(uni, 'Universidad de prueba aislada');
-      final save = find.widgetWithText(FilledButton, 'Guardar perfil');
-      await tester.ensureVisible(save);
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(store.fields['university'], 'Universidad de prueba aislada');
-      expect(store.fields['career'], 'Medicina');
-      await tester.pumpWidget(editor(store));
+      expect(store.fields['departmentId'], 'cochabamba');
+      expect(store.fields['universityId'], 'univalle');
+      expect(store.fields['careerId'], 'medicina');
+      await tester.pumpWidget(editor(store, dark));
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<TextFormField>(find.byKey(const ValueKey('own-university')))
-            .controller!
-            .text,
-        'Universidad de prueba aislada',
+        tester.state<FormFieldState<String>>(field('career')).value,
+        'medicina',
+      );
+      await choose(tester, 'department', 'La Paz');
+      expect(
+        tester.state<FormFieldState<String>>(field('university')).value,
+        isNull,
+      );
+      expect(
+        tester.state<FormFieldState<String>>(field('career')).value,
+        isNull,
       );
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+  }
 }

@@ -310,10 +310,9 @@ class _AdminPanelState extends State<AdminPanel> {
             ),
             CompactDropdown<String>(
               initialValue: role,
-              items: [
-                'administrador',
-                'superadministrador',
-              ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+              items: ['administrador']
+                  .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                  .toList(),
               onChanged: (v) => setState(() => role = v!),
             ),
             ...[

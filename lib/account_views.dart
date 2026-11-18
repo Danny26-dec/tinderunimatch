@@ -17,7 +17,6 @@ Set<String> allowedViews(Map<String, dynamic> claims, bool verified) {
   if (['administrador', 'superadministrador'].contains(claims['role'])) {
     views.add('administrador');
   }
-  if (claims['role'] == 'superadministrador') views.add('superadministrador');
   return views;
 }
 
@@ -134,8 +133,7 @@ class _AccountViewsState extends State<AccountViews> {
                             value: v,
                             child: Text(switch (v) {
                               'administrador' => 'Administrador',
-                              'superadministrador' => 'Superadministrador',
-                              _ => 'Estudiante',
+                              _ => 'Usuario (Estudiante)',
                             }),
                           ),
                         )
@@ -160,7 +158,9 @@ class _AccountViewsState extends State<AccountViews> {
                     padding: const EdgeInsets.all(24),
                     child: AdminPanel(
                       key: ValueKey(current),
-                      superadmin: current == 'superadministrador',
+                      superadmin:
+                          s.data!['fullAdministration'] == true ||
+                          s.data!['role'] == 'superadministrador',
                       permissions: Set<String>.from(
                         s.data!['permissions'] ?? [],
                       ),

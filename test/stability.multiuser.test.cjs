@@ -1,4 +1,4 @@
-﻿// End-to-end SDK Auth + HTTP API + Firestore, isolated emulator only. No real accounts/media.
+// End-to-end SDK Auth + HTTP API + Firestore, isolated emulator only. No real accounts/media.
 const {test,before,after}=require('node:test');const assert=require('node:assert/strict');const {spawn}=require('node:child_process');
 process.env.MATCHU_ENV='emulator';
 const {services}=require('../server/firebase.cjs');const {auth,db}=services();
@@ -17,7 +17,7 @@ before(async()=>{
 });
 after(async()=>{backend?.kill();for(const c of clients){await signOut(c.auth).catch(()=>{});await deleteApp(c.app);}await db.terminate();});
 test('10 identidades independientes: sesión, permisos y correo sin verificar bloqueado',async()=>{
- for(const m of members){const result=await call(m.client,'/session');assert.equal(result.status,m.verified?200:403);if(m.verified){assert.equal(result.body.role,m.role);assert.equal((await call(m.client,'/categories/seed')).status,m.role==='superadministrador'?200:403);}}
+ for(const m of members){const result=await call(m.client,'/session');assert.equal(result.status,m.verified?200:403);if(m.verified){assert.equal(result.body.role,m.role==='superadministrador'?'administrador':m.role);assert.equal((await call(m.client,'/categories/seed')).status,m.role==='superadministrador'?200:403);}}
  const root=members.find(m=>m.uid==='stability-owner');assert.equal((await call(root.client,'/session')).body.owner,true);
  const team=members.find(m=>m.uid==='stability-team');assert.equal((await call(team.client,'/staff/list')).status,200);assert.equal((await call(team.client,'/audit/list')).status,403);
 });

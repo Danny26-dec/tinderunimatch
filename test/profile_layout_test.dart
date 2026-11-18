@@ -105,13 +105,15 @@ void main() {
       await tester.pumpAndSettle();
       final career = find.byKey(const ValueKey('own-career'));
       await tester.ensureVisible(career);
-      await tester.enterText(career, 'Arte y Diseño');
       await tester.ensureVisible(find.byType(SwitchListTile));
       await tester.tap(find.byType(SwitchListTile));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(career).controller!.text,
-        'Arte y Diseño',
+        find.descendant(
+          of: career,
+          matching: find.text(store.fields['career'] as String),
+        ),
+        findsOneWidget,
       );
       expect(store.writes, 0);
       expect(tester.takeException(), isNull);

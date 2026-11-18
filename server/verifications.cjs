@@ -1,10 +1,10 @@
-const {check,can}=require('./policy.cjs');
+const {check,can,staffRole}=require('./policy.cjs');
 async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmailVerified,proofId,reviewerToken,validateOnly=false}){
  check(['approved','rejected'].includes(status),'Estado inválido',400);check(status!=='rejected'||reason.trim().length>=3,'Indica el motivo',400);
  return db.runTransaction(async tx=>{
   const requestRef=db.doc('verificationRequests/'+id);const request=(await tx.get(requestRef)).data();check(request?.status==='pending','La solicitud ya fue revisada',409);
   const profileRef=db.doc('profiles/'+request.uid),userRef=db.doc('users/'+request.uid);const [profileDoc,userDoc]=await tx.getAll(profileRef,userRef);const profile=profileDoc.data();
-  if(reviewerToken){const current=(await tx.get(db.doc('staff/'+actorUid))).data();check(can(current,'verifications')&&current.role===reviewerToken.role&&(current.accessVersion??'initial')===(reviewerToken.accessVersion??'initial'),'Permiso de revisión revocado');}
+  if(reviewerToken){const current=(await tx.get(db.doc('staff/'+actorUid))).data();check(can(current,'verifications')&&staffRole(current.role)===staffRole(reviewerToken.role)&&(current.accessVersion??'initial')===(reviewerToken.accessVersion??'initial'),'Permiso de revisión revocado');}
   if(proofId){const proof=(await tx.get(db.doc('mediaReviewSessions/'+proofId))).data();check(proof?.reviewerUid===actorUid&&proof.requestId===id&&proof.assetId===request.asset?.assetId&&proof.expiresAt?.toMillis()>Date.now()&&!proof.usedAt,'La revisión de evidencia venció',403);}
   check(profile,'Perfil no disponible',409);check(!profile.latestVerificationId||profile.latestVerificationId===id,'Existe una revisión más reciente',409);
   const active=userDoc.data()?.status===undefined||userDoc.data()?.status==='active';

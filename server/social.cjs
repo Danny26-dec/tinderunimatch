@@ -17,7 +17,7 @@ function preferences(b){
 }
 function compatibility(a,b,p){const common=k=>(a[k]??[]).filter(x=>(b[k]??[]).some(y=>normalize(y)===normalize(x)));const sharedInterests=common('interests'),sharedHobbies=common('hobbies'),sharedIntentions=common('intentions'),careerMatch=(a.careers??[]).some(x=>normalize(x)===normalize(p.career??p.careerLabel));return {sharedInterests,sharedHobbies,sharedIntentions,careerMatch,score:Math.min(100,sharedInterests.length*20+sharedHobbies.length*10+sharedIntentions.length*20+(careerMatch?20:0))};}
 function distance(a,b){const rad=x=>x*Math.PI/180,dy=rad(b.latitude-a.latitude),dx=rad(b.longitude-a.longitude);const h=Math.sin(dy/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dx/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));}
-const publicProfile=(id,p)=>({uid:id,displayName:p.displayName,firstName:p.firstName,age:p.age,career:p.career??p.careerLabel,careerLabel:p.careerLabel,semester:p.semester,city:p.city,bio:p.bio,gender:p.gender,photoIds:(p.photos??[]).map(a=>a.id),mainPhotoId:p.mainPhotoId,coverPhotoId:p.coverPhotoId});
+const publicProfile=(id,p)=>({uid:id,displayName:p.displayName,firstName:p.firstName,age:p.age,career:p.career??p.careerLabel,careerLabel:p.careerLabel,hobbies:p.hobbies??[],semester:p.semester,city:p.city,bio:p.bio,gender:p.gender,photoIds:(p.photos??[]).map(a=>a.id),mainPhotoId:p.mainPhotoId,coverPhotoId:p.coverPhotoId});
 function createSocial({db,F,media,auth}){
  if(process.env.MATCHU_ENV==='production'&&!auth)throw Error('Auth obligatorio para validar candidatos');
  const authUsers=async ids=>auth&&ids.length?new Map((await auth.getUsers(ids.map(uid=>({uid})))).users.map(u=>[u.uid,u])):new Map();
@@ -28,7 +28,15 @@ function createSocial({db,F,media,auth}){
  const notice=(uid,type,title,body,entityId)=>({recipientUid:uid,type,title,body,entityId,readAt:null,createdAt:now()});
  async function route(path,b,i){const uid=i.uid;
  if(path==='/social/preferences/get'){const [pref,user]=await db.getAll(db.doc('preferences/'+uid),db.doc('users/'+uid));return {preferences:pref.data()??null,birth:{age:ageFromDob(user.data()?.dob),zodiac:zodiac(user.data()?.dob)}};}
- if(path==='/social/preferences/save'){await db.doc('preferences/'+uid).set({...preferences(b),updatedAt:now()});return {ok:true};}
+ if(path==='/social/preferences/save'){
+  const values=preferences(b), profile=db.doc('profiles/'+uid);
+  await db.runTransaction(async tx=>{
+   const current=await tx.get(profile);
+   tx.set(db.doc('preferences/'+uid),{...values,updatedAt:now()});
+   if(current.exists)tx.update(profile,{hobbies:values.hobbies});
+  });
+  return {ok:true};
+ }
  if(path==='/social/notifications/get')return {preferences:notificationSettings((await db.doc('notificationPreferences/'+uid).get()).data())};
  if(path==='/social/notifications/save'){const keys=['match','message','superlike','compatibility'];check(keys.every(k=>typeof b[k]==='boolean'),'Preferencias inválidas.',400);const p=Object.fromEntries(keys.map(k=>[k,b[k]]));await db.doc('notificationPreferences/'+uid).set({...p,updatedAt:now()});return {ok:true};}
  if(path==='/social/discover'){

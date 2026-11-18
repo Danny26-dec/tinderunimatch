@@ -7,11 +7,13 @@ service cloud.firestore {
   function verified() { return notRetired() && request.auth.token.email_verified == true; }
   function activeAccount() { return verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') == 'active'; }
   function member() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data; }
+  function staffRole(role) { return role == 'superadministrador' ? 'administrador' : role; }
   function allowed(permission) {
    return activeAccount() && member().active == true
-    && request.auth.token.role == member().role
+    && staffRole(request.auth.token.role) == staffRole(member().role)
     && request.auth.token.get('accessVersion','initial') == member().get('accessVersion','initial')
-    && (member().role == 'superadministrador' || (member().role == 'administrador' && permission in member().permissions));
+    && staffRole(member().role) == 'administrador'
+    && (member().role == 'superadministrador' || member().get('owner', false) || member().get('fullAdministration', false) || permission in member().permissions);
   }
   match /users/{uid} {
    allow get: if own(uid) && notRetired();
@@ -35,6 +37,7 @@ service cloud.firestore {
   }
   match /profiles/{uid} { allow get: if own(uid) && notRetired(); allow list, write: if false; }
   match /staff/{uid} { allow get: if (own(uid) && notRetired()) || allowed('team'); allow list: if allowed('team') && request.query.limit <= 25; allow write: if false; }
+  match /academicCatalog/{id} { allow read: if verified(); allow write: if false; }
   match /categories/{id} { allow read: if verified(); allow write: if false; }
   match /verificationRequests/{id} {
    allow read: if (verified() && resource.data.uid == request.auth.uid) || allowed('verifications');

@@ -536,7 +536,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     children: [
                       options('interests', 'Mis intereses', 'interests'),
                       const SizedBox(height: 20),
-                      options('hobbies', 'Mis pasatiempos', 'hobbies'),
+                      options('hobbies', 'Hobbies', 'hobbies'),
                       const SizedBox(height: 20),
                       options('careers', 'Carreras de interés', 'career'),
                       const Text(
@@ -735,6 +735,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(title, style: Theme.of(context).textTheme.titleSmall),
+      if (key == 'hobbies')
+        const Text('¿Qué te gusta hacer en tu tiempo libre?'),
       const SizedBox(height: 8),
       Wrap(
         spacing: 6,
@@ -791,7 +793,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     ),
                   ),
               ActionChip(
-                label: const Text('Otros'),
+                label: Text(key == 'hobbies' ? 'Otros…' : 'Otros'),
                 avatar: const Icon(Icons.add, size: 16),
                 onPressed: busy ? null : () => custom(key),
               ),

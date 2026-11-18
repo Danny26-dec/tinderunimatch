@@ -10,7 +10,7 @@ void main() {
     () {
       expect(
         allowedViews({'role': 'superadministrador', 'owner': true}, true),
-        {'estudiante', 'administrador', 'superadministrador'},
+        {'estudiante', 'administrador'},
       );
     },
   );

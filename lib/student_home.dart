@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'academic_preferences.dart';
+
 import 'match_experience.dart';
 import 'social_pages.dart';
 import 'match_visuals.dart';
@@ -155,8 +157,14 @@ class ConstrainedProfileEditor extends StatelessWidget {
 }
 
 class ProfileEditor extends StatefulWidget {
-  const ProfileEditor({super.key, this.repository, this.mediaBuilder});
+  const ProfileEditor({
+    super.key,
+    this.repository,
+    this.mediaBuilder,
+    this.academicCatalog,
+  });
   final ProfileRepository? repository;
+  final Stream<Map<String, Map<String, dynamic>>>? academicCatalog;
   final Widget Function(Map<String, dynamic>, Future<void> Function())?
   mediaBuilder;
   @override
@@ -170,9 +178,22 @@ class _ProfileEditorState extends State<ProfileEditor> {
   final first = TextEditingController(),
       last = TextEditingController(),
       city = TextEditingController(),
-      bio = TextEditingController(),
-      career = TextEditingController(),
-      university = TextEditingController();
+      bio = TextEditingController();
+  String? departmentId, universityId, careerId;
+  String legacyCareer = '', legacyUniversity = '';
+  bool academicChanged = false;
+  late final academicStream =
+      widget.academicCatalog ??
+      (widget.repository == null
+          ? FirebaseFirestore.instance
+                .collection('academicCatalog')
+                .snapshots()
+                .map(
+                  (snapshot) => {
+                    for (final doc in snapshot.docs) doc.id: doc.data(),
+                  },
+                )
+          : null);
   DateTime? dob;
   String gender = 'Prefiero no decirlo';
   int semester = 1;
@@ -202,13 +223,17 @@ class _ProfileEditorState extends State<ProfileEditor> {
       first.text = p['firstName'] ?? u['firstName'] ?? '';
       last.text = p['lastName'] ?? u['lastName'] ?? '';
       city.text = p['city'] ?? '';
-      university.text = p['university'] ?? u['university'] ?? '';
+      legacyUniversity = p['university'] ?? u['university'] ?? '';
       bio.text = p['bio'] ?? '';
       setState(() {
         saved = p;
         dob = DateTime.tryParse(u['dob'] ?? '');
         gender = p['gender'] ?? gender;
-        career.text = p['career'] ?? p['careerLabel'] ?? '';
+        legacyCareer = p['career'] ?? p['careerLabel'] ?? '';
+        departmentId = p['departmentId'];
+        universityId = p['universityId'];
+        careerId = p['careerId'];
+        academicChanged = false;
         semester = p['semester'] ?? 1;
       });
     } catch (_) {
@@ -220,7 +245,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   @override
   void dispose() {
-    for (final c in [first, last, city, bio, career, university]) {
+    for (final c in [first, last, city, bio]) {
       c.dispose();
     }
     super.dispose();
@@ -300,6 +325,148 @@ class _ProfileEditorState extends State<ProfileEditor> {
     if (picked != null && mounted) setState(() => dob = picked);
   }
 
+  Widget academicFields() => StreamBuilder<Map<String, Map<String, dynamic>>>(
+    stream: academicStream,
+    builder: (context, snapshot) {
+      final rows = {
+        for (final doc in (snapshot.data ?? const <String, Map<String, dynamic>>{}).entries)
+          if (doc.value['enabled'] == true) doc.key: doc.value,
+      };
+      final departments = <String, String>{
+        for (final entry in rows.entries)
+          if (entry.key.startsWith('department--'))
+            entry.key.substring('department--'.length): entry.value['label'],
+      };
+      final universities = <String, String>{
+        for (final entry in rows.entries)
+          if (entry.key.startsWith('university--') &&
+              (entry.value['locations'] as Map).containsKey(departmentId))
+            entry.key.substring('university--'.length):
+                "${entry.value['label']} (${entry.value['acronym']})",
+      };
+      final programs = Map<String, String>.from(
+        rows['offering--$universityId--$departmentId']?['careers'] ?? {},
+      );
+      final retainLegacy =
+          !academicChanged &&
+          universityId == null &&
+          legacyCareer.trim().length >= 2;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (snapshot.hasError)
+            const Text('No se pudo cargar el catálogo académico.'),
+          academicField(
+            'Departamento',
+            'own-department',
+            departmentId,
+            departments,
+            required: !retainLegacy,
+            onChanged: (value) => setState(() {
+              academicChanged = true;
+              departmentId = value;
+              universityId = careerId = null;
+            }),
+          ),
+          academicField(
+            '¿En qué universidad estudias?',
+            'own-university',
+            universityId,
+            universities,
+            icon: Icons.school_outlined,
+            fallback: !academicChanged ? legacyUniversity : '',
+            required: !retainLegacy,
+            onChanged: (value) => setState(() {
+              academicChanged = true;
+              universityId = value;
+              careerId = null;
+            }),
+          ),
+          academicField(
+            'Carrera que estudias',
+            'own-career',
+            careerId,
+            programs,
+            fallback: !academicChanged && legacyCareer.isNotEmpty
+                ? legacyCareer
+                : universityId != null && snapshot.hasData && programs.isEmpty
+                ? 'Sin oferta académica cargada'
+                : '',
+            required: programs.isNotEmpty,
+            onChanged: (value) => setState(() => careerId = value),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget academicField(
+    String label,
+    String fieldKey,
+    String? value,
+    Map<String, String> options, {
+    required bool required,
+    required ValueChanged<String?> onChanged,
+    IconData? icon,
+    String fallback = '',
+  }) {
+    final sorted = options.entries.toList()
+      ..sort(
+        (a, b) =>
+            academicSearchKey(a.value).compareTo(academicSearchKey(b.value)),
+      );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          KeyedSubtree(
+            key: ValueKey(fieldKey),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey((value, options.containsKey(value))),
+              initialValue: options.containsKey(value) ? value : null,
+              isExpanded: true,
+              menuMaxHeight: 320,
+              hint: Text(
+                fallback.isEmpty ? label : fallback,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              decoration: InputDecoration(
+                prefixIcon: icon == null ? null : Icon(icon),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+              ),
+              items: [
+                for (final item in sorted)
+                  DropdownMenuItem(
+                    value: item.key,
+                    child: Text(
+                      item.value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: busy || options.isEmpty ? null : onChanged,
+              validator: (_) => required && !options.containsKey(value)
+                  ? 'Selecciona una opción.'
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> save() async {
     if (!form.currentState!.validate() || dob == null) {
       setState(() => message = 'Completa los campos, fecha y carrera.');
@@ -315,8 +482,14 @@ class _ProfileEditorState extends State<ProfileEditor> {
         'dob':
             '${dob!.year}-${dob!.month.toString().padLeft(2, '0')}-${dob!.day.toString().padLeft(2, '0')}',
         'gender': gender,
-        'career': career.text,
-        'university': university.text.trim(),
+        if (departmentId != null && universityId != null) ...{
+          'departmentId': departmentId,
+          'universityId': universityId,
+          'careerId': careerId,
+        } else ...{
+          'career': legacyCareer,
+          'university': legacyUniversity,
+        },
         'semester': semester,
       });
       await load();
@@ -465,26 +638,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              field(
-                '¿En qué universidad estudias?',
-                university,
-                120,
-                fieldKey: const ValueKey('own-university'),
-                icon: Icons.school_outlined,
-                validate: (v) => null,
-              ),
-              field(
-                'Carrera que estudias',
-                career,
-                100,
-                fieldKey: const ValueKey('own-career'),
-                validate: (v) =>
-                    v == null ||
-                        v.trim().length < 2 ||
-                        v.trim().toLowerCase() == 'otros'
-                    ? 'Escribe tu carrera, sin utilizar Otros.'
-                    : null,
-              ),
+              academicFields(),
               CompactDropdown<int>(
                 key: ValueKey(semester),
                 initialValue: semester,
@@ -512,10 +666,11 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 profile: snapshot.data ?? {},
                 onChanged: refreshPublic,
                 profileReady:
+                    snapshot.data?['universityId'] != null ||
                     (snapshot.data?['career'] ??
-                        snapshot.data?['careerLabel'] ??
-                        snapshot.data?['careerId']) !=
-                    null,
+                            snapshot.data?['careerLabel'] ??
+                            snapshot.data?['careerId']) !=
+                        null,
                 verificationId: snapshot.data?['latestVerificationId'],
                 verificationStatus:
                     snapshot.data?['verificationStatus'] ?? 'not_submitted',
@@ -536,10 +691,15 @@ class _ProfileEditorState extends State<ProfileEditor> {
         ),
         Card(
           child: ListTile(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const PreferencesPage()),
-            ),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const PreferencesPage(),
+                ),
+              );
+              if (mounted) await refreshPublic();
+            },
             leading: Icon(Icons.tune),
             title: Text('Intereses'),
             subtitle: Text(

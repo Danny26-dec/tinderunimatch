@@ -2,7 +2,8 @@
 const crypto=require('node:crypto');
 const {classifyError}=require('./errors.cjs');
 const {services}=require('./firebase.cjs');
-const {check,can,staffInput,categoryId,profileInput,careers,permissions}=require('./policy.cjs');
+const {check,can,fullAdministration,staffInput,categoryId,profileInput,careers,permissions,staffRole}=require('./policy.cjs');
+const {academicSelection}=require('./academic.cjs');
 const {runtime,allowedOrigin}=require('./runtime.cjs');
 const runtimeConfig=runtime();
 const {auth,db,FieldValue:F,Timestamp}=services();
@@ -23,7 +24,7 @@ async function identity(req){
  const user=await auth.getUser(token.uid);check(user.emailVerified&&!user.disabled,'Verifica tu correo',403);
  const userDoc=await db.doc('users/'+user.uid).get();check(userDoc.data()?.status===undefined||userDoc.data()?.status==='active','Cuenta restringida');
  let staff=(await db.doc('staff/'+user.uid).get()).data();
- if(staff && (token.role!==staff.role || (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
+ if(staff && (staffRole(token.role)!==staffRole(staff.role) || (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
  return {uid:user.uid,user,token,staff};
 }
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
@@ -48,17 +49,18 @@ async function route(path,b,i){
   const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
   const ref=db.doc('securityEvents/login_'+session);
   await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
-  return {role:staff?.active ? staff.role:'estudiante',owner:staff?.owner===true,permissions:staff?.active&&staff.role==='superadministrador'?permissions:staff?.permissions??[]};
+  return {role:staff?.active ? staffRole(staff.role):'estudiante',owner:staff?.owner===true,fullAdministration:fullAdministration(staff),permissions:fullAdministration(staff)?permissions:staff?.permissions??[]};
  }
  if(path==='/logout'){await db.collection('securityEvents').add(audit(uid,'logout_requested',uid));return {ok:true};}
  if(path==='/profile/save'){
   const p=profileInput(b);
-  await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const [account,current]=await tx.getAll(privateRef,publicRef);check((account.data()?.status??'active')==='active','Cuenta restringida');const old=current.data()??{};
+  await db.runTransaction(async tx=>{const privateRef=db.doc('users/'+uid),publicRef=db.doc('profiles/'+uid);const [account,current,pref]=await tx.getAll(privateRef,publicRef,db.doc('preferences/'+uid));check((account.data()?.status??'active')==='active','Cuenta restringida');const old=current.data()??{};
+   const academic=await academicSelection(tx,db,b,old);
    tx.set(privateRef,{dob:p.dob,firstName:p.firstName,lastName:p.lastName,searchName:normalize(p.firstName+' '+p.lastName),searchReady:true,searchPrefixes:searchPrefixes(p.firstName+' '+p.lastName),emailLower:(user.email??'').trim().toLowerCase(),displayName:p.firstName+' '+p.lastName,updatedAt:time()},{merge:true});
    const {dob,...publicFields}=p;
    const complete=Array.isArray(old.photos)&&old.photos.length>=1&&old.photos.length<=4;
    const eligible=complete&&old.verificationStatus==='approved'&&user.emailVerified&&old.moderationStatus!=='restricted';
-   tx.set(publicRef,{...publicFields,uid,displayName:p.firstName+' '+p.lastName,photos:old.photos??[],verificationStatus:old.verificationStatus??'not_submitted',complete,eligible,visible:old.visible===true&&eligible,updatedAt:time()},{merge:true});
+   tx.set(publicRef,{...publicFields,...academic,hobbies:pref.data()?.hobbies??old.hobbies??[],uid,displayName:p.firstName+' '+p.lastName,photos:old.photos??[],verificationStatus:old.verificationStatus??'not_submitted',complete,eligible,visible:old.visible===true&&eligible,updatedAt:time()},{merge:true});
    tx.create(db.collection('auditLogs').doc(),audit(uid,'profile_saved',uid));
   });return {ok:true};
  }
@@ -69,9 +71,9 @@ async function route(path,b,i){
    check(!b.visible||eligible,'Necesitas perfil completo, fotos y carnet aprobado',400);tx.update(ref,{visible:b.visible,eligible,updatedAt:time()});
   });return {ok:true};
  }
- if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
+ if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data(),role:staffRole(d.data().role)})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
  if(path==='/staff/grant'||path==='/staff/revoke'){
-  check(staff?.active&&staff.role==='superadministrador');check(typeof b.email==='string','Correo inválido',400);
+  check(fullAdministration(staff));check(typeof b.email==='string','Correo inválido',400);
   let target;try{target=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('La cuenta debe registrarse con un correo válido antes de autorizarla.'),{status:400});throw error;}check(target.emailVerified&&!target.disabled,'El correo debe estar verificado',400);
   const ref=db.doc('staff/'+target.uid);const old=(await ref.get()).data();check(!old?.owner&&!target.customClaims?.owner,'No se puede modificar el acceso de la propietaria');
   const granting=path.endsWith('grant');const input=granting?staffInput(b):{role:'estudiante',permissions:[]};
@@ -80,7 +82,7 @@ async function route(path,b,i){
   const accessVersion=crypto.randomUUID();
   await auth.setCustomUserClaims(target.uid,{...target.customClaims,role:input.role,owner:false,accessVersion});
   await auth.revokeRefreshTokens(target.uid);
-  const batch=db.batch();batch.set(ref,{uid:target.uid,email:target.email,...input,accessVersion,owner:false,active:granting,updatedAt:time()},{merge:true});batch.create(db.collection('auditLogs').doc(),audit(uid,granting?'staff_granted':'staff_revoked',target.uid));await batch.commit();return {ok:true};
+  const batch=db.batch();batch.set(ref,{uid:target.uid,email:target.email,...input,accessVersion,owner:false,fullAdministration:false,active:granting,updatedAt:time()},{merge:true});batch.create(db.collection('auditLogs').doc(),audit(uid,granting?'staff_granted':'staff_revoked',target.uid));await batch.commit();return {ok:true};
  }
  if(path==='/categories/seed'){
   need('categories');const entries=[...careers.map(label=>['career',label]),...['interests','hobbies','reportReason'].map(t=>[t,'Otros']),...['Amistad','Relación','Estudio'].map(l=>['intention',l])];
@@ -104,7 +106,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3','sprint3-media-insights-v1','social-persistence-match-v4','admin-user-filters-v5']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3','sprint3-media-insights-v1','social-persistence-match-v4','admin-user-filters-v5','stage1-academic-hobbies-v1']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id, X-Match-Id, X-Media-Kind, X-File-Name');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);

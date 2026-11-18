@@ -103,6 +103,17 @@ class ProfilePhotoHeader extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
+              if (profile['hobbies'] case final List hobbies
+                  when hobbies.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('Hobbies', style: Theme.of(context).textTheme.titleSmall),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final hobby in hobbies) Chip(label: Text('$hobby')),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
