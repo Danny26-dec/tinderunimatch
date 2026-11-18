@@ -54,7 +54,16 @@ async function main() {
    throw new Error('No se confirmó una cuenta propietaria activa.');
   }
   if(!apply) {
-   console.log({catalog:catalogRows.length,hobbies:seed.hobbies.length,staff:old.length,preview:true});
+   const existing=await db.collection('academicCatalog').get();
+   console.log({
+    departments:Object.keys(seed.departments).length,
+    universities:seed.universities.length,
+    careers:seed.offerings.reduce((total,offer)=>total+Object.keys(offer.careers).length,0),
+    hobbies:seed.hobbies.length,
+    existingUniversities:existing.docs.filter(doc=>doc.id.startsWith('university--')).length,
+    staff:old.length,
+    preview:true,
+   });
    return;
   }
   await db.runTransaction(async tx=>{
@@ -64,10 +73,11 @@ async function main() {
    for(const [index,[id,data]] of catalogRows.entries()) {
     if(!catalog[index].exists)tx.create(db.doc('academicCatalog/'+id),{...data,enabled:true});
    }
-   for(const [order,label] of seed.hobbies.entries()) {
+   for(const [order,label] of [...seed.hobbies,'Otros'].entries()) {
     if(labels.has(normalize(label)))continue;
     const id=categoryId('hobbies',label);
-    tx.create(db.doc('categories/'+id),{type:'hobbies',label,normalized:normalize(label),enabled:true,order,updatedAt:FieldValue.serverTimestamp()});
+    tx.create(db.doc('categories/'+id),{type:'hobbies',label,normalized:normalize(label),enabled:true,order,
+     ...(label==='Otros'?{protected:true}:{}),updatedAt:FieldValue.serverTimestamp()});
     tx.set(db.doc('categoryKeys/'+id),{id});
    }
   });

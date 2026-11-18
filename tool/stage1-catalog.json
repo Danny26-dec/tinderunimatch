@@ -3,7 +3,9 @@
     "https://siteal.iiep.unesco.org/sites/default/files/sit_accion_files/10277.pdf",
     "https://dppys.umss.edu.bo/wp-content/uploads/2025/07/Compilado_normas-CEUB-2024.pdf",
     "https://www.minedu.gob.bo/files/documentos-normativos/resoluciones-ministeriales/LISTA_DE_BECARIOS_UNIVERSITARIOS.pdf",
-    "https://www.minedu.gob.bo/files/documentos-normativos/resoluciones-ministeriales/UNIVERSIDADES_-_BENEFICIARIOS_DE_BECAS_SOCIALES_PARA_PLAZAS_RESTANTES.pdf"
+    "https://www.minedu.gob.bo/files/documentos-normativos/resoluciones-ministeriales/UNIVERSIDADES_-_BENEFICIARIOS_DE_BECAS_SOCIALES_PARA_PLAZAS_RESTANTES.pdf",
+    "https://www.ucb.edu.bo/sedes-academicas-de-la-ucb/",
+    "https://www.minedu.gob.bo/files/documentos-normativos/VESFP/Plazas_disponibles_Becas_Sociales_Universidades.pdf"
   ],
   "departments": {
     "cochabamba": "Cochabamba",
@@ -18,22 +20,24 @@
   },
   "universities": [
     {
-      "id": "usfx",
-      "label": "Universidad Mayor, Real y Pontificia de San Francisco Xavier de Chuquisaca",
-      "acronym": "USFX",
+      "id": "univalle",
+      "label": "Universidad Privada del Valle",
+      "acronym": "UNIVALLE",
       "locations": {
-        "chuquisaca": [
-          "Chuquisaca"
-        ]
-      }
-    },
-    {
-      "id": "umsa",
-      "label": "Universidad Mayor de San Andrés",
-      "acronym": "UMSA",
-      "locations": {
+        "cochabamba": [
+          "Cochabamba"
+        ],
         "la-paz": [
           "La Paz"
+        ],
+        "chuquisaca": [
+          "Sucre"
+        ],
+        "beni": [
+          "Trinidad"
+        ],
+        "santa-cruz": [
+          "Santa Cruz de la Sierra"
         ]
       }
     },
@@ -44,86 +48,6 @@
       "locations": {
         "cochabamba": [
           "Cochabamba"
-        ]
-      }
-    },
-    {
-      "id": "uatf",
-      "label": "Universidad Autónoma Tomás Frías",
-      "acronym": "UATF",
-      "locations": {
-        "potosi": [
-          "Potosí"
-        ]
-      }
-    },
-    {
-      "id": "uto",
-      "label": "Universidad Técnica de Oruro",
-      "acronym": "UTO",
-      "locations": {
-        "oruro": [
-          "Oruro"
-        ]
-      }
-    },
-    {
-      "id": "uagrm",
-      "label": "Universidad Autónoma Gabriel René Moreno",
-      "acronym": "UAGRM",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "uajms",
-      "label": "Universidad Autónoma Juan Misael Saracho",
-      "acronym": "UAJMS",
-      "locations": {
-        "tarija": [
-          "Tarija"
-        ]
-      }
-    },
-    {
-      "id": "uabjb",
-      "label": "Universidad Autónoma del Beni José Ballivián",
-      "acronym": "UABJB",
-      "locations": {
-        "beni": [
-          "Beni"
-        ]
-      }
-    },
-    {
-      "id": "unsxx",
-      "label": "Universidad Nacional Siglo XX",
-      "acronym": "UNSXX",
-      "locations": {
-        "potosi": [
-          "Potosí"
-        ]
-      }
-    },
-    {
-      "id": "uap",
-      "label": "Universidad Amazónica de Pando",
-      "acronym": "UAP",
-      "locations": {
-        "pando": [
-          "Pando"
-        ]
-      }
-    },
-    {
-      "id": "upea",
-      "label": "Universidad Pública de El Alto",
-      "acronym": "UPEA",
-      "locations": {
-        "la-paz": [
-          "El Alto"
         ]
       }
     },
@@ -143,101 +67,12 @@
         ],
         "tarija": [
           "Tarija"
-        ]
-      }
-    },
-    {
-      "id": "emi",
-      "label": "Escuela Militar de Ingeniería Mariscal Antonio José de Sucre",
-      "acronym": "EMI",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ],
-        "cochabamba": [
-          "Cochabamba"
-        ],
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ],
-        "beni": [
-          "Riberalta"
         ],
         "chuquisaca": [
           "Sucre"
-        ]
-      }
-    },
-    {
-      "id": "uasb",
-      "label": "Universidad Andina Simón Bolívar",
-      "acronym": "UASB",
-      "locations": {
-        "chuquisaca": [
-          "Sucre"
         ],
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "uab",
-      "label": "Universidad Adventista de Bolivia",
-      "acronym": "UAB",
-      "locations": {
-        "cochabamba": [
-          "Vinto"
-        ]
-      }
-    },
-    {
-      "id": "unibeth",
-      "label": "Universidad Bethesda",
-      "acronym": "UNIBETH",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "ubi",
-      "label": "Universidad Boliviana de Informática",
-      "acronym": "UBI",
-      "locations": {
-        "chuquisaca": [
-          "Sucre"
-        ],
-        "la-paz": [
-          "La Paz",
-          "El Alto"
-        ]
-      }
-    },
-    {
-      "id": "unicen",
-      "label": "Universidad Central",
-      "acronym": "UNICEN",
-      "locations": {
-        "cochabamba": [
-          "Cochabamba"
-        ],
-        "la-paz": [
-          "La Paz"
-        ],
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "ucebol",
-      "label": "Universidad Cristiana de Bolivia",
-      "acronym": "UCEBOL",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
+        "oruro": [
+          "Oruro"
         ]
       }
     },
@@ -257,151 +92,6 @@
         ],
         "oruro": [
           "Oruro"
-        ]
-      }
-    },
-    {
-      "id": "unab",
-      "label": "Universidad de la Amazonía Boliviana",
-      "acronym": "UNAB",
-      "locations": {
-        "beni": [
-          "Riberalta",
-          "Guayaramerín"
-        ]
-      }
-    },
-    {
-      "id": "ucordillera",
-      "label": "Universidad de la Cordillera",
-      "acronym": "U Cordillera",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "udelosandes",
-      "label": "Universidad de Los Andes",
-      "acronym": "UDLA",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ],
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "ueb",
-      "label": "Universidad Evangélica Boliviana",
-      "acronym": "UEB",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "ulasalle",
-      "label": "Universidad La Salle",
-      "acronym": "ULS",
-      "locations": {
-        "la-paz": [
-          "La Paz",
-          "El Alto"
-        ]
-      }
-    },
-    {
-      "id": "ulat",
-      "label": "Universidad Latinoamericana",
-      "acronym": "ULAT",
-      "locations": {
-        "cochabamba": [
-          "Cochabamba"
-        ]
-      }
-    },
-    {
-      "id": "uloyola",
-      "label": "Universidad Loyola",
-      "acronym": "UL",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "uno",
-      "label": "Universidad Nacional del Oriente",
-      "acronym": "UNO",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra",
-          "Montero"
-        ],
-        "cochabamba": [
-          "Cochabamba"
-        ]
-      }
-    },
-    {
-      "id": "une",
-      "label": "Universidad Nacional Ecológica",
-      "acronym": "UNE",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "unslp",
-      "label": "Universidad Nuestra Señora de La Paz",
-      "acronym": "UNSLP",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "nur",
-      "label": "Universidad NUR",
-      "acronym": "NUR",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ],
-        "cochabamba": [
-          "Cochabamba"
-        ],
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "udi",
-      "label": "Universidad para el Desarrollo y la Innovación",
-      "acronym": "UDI",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "upieb",
-      "label": "Universidad para la Investigación Estratégica en Bolivia",
-      "acronym": "U-PIEB",
-      "locations": {
-        "la-paz": [
-          "La Paz"
         ]
       }
     },
@@ -435,115 +125,9 @@
       }
     },
     {
-      "id": "cumbre",
-      "label": "Universidad Privada Cumbre",
-      "acronym": "UPC",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "ucatec",
-      "label": "Universidad Privada de Ciencias Administrativas y Tecnológicas",
-      "acronym": "UCATEC",
-      "locations": {
-        "cochabamba": [
-          "Cochabamba"
-        ]
-      }
-    },
-    {
-      "id": "unior",
-      "label": "Universidad Privada de Oruro",
-      "acronym": "UNIOR",
-      "locations": {
-        "oruro": [
-          "Oruro"
-        ]
-      }
-    },
-    {
-      "id": "upsa",
-      "label": "Universidad Privada de Santa Cruz de la Sierra",
-      "acronym": "UPSA",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "upch",
-      "label": "Universidad Privada del Chaco",
-      "acronym": "UPCH",
-      "locations": {
-        "tarija": [
-          "Yacuiba"
-        ]
-      }
-    },
-    {
-      "id": "univalle",
-      "label": "Universidad Privada del Valle",
-      "acronym": "Univalle",
-      "locations": {
-        "cochabamba": [
-          "Cochabamba"
-        ],
-        "la-paz": [
-          "La Paz"
-        ],
-        "chuquisaca": [
-          "Sucre"
-        ],
-        "beni": [
-          "Trinidad"
-        ],
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "upds",
-      "label": "Universidad Privada Domingo Savio",
-      "acronym": "UPDS",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ],
-        "tarija": [
-          "Tarija"
-        ],
-        "potosi": [
-          "Potosí"
-        ],
-        "cochabamba": [
-          "Cochabamba"
-        ],
-        "la-paz": [
-          "La Paz"
-        ],
-        "beni": [
-          "Trinidad"
-        ],
-        "chuquisaca": [
-          "Sucre"
-        ],
-        "oruro": [
-          "Oruro"
-        ],
-        "pando": [
-          "Cobija"
-        ]
-      }
-    },
-    {
       "id": "unifranz",
       "label": "Universidad Privada Franz Tamayo",
-      "acronym": "Unifranz",
+      "acronym": "UNIFRANZ",
       "locations": {
         "la-paz": [
           "La Paz",
@@ -554,67 +138,6 @@
         ],
         "santa-cruz": [
           "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "uta",
-      "label": "Universidad Privada Indígena Tawantinsuyu Ajlla",
-      "acronym": "UTA",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "ureal",
-      "label": "Universidad Real de la Cámara Nacional de Comercio",
-      "acronym": "UREAL",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "usb",
-      "label": "Universidad Salesiana de Bolivia",
-      "acronym": "USB",
-      "locations": {
-        "la-paz": [
-          "La Paz",
-          "El Alto"
-        ],
-        "santa-cruz": [
-          "Camiri"
-        ],
-        "cochabamba": [
-          "Cochabamba"
-        ]
-      }
-    },
-    {
-      "id": "usfa",
-      "label": "Universidad Privada San Francisco de Asís",
-      "acronym": "USFA",
-      "locations": {
-        "la-paz": [
-          "La Paz",
-          "El Alto"
-        ],
-        "potosi": [
-          "Tupiza"
-        ]
-      }
-    },
-    {
-      "id": "usip",
-      "label": "Universidad Simón I. Patiño",
-      "acronym": "USIP",
-      "locations": {
-        "cochabamba": [
-          "Cochabamba"
         ]
       }
     },
@@ -624,17 +147,20 @@
       "acronym": "UNITEPC",
       "locations": {
         "cochabamba": [
-          "Cochabamba"
+          "Cochabamba",
+          "Ivirgarzama"
         ],
         "la-paz": [
           "El Alto"
         ],
         "santa-cruz": [
-          "Santa Cruz de la Sierra"
+          "Santa Cruz de la Sierra",
+          "Puerto Quijarro"
         ],
         "beni": [
           "Trinidad",
-          "Riberalta"
+          "Riberalta",
+          "Guayaramerín"
         ],
         "pando": [
           "Cobija"
@@ -642,82 +168,28 @@
       }
     },
     {
-      "id": "utepsa",
-      "label": "Universidad Tecnológica Privada de Santa Cruz S.A.",
-      "acronym": "UTEPSA",
-      "locations": {
-        "santa-cruz": [
-          "Santa Cruz de la Sierra"
-        ]
-      }
-    },
-    {
-      "id": "utb",
-      "label": "Universidad Tecnológica Boliviana",
-      "acronym": "UTB",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "uub",
-      "label": "Universidad Unión Bolivariana",
-      "acronym": "UUB",
-      "locations": {
-        "la-paz": [
-          "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "unibol-aymara",
-      "label": "Universidad Indígena Boliviana Aymara Tupak Katari",
-      "acronym": "UNIBOL Aymara",
-      "locations": {
-        "la-paz": [
-          "Warisata"
-        ]
-      }
-    },
-    {
-      "id": "unibol-quechua",
-      "label": "Universidad Indígena Boliviana Quechua Casimiro Huanca",
-      "acronym": "UNIBOL Quechua",
+      "id": "uab",
+      "label": "Universidad Adventista de Bolivia",
+      "acronym": "UAB",
       "locations": {
         "cochabamba": [
-          "Chimoré"
+          "Vinto"
         ]
       }
     },
     {
-      "id": "unibol-guarani",
-      "label": "Universidad Indígena Boliviana Guaraní y Pueblos de Tierras Bajas Apiaguaiki Tüpa",
-      "acronym": "UNIBOL Guaraní",
+      "id": "unicen",
+      "label": "Universidad Central",
+      "acronym": "UNICEN",
       "locations": {
-        "chuquisaca": [
-          "Macharetí"
-        ]
-      }
-    },
-    {
-      "id": "unipol",
-      "label": "Universidad Policial Mariscal Antonio José de Sucre",
-      "acronym": "UNIPOL",
-      "locations": {
+        "cochabamba": [
+          "Cochabamba"
+        ],
         "la-paz": [
           "La Paz"
-        ]
-      }
-    },
-    {
-      "id": "umfa",
-      "label": "Universidad Militar de las Fuerzas Armadas Mariscal Bernardino Bilbao Rioja",
-      "acronym": "UMFA",
-      "locations": {
-        "la-paz": [
-          "La Paz"
+        ],
+        "santa-cruz": [
+          "Santa Cruz de la Sierra"
         ]
       }
     }
