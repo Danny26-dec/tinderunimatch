@@ -110,7 +110,7 @@ test('Detalle y PDF de estudiante reúnen el historial real con secciones vacía
  await assert.rejects(()=>call('detail',{uid:a.uid},b),{status:403});
  const detail=await call('detail',{uid:a.uid});
  const sections=Object.fromEntries(detail.sections.map(section=>[section.title,section.rows]));
- assert.equal(Object.keys(sections).length,14);
+ assert.equal(Object.keys(sections).length,15);
  assert.ok(sections['DATOS PERSONALES'].some(r=>r.label==='Fecha de nacimiento'&&r.value==='2000-01-01'));
  assert.ok(sections['LIKES ENVIADOS'].some(r=>r.value.includes(b.uid+'@example.test')));
  assert.equal(sections['LIKES RECIBIDOS'][0].value,'No tiene Likes recibidos.');
