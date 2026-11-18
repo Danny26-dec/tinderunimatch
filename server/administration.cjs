@@ -25,7 +25,11 @@ if(path==='/admin/users/list'){
 }
 check(typeof b.uid==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(b.uid),'Cuenta inválida.',400);
 if(path==='/admin/users/photo'){check(media,'Servicio de fotos no disponible.',503);const bytes=await media.readPhoto(b.uid,b.id);await db.collection('auditLogs').add({actorUid:i.uid,action:'profile_content_viewed',targetId:b.uid,outcome:'success',timestamp:now()});return bytes;}
-if(path==='/admin/users/detail'){const [u,p]=await db.getAll(db.doc('users/'+b.uid),db.doc('profiles/'+b.uid));check(u.exists,'Cuenta no disponible.',404);return {user:safe(b.uid,u.data(),p.data())};}
+if(path==='/admin/users/detail'){
+ const [u,p,staff]=await db.getAll(db.doc('users/'+b.uid),db.doc('profiles/'+b.uid),db.doc('staff/'+b.uid));
+ check(u.exists&&!['deleting','deleted'].includes(u.get('status')),'Cuenta no disponible.',404);
+ return {user:{...safe(b.uid,u.data(),p.data()),protected:b.uid===i.uid||staff.get('owner')===true||staff.get('active')===true&&!fullAdministration(i.staff)}};
+}
 if(path==='/admin/users/action'){
 check(['suspend','reactivate','block','unblock','restrictProfile','restoreProfile'].includes(b.action),'Medida inválida.',400);check(typeof b.reason==='string'&&b.reason.trim().length>=3&&b.reason.trim().length<=1000,'Indica un motivo entre 3 y 1000 caracteres.',400);check(typeof b.requestId==='string'&&/^[a-f0-9]{32}$/.test(b.requestId),'Solicitud inválida.',400);check(b.uid!==i.uid,'No puedes aplicar esta medida a tu propia cuenta.',403);const target=await auth.getUser(b.uid);check(target.customClaims?.owner!==true,'La cuenta propietaria está protegida.',403);
 const operation=db.doc('accountActions/'+crypto.createHash('sha256').update(i.uid+':'+b.requestId).digest('hex')),fingerprint=JSON.stringify([b.uid,b.action,b.reason.trim()]);

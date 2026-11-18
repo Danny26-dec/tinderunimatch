@@ -18,12 +18,21 @@ String reportStatus(String value) =>
       'pending': 'Pendiente',
       'in_review': 'En revisión',
       'resolved': 'Resuelta',
+      'rejected': 'Rechazada',
     }[value] ??
     'Estado no disponible';
 typedef ReportRequest = Future<Map<String, dynamic>> Function(
   String,
   Map<String, dynamic>,
 );
+const _officialChatReasons = [
+  'Acoso',
+  'Mensajes inapropiados',
+  'Amenazas',
+  'Perfil falso',
+  'Comportamiento ofensivo',
+  'Otros',
+];
 
 Future<void> showReportDialog(
   BuildContext context, {
@@ -172,14 +181,22 @@ class _ReportDialogState extends State<_ReportDialog> {
                   );
                 }
                 if (!s.hasData) return const LinearProgressIndicator();
-                final rows = s.data!.where((d) => d['enabled'] == true).toList()
-                  ..sort(
-                    (a, b) => a['label'] == 'Otros'
-                        ? 1
-                        : b['label'] == 'Otros'
-                        ? -1
-                        : (a['label'] as String).compareTo(b['label']),
-                  );
+                final rows =
+                    s.data!
+                        .where(
+                          (d) =>
+                              d['enabled'] == true &&
+                              (widget.reasons != null ||
+                                  _officialChatReasons.contains(d['label'])),
+                        )
+                        .toList()
+                      ..sort(
+                        (a, b) => a['label'] == 'Otros'
+                            ? 1
+                            : b['label'] == 'Otros'
+                            ? -1
+                            : (a['label'] as String).compareTo(b['label']),
+                      );
                 return CompactDropdown<String>(
                   initialValue: reasonId,
                   decoration: const InputDecoration(labelText: 'Motivo'),

@@ -154,17 +154,12 @@ class _AccountViewsState extends State<AccountViews> {
           Expanded(
             child: current == 'estudiante'
                 ? StudentHome(key: ValueKey(widget.user.uid))
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: AdminPanel(
-                      key: ValueKey(current),
-                      superadmin:
-                          s.data!['fullAdministration'] == true ||
-                          s.data!['role'] == 'superadministrador',
-                      permissions: Set<String>.from(
-                        s.data!['permissions'] ?? [],
-                      ),
-                    ),
+                : AdminPanel(
+                    key: ValueKey(current),
+                    superadmin:
+                        s.data!['fullAdministration'] == true ||
+                        s.data!['role'] == 'superadministrador',
+                    permissions: Set<String>.from(s.data!['permissions'] ?? []),
                   ),
           ),
         ],

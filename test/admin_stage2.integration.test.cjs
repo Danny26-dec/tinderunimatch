@@ -1,0 +1,122 @@
+const {test,before,after} = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const {createAdminStage2} = require('../server/admin_stage2.cjs');
+const {createReports} = require('../server/reports.cjs');
+const {academicSelection} = require('../server/academic.cjs');
+
+process.env.MATCHU_ENV='emulator';
+const {db,FieldValue:F} = require('../server/firebase.cjs').services();
+const stage = createAdminStage2({db,F});
+const reports = createReports({db,F,provider:{}});
+const staff = {active:true,role:'administrador',owner:true,displayName:'Administradora de QA'};
+const admin = {uid:'stage2-qa-admin',staff,token:{role:'administrador'},user:{displayName:staff.displayName}};
+const a = {uid:'stage2-qa-ana',staff:null,token:{},user:{displayName:'Ana Flores'}};
+const b = {uid:'stage2-qa-bruno',staff:null,token:{},user:{displayName:'Bruno Paz'}};
+const c = {uid:'stage2-qa-celia',staff:null,token:{},user:{displayName:'Celia Flores'}};
+const date = new Date('2026-05-17T14:30:00Z');
+const academics = {departmentId:'cochabamba',universityId:'univalle',careerId:'ingenieria-de-sistemas'};
+const call = (name,body={},actor=admin)=>stage.route('/admin/stage2/'+name,body,actor);
+const report = (name,body,actor=admin)=>reports.route('/reports/'+name,body,actor);
+const nonce = ()=>crypto.randomBytes(16).toString('hex');
+
+before(async()=>{
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
+ const rows={
+  ['staff/'+admin.uid]:staff,['users/'+admin.uid]:{status:'active',createdAt:date},
+  'academicCatalog/department--cochabamba':{label:'Cochabamba',enabled:true},
+  'academicCatalog/university--univalle':{label:'Universidad Privada del Valle',acronym:'UNIVALLE',enabled:true,locations:{cochabamba:['Cochabamba']}},
+  'academicCatalog/offering--univalle--cochabamba':{departmentId:'cochabamba',universityId:'univalle',enabled:true,
+   careers:{'ingenieria-de-sistemas':'Ingeniería de Sistemas',medicina:'Medicina'}},
+  'categories/stage2-qa-reason':{type:'reportReason',label:'Acoso',enabled:true},
+  'matches/stage2-qa-match':{members:[a.uid,b.uid],createdAt:date,lastMessagePreview:'CHAT PRIVADO QA'},
+  'matches/stage2-qa-match/messages/private':{senderUid:a.uid,text:'CHAT PRIVADO QA',createdAt:date},
+  'matches/stage2-qa-empty-match':{members:[a.uid,c.uid],createdAt:date},
+  'messageEvents/stage2-qa-one':{uid:a.uid,matchId:'stage2-qa-match',createdAt:date},
+  'messageEvents/stage2-qa-two':{uid:b.uid,matchId:'stage2-qa-match',createdAt:new Date(+date+2000)},
+  'interactionEvents/stage2-qa-like':{uid:a.uid,targetUid:b.uid,kind:'like',createdAt:date},
+  'interactionEvents/stage2-qa-pass':{uid:b.uid,targetUid:c.uid,kind:'pass',createdAt:date},
+ };
+ for(const actor of [a,b,c]){
+  rows['users/'+actor.uid]={displayName:actor.user.displayName,email:actor.uid+'@example.test',
+   dob:'2000-01-01',status:'active',createdAt:date};
+  rows['profiles/'+actor.uid]={displayName:actor.user.displayName,gender:actor===b?'Hombre':'Mujer',
+   ...academics,careerId:actor===b?'medicina':academics.careerId,verificationStatus:'approved',visible:true,eligible:true};
+ }
+ const batch=db.batch();for(const [path,value] of Object.entries(rows))batch.set(db.doc(path),value);
+ await batch.commit();
+});
+after(()=>db.terminate());
+
+test('Usuarios, Dashboard y Reportes combinan filtros sobre la misma fuente',async()=>{
+ await assert.rejects(()=>call('dashboard',{},a),{status:403});
+ const users=await call('students',{query:'flores',...academics,status:'active'});
+ assert.deepEqual(users.items.map(u=>u.name),['Ana Flores','Celia Flores']);
+ assert.equal((await call('students',{query:'BRUNO',...academics})).total,0);
+ const filters={type:'students',...academics};
+ const preview=await call('preview',filters);
+ assert.equal(preview.counts.students,2);
+ assert.deepEqual(preview.items.map(u=>u.id).sort(),[a.uid,c.uid].sort());
+ assert.ok(preview.filters.includes('Carrera: Ingeniería de Sistemas'));
+ assert.equal((await call('dashboard',academics)).counts.students,2);
+ const pdf=await call('pdf',filters);
+ assert.equal(pdf.contentType,'application/pdf');
+ assert.equal(pdf.bytes.subarray(0,5).toString(),'%PDF-');
+ const general=await call('preview',{type:'general'});
+ assert.ok(general.sections.activity.some(row=>row.action==='report_exported_pdf'));
+ assert.equal(general.charts.matches.length,2);
+});
+
+test('Universidades e Interacciones conservan identificadores y hacen visible el nuevo catálogo',async()=>{
+ const university=await call('save',{type:'university',label:'Universidad exclusiva QA',acronym:'UQA',departmentId:'cochabamba'});
+ const course=await call('save',{type:'career',label:'Computación de QA',departmentId:'cochabamba',universityId:university.id});
+ await call('save',{type:'career',id:course.id,label:'Ingeniería de QA',departmentId:'cochabamba',universityId:university.id});
+ const selection=await db.runTransaction(tx=>academicSelection(tx,db,{
+  departmentId:'cochabamba',universityId:university.id,careerId:course.id,
+ },{}));
+ assert.equal(selection.career,'Ingeniería de QA');
+ assert.equal(selection.careerId,course.id);
+ await assert.rejects(()=>call('save',{type:'career',label:'Ingeniería de QA',departmentId:'cochabamba',universityId:university.id}),{status:409});
+ const category=await call('save',{type:'category',label:'Categoría de QA'});
+ const interest=await call('save',{type:'interest',categoryId:category.id,label:'Interés de QA'});
+ await db.doc('preferences/'+a.uid).set({interests:['Interés de QA']});
+ await call('save',{type:'interest',id:interest.id,categoryId:category.id,label:'Interés corregido de QA'});
+ const catalog=await call('catalog');
+ assert.ok(catalog.interests.find(row=>row.id===interest.id&&row.categoryId===category.id));
+ assert.ok(catalog.universities.find(row=>row.id==='univalle'));
+ const detail=await call('detail',{uid:a.uid});
+ assert.deepEqual(detail.student.interests,['Interés corregido de QA']);
+ assert.deepEqual(detail.student.categories,['Categoría de QA']);
+});
+
+test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido privado',async()=>{
+ const like=await call('interactions',{type:'like',query:'bruno',from:'2026-05-17',to:'2026-05-17'});
+ assert.equal(like.total,1);assert.equal(like.items[0].sent,1);assert.equal(like.items[0].received,1);
+ assert.equal((await call('interactions',{type:'pass',query:'celia'})).total,1);
+ const matches=await call('interactions',{type:'matches',query:'ana'});
+ assert.deepEqual(matches.overview,{matches:2,withConversation:1,withoutConversation:1,messages:2,average:2,percentage:50});
+ const chat=await call('interactions',{type:'conversations',query:'ana'});
+ assert.deepEqual(chat.items[0].participation.map(p=>p.count),[1,1]);
+ assert.equal(chat.items[0].last,'2026-05-17T14:30:02.000Z');
+ assert.ok(!JSON.stringify(chat).includes('CHAT PRIVADO QA'));
+ assert.equal((await call('interactions',{type:'matches',from:'2026-05-18'})).total,0);
+});
+
+test('Denuncias registran revisión y sanción temporal idempotente con historial y auditoría',async()=>{
+ const submitted=await report('submit',{targetUid:b.uid,reasonId:'stage2-qa-reason',requestId:nonce()},a);
+ const listed=await report('moderation-list',{status:'pending',query:'bruno',reasonId:'stage2-qa-reason'});
+ assert.equal(listed.items[0].id,submitted.id);
+ await assert.rejects(()=>report('moderate',{id:submitted.id,action:'review',reason:'',requestId:nonce()}),{status:400});
+ await report('moderate',{id:submitted.id,action:'review',reason:'Revisión de control',requestId:nonce()});
+ const decision={id:submitted.id,action:'temporary',days:3,reason:'Sanción aislada de control',requestId:nonce()};
+ await assert.rejects(()=>report('moderate',decision,a),{status:403});
+ await report('moderate',decision);
+ await report('moderate',decision);
+ const target=await db.doc('users/'+b.uid).get();
+ assert.equal(target.get('status'),'suspended');
+ assert.ok(target.get('sanction').until.toMillis()>Date.now()+2*86400000);
+ const resolved=await report('moderation-list',{status:'resolved',query:'ana'});
+ assert.deepEqual(resolved.items[0].history.map(h=>h.action),['review','temporary']);
+ stage.invalidate();
+ assert.equal((await call('dashboard')).counts.sanctions,1);
+});

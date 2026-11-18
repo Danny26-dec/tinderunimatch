@@ -14,7 +14,8 @@ async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmail
   tx.update(requestRef,{status,reason:status==='rejected'?reason.trim():'',reviewerUid:actorUid,reviewedAt:F.serverTimestamp()});
   tx.update(profileRef,{verificationStatus:status,eligible,visible:profile.visible===true&&eligible,updatedAt:F.serverTimestamp()});
   tx.create(db.doc('notifications/'+id+'_review'),{recipientUid:request.uid,type:'verification',entityId:id,title:status==='approved'?'Carnet aprobado':'Carnet rechazado',body:status==='approved'?'Tu carnet fue aprobado. Completa los demás requisitos para activar tu perfil.':reason.trim(),createdAt:F.serverTimestamp(),readAt:null});
-  tx.create(db.collection('auditLogs').doc(),{actorUid,action:'verification_'+status,targetId:id,outcome:'success',timestamp:F.serverTimestamp()});
+  tx.create(db.collection('auditLogs').doc(),{actorUid,action:'verification_'+status,targetId:id,
+   reason:status==='rejected'?reason.trim():'',outcome:'success',timestamp:F.serverTimestamp()});
   return {ok:true};
  });
 }

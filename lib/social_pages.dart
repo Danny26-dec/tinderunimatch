@@ -377,7 +377,13 @@ class PreferencesPage extends StatefulWidget {
 
 class _PreferencesPageState extends State<PreferencesPage> {
   late final categoryStreams = {
-    for (final type in ['career', 'interests', 'hobbies', 'intention'])
+    for (final type in [
+      'career',
+      'interests',
+      'interestCategory',
+      'hobbies',
+      'intention',
+    ])
       type: FirebaseFirestore.instance
           .collection('categories')
           .where('type', isEqualTo: type)
@@ -781,10 +787,13 @@ class _PreferencesPageState extends State<PreferencesPage> {
             );
           }
 
-          return Wrap(
+          Widget choices(
+            Iterable<String> entries, {
+            bool customOption = false,
+          }) => Wrap(
             spacing: 6,
             children: [
-              ...names
+              ...entries
                   .where((n) => !selections[key]!.contains(n))
                   .map(
                     (n) => ActionChip(
@@ -792,12 +801,66 @@ class _PreferencesPageState extends State<PreferencesPage> {
                       onPressed: busy ? null : () => addSelection(key, n),
                     ),
                   ),
-              ActionChip(
-                label: Text(key == 'hobbies' ? 'Otros…' : 'Otros'),
-                avatar: const Icon(Icons.add, size: 16),
-                onPressed: busy ? null : () => custom(key),
-              ),
+              if (customOption)
+                ActionChip(
+                  label: Text(key == 'hobbies' ? 'Otros…' : 'Otros'),
+                  avatar: const Icon(Icons.add, size: 16),
+                  onPressed: busy ? null : () => custom(key),
+                ),
             ],
+          );
+          if (key != 'interests' || widget.categoryValues != null) {
+            return choices(names, customOption: true);
+          }
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: categoryStreams['interestCategory'],
+            builder: (context, categories) {
+              final groups =
+                  categories.data?.docs
+                      .where((d) => d.data()['enabled'] == true)
+                      .toList() ??
+                  [];
+              if (groups.isEmpty) return choices(names, customOption: true);
+              groups.sort(
+                (a, b) =>
+                    '${a.data()['label']}'.compareTo('${b.data()['label']}'),
+              );
+              final ids = groups.map((group) => group.id).toSet();
+              final catalog =
+                  s.data?.docs
+                      .where(
+                        (d) =>
+                            d.data()['enabled'] == true &&
+                            ids.contains(d.data()['categoryId']),
+                      )
+                      .map((d) => d.data())
+                      .toList() ??
+                  [];
+              final grouped = catalog.map((d) => d['label']).toSet();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  choices(
+                    names.where((name) => !grouped.contains(name)),
+                    customOption: true,
+                  ),
+                  for (final category in groups) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      category.data()['label'],
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    choices(
+                      catalog
+                          .where((d) => d['categoryId'] == category.id)
+                          .map((d) => d['label'] as String)
+                          .toList()
+                        ..sort(),
+                    ),
+                  ],
+                ],
+              );
+            },
           );
         },
       ),

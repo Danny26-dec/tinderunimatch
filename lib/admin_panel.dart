@@ -1,70 +1,57 @@
-import 'insights_pages.dart';
-import 'administration_pages.dart';
-import 'reports_pages.dart';
-import 'match_visuals.dart';
-
 import 'package:flutter/material.dart';
 
+import 'admin_catalog_page.dart';
+import 'admin_data_pages.dart';
+import 'admin_moderation_pages.dart';
+import 'admin_stage2_widgets.dart';
+import 'administration_pages.dart' show AdministrationSearchBar;
+import 'auth_service.dart';
 import 'backend.dart';
-import 'category_list.dart';
-import 'event_time.dart';
-import 'card_review_dialog.dart';
-
-String permissionLabel(dynamic value) =>
-    const {
-      'categories': 'Categorías',
-      'verifications': 'Revisión de carnets',
-      'team': 'Consultar equipo',
-      'audit': 'Consultar auditoría',
-      'security': 'Eventos de seguridad',
-      'reports': 'Gestionar denuncias',
-      'users': 'Gestionar usuarios y moderación',
-      'dashboard': 'Consultar panel general',
-      'operationalReports': 'Generar reportes operativos',
-    }[value] ??
-    'Permiso de equipo';
-String eventLabel(dynamic value) =>
-    const {
-      'profile_saved': 'Perfil actualizado',
-      'staff_granted': 'Acceso del equipo autorizado',
-      'staff_revoked': 'Privilegios y sesiones revocados',
-      'categories_seeded': 'Categorías iniciales configuradas',
-      'official_categories_seeded': 'Categorías oficiales configuradas',
-      'category_saved': 'Categoría actualizada',
-      'photo_uploaded': 'Fotografía guardada',
-      'card_submitted': 'Carnet enviado para revisión',
-      'verification_approved': 'Carnet aprobado',
-      'verification_rejected': 'Carnet rechazado',
-      'private_card_access_authorized': 'Acceso autorizado al carnet privado',
-      'login_verified': 'Inicio de sesión verificado',
-      'logout_requested': 'Cierre de sesión solicitado',
-      'access_denied': 'Acceso rechazado',
-      'report_submitted': 'Denuncia recibida',
-      'report_review_started': 'Revisión de denuncia iniciada',
-      'report_resolved': 'Denuncia resuelta',
-      'report_generated': 'Informe generado',
-      'report_exported_pdf': 'Informe PDF exportado',
-      'report_evidence_access': 'Evidencia privada de denuncia consultada',
-    }[value] ??
-    'Actividad registrada';
-String verificationLabel(dynamic value) =>
-    const {
-      'pending': 'Pendiente',
-      'approved': 'Aprobado',
-      'rejected': 'Rechazado',
-    }[value] ??
-    'Estado no disponible';
+import 'match_visuals.dart';
 
 const adminModules = [
-  'Panel general',
+  'Dashboard',
   'Usuarios',
-  'Denuncias',
+  'Universidades',
   'Verificaciones',
-  'Categorías',
-  'Eventos de seguridad',
-  'Equipo y auditoría',
+  'Interacciones',
+  'Matches y chat',
+  'Denuncias',
   'Reportes',
 ];
+const _icons = [
+  Icons.dashboard_outlined,
+  Icons.people_outline,
+  Icons.school_outlined,
+  Icons.verified_user_outlined,
+  Icons.swap_horiz,
+  Icons.chat_bubble_outline,
+  Icons.flag_outlined,
+  Icons.description_outlined,
+];
+const _permissions = [
+  'dashboard',
+  'users',
+  'categories',
+  'verifications',
+  'dashboard',
+  'dashboard',
+  'reports',
+  'operationalReports',
+];
+const _academic = {
+  'university': 'Universidades',
+  'career': 'Carreras',
+  'department': 'Departamentos',
+};
+const _interactions = {
+  'like': 'Like',
+  'pass': 'Pass',
+  'matches': 'Match',
+  'category': 'Categorías de intereses',
+  'interest': 'Intereses',
+};
+const _chat = {'matches': 'Matches', 'conversations': 'Conversaciones'};
 
 class AdminPanel extends StatefulWidget {
   const AdminPanel({
@@ -72,446 +59,338 @@ class AdminPanel extends StatefulWidget {
     required this.superadmin,
     this.permissions = const {},
     this.request = Backend.call,
+    this.logout,
   });
-  final AdministrationRequest request;
+  final AdminRequest request;
   final bool superadmin;
   final Set<String> permissions;
+  final Future<void> Function()? logout;
   @override
   State<AdminPanel> createState() => _AdminPanelState();
 }
 
 class _AdminPanelState extends State<AdminPanel> {
-  String selected = 'Equipo y auditoría', message = '';
-  String userQuery = '';
+  late int selected;
+  String academic = 'university',
+      interactions = 'like',
+      chat = 'matches',
+      query = '';
   int searchVersion = 0;
-  bool busy = false, failed = false;
-  List<dynamic> rows = [];
-  String status = 'pending', type = 'career', role = 'administrador';
-  String? cursor;
-  bool audit = false;
-  final email = TextEditingController(), label = TextEditingController();
-  final granted = <String>{};
-  bool has(String permission) =>
-      widget.superadmin || widget.permissions.contains(permission);
-  bool moduleAllowed(String module) => switch (module) {
-    'Verificaciones' => has('verifications'),
-    'Denuncias' => has('reports'),
-    'Usuarios' => has('users'),
-    'Panel general' => has('dashboard'),
-    'Reportes' => has('operationalReports'),
-    'Reportes avanzados' ||
-    'Estadísticas y gráficos' ||
-    'Informes PDF' => widget.superadmin,
-    'Categorías' => has('categories'),
-    'Eventos de seguridad' => has('security'),
-    'Equipo y auditoría' => has('team') || has('audit'),
-    _ => true,
-  };
+  Map<String, dynamic> catalog = {};
+  String? catalogError;
+  bool catalogBusy = false;
+
+  bool has(String p) => widget.superadmin || widget.permissions.contains(p);
+  bool allowed(int n) =>
+      n == 4 ? has('dashboard') || has('categories') : has(_permissions[n]);
+
   @override
   void initState() {
     super.initState();
-    if (!has('team') && !has('audit')) {
-      selected = has('users')
-          ? 'Usuarios'
-          : has('reports')
-          ? 'Denuncias'
-          : has('verifications')
-          ? 'Verificaciones'
-          : has('categories')
-          ? 'Categorías'
-          : has('security')
-          ? 'Eventos de seguridad'
-          : 'Panel general';
-    } else {
-      audit = !has('team');
+    selected = List.generate(
+      adminModules.length,
+      (i) => i,
+    ).firstWhere(allowed, orElse: () => 0);
+    if (!has('dashboard')) interactions = 'category';
+    if (['dashboard', 'users', 'categories', 'operationalReports'].any(has)) {
+      refreshCatalog().ignore();
     }
-    load();
   }
 
-  @override
-  void dispose() {
-    email.dispose();
-    label.dispose();
-    super.dispose();
-  }
-
-  Future<void> run(Future<void> Function() task) async {
+  Future<void> refreshCatalog() async {
     setState(() {
-      busy = true;
-      failed = false;
-      message = '';
+      catalogBusy = true;
+      catalogError = null;
     });
     try {
-      await task();
+      final response = await widget.request('$adminPath/catalog', {});
+      if (mounted) setState(() => catalog = response);
+    } catch (e) {
+      if (mounted) setState(() => catalogError = '$e');
+      rethrow;
+    } finally {
+      if (mounted) setState(() => catalogBusy = false);
+    }
+  }
+
+  Future<void> logout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cerrar sesión'),
+        content: const Text('¿Quieres cerrar tu sesión en MatchU?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      await (widget.logout ?? AuthService().logout)();
     } catch (e) {
       if (mounted) {
-        setState(() {
-          message = '$e';
-          failed = true;
-        });
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
-    } finally {
-      if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> load({bool more = false}) async {
-    final requestedModule = selected;
-    if (!more && mounted) {
-      setState(() {
-        rows = [];
-        cursor = null;
-      });
+  Widget module() {
+    if (!allowed(selected)) {
+      return const Text(
+        'Tu cuenta no tiene permisos para consultar estos módulos.',
+      );
     }
-    await run(() async {
-      Map<String, dynamic> result = {};
-      if (requestedModule == 'Equipo y auditoría') {
-        result = await widget.request(
-          audit ? '/audit/list' : '/staff/list',
-          more ? {'cursor': cursor} : {},
-        );
-      }
-      if (selected == 'Eventos de seguridad') {
-        result = await Backend.call(
-          '/security/list',
-          more ? {'cursor': cursor} : {},
-        );
-      }
-      if (selected == 'Verificaciones') {
-        result = await Backend.call('/verifications/list', {
-          'status': status,
-          if (more) 'cursor': cursor,
-        });
-      }
-      if (mounted && selected == requestedModule) {
-        setState(() {
-          rows = more ? [...rows, ...?result['items']] : result['items'] ?? [];
-          cursor = result['cursor']?.toString();
-          message = result['coverage'] ?? '';
-        });
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final modules = [...adminModules];
-    if (widget.superadmin) {
-      modules[7] = 'Reportes avanzados';
-      modules.addAll(['Estadísticas y gráficos', 'Informes PDF']);
-    }
+    final hasCatalogError =
+        [1, 2, 4, 5, 7].contains(selected) && catalogError != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: AdministrationSearchBar(
-              enabled: has('users'),
-              onSearch: (query) {
-                setState(() {
-                  userQuery = query;
-                  searchVersion++;
-                  selected = 'Usuarios';
-                  rows = [];
-                  message = '';
-                });
-              },
-            ),
-          ),
+        Text(
+          adminModules[selected],
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
-        const SizedBox(height: 12),
-        CompactDropdown<String>(
-          initialValue: selected,
-          items: modules
-              .map(
-                (m) => DropdownMenuItem(
-                  value: m,
-                  enabled: moduleAllowed(m),
-                  child: Text(m),
-                ),
-              )
-              .toList(),
-          onChanged: (v) {
-            setState(() {
-              selected = v!;
-              rows = [];
-              cursor = null;
-              message = '';
-            });
-            load();
-          },
-        ),
-        const SizedBox(height: 16),
-        if (busy) const LinearProgressIndicator(),
-        if (![
-          'Panel general',
-          'Usuarios',
-          'Denuncias',
-          'Verificaciones',
-          'Categorías',
-          'Eventos de seguridad',
-          'Equipo y auditoría',
-          'Reportes',
-          'Reportes avanzados',
-          'Estadísticas y gráficos',
-          'Informes PDF',
-        ].contains(selected))
-          const Text('Este módulo estará disponible en una próxima etapa.'),
-        if (selected == 'Panel general')
-          AdministrationDashboard(request: widget.request),
-        if (selected == 'Usuarios')
-          AdministrationUsers(
-            key: ValueKey(searchVersion),
-            initialQuery: userQuery,
-            showSearch: false,
+        const SizedBox(height: 14),
+        if (hasCatalogError) ...[
+          Text(catalogError!),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => refreshCatalog().ignore(),
+              child: const Text('Recargar catálogos'),
+            ),
+          ),
+        ],
+        if ([1, 2, 4, 5, 7].contains(selected) && catalogBusy)
+          const LinearProgressIndicator(),
+        switch (selected) {
+          0 => AdminDashboardPage(request: widget.request),
+          1 => AdminSearchPage(
+            key: ValueKey('users-$searchVersion'),
+            kind: 'students',
+            initialQuery: query,
             request: widget.request,
+            catalog: catalog,
           ),
-        if (selected == 'Reportes')
-          GeneratedReportsPage(advanced: false, request: widget.request),
-        if (selected == 'Reportes avanzados')
-          GeneratedReportsPage(advanced: true, request: widget.request),
-        if (selected == 'Informes PDF')
-          GeneratedReportsPage(
-            advanced: true,
-            pdfOnly: true,
+          2 => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AdminTabs(
+                _academic,
+                academic,
+                (v) => setState(() => academic = v),
+              ),
+              AdminCatalogPage(
+                key: ValueKey(academic),
+                type: academic,
+                catalog: catalog,
+                request: widget.request,
+                refresh: refreshCatalog,
+              ),
+            ],
+          ),
+          3 => AdminModerationPage(
+            key: const ValueKey('verifications'),
             request: widget.request,
+            verifications: true,
           ),
-        if (selected == 'Estadísticas y gráficos')
-          StatisticsPage(request: widget.request),
-        if (selected == 'Denuncias') const ReportsPanel(),
-        if (selected == 'Equipo y auditoría') ...[
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(
-                value: false,
-                label: const Text('Equipo'),
-                enabled: has('team'),
-              ),
-              ButtonSegment(
-                value: true,
-                label: const Text('Auditoría'),
-                enabled: has('audit'),
-              ),
-            ],
-            selected: {audit},
-            onSelectionChanged: (v) {
-              setState(() => audit = v.first);
-              load();
-            },
-          ),
-          if (!audit && widget.superadmin) ...[
-            TextField(
-              controller: email,
-              decoration: const InputDecoration(
-                labelText: 'Correo verificado del integrante',
-              ),
-            ),
-            CompactDropdown<String>(
-              initialValue: role,
-              items: ['administrador']
-                  .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                  .toList(),
-              onChanged: (v) => setState(() => role = v!),
-            ),
-            ...[
-              'categories',
-              'verifications',
-              'team',
-              'audit',
-              'security',
-              'reports',
-              'users',
-              'dashboard',
-              'operationalReports',
-            ].map(
-              (p) => CheckboxListTile(
-                title: Text(permissionLabel(p)),
-                value: granted.contains(p),
-                onChanged: (v) => setState(() {
-                  if (v == true) {
-                    granted.add(p);
-                  } else {
-                    granted.remove(p);
-                  }
-                }),
-              ),
-            ),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : () => run(() async {
-                      await Backend.call('/staff/grant', {
-                        'email': email.text,
-                        'role': role,
-                        'permissions': granted.toList(),
-                      });
-                      if (mounted) {
-                        setState(
-                          () => message = 'Acceso autorizado. El integrante debe iniciar sesión nuevamente.',
-                        );
-                      }
-                    }),
-              child: const Text('Autorizar integrante existente'),
-            ),
-          ],
-        ],
-        if (selected == 'Verificaciones') ...[
-          CompactDropdown<String>(
-            initialValue: status,
-            items: const [
-              DropdownMenuItem(value: 'pending', child: Text('Pendientes')),
-              DropdownMenuItem(value: 'approved', child: Text('Aprobadas')),
-              DropdownMenuItem(value: 'rejected', child: Text('Rechazadas')),
-            ],
-            onChanged: (v) {
-              setState(() => status = v!);
-              load();
-            },
-          ),
-          const Text(
-            'Abre la evidencia privada para aprobar o rechazar. Se requiere poder revisar la imagen y un permiso vigente.',
-          ),
-        ],
-        if (selected == 'Categorías') ...[
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    await Backend.call('/categories/seed');
-                    if (mounted) {
-                      setState(
-                        () => message = 'Categorías iniciales configuradas sin reemplazar las existentes.',
-                      );
-                    }
-                  }),
-            child: const Text('Configurar categorías iniciales'),
-          ),
-          CompactDropdown<String>(
-            initialValue: type,
-            items: const [
-              DropdownMenuItem(value: 'career', child: Text('Carreras')),
-              DropdownMenuItem(value: 'interests', child: Text('Intereses')),
-              DropdownMenuItem(value: 'hobbies', child: Text('Hobbies')),
-              DropdownMenuItem(
-                value: 'reportReason',
-                child: Text('Motivos de denuncia'),
-              ),
-              DropdownMenuItem(value: 'intention', child: Text('Intenciones')),
-            ],
-            onChanged: (v) => setState(() => type = v!),
-          ),
-          TextField(
-            controller: label,
-            decoration: const InputDecoration(labelText: 'Nombre de categoría'),
-          ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () => run(() async {
-                    await Backend.call('/categories/save', {
-                      'type': type,
-                      'label': label.text,
-                      'enabled': true,
-                    });
-                    label.clear();
-                    if (mounted) {
-                      setState(() => message = 'Categoría guardada.');
-                    }
-                  }),
-            child: const Text('Agregar categoría'),
-          ),
-          const Text(
-            'Otros está protegido y aparece al final. La edición de categorías existentes se presenta en el listado.',
-          ),
-          CategoryList(type: type),
-        ],
-        if (selected != 'Categorías' &&
-            [
-              'Equipo y auditoría',
-              'Verificaciones',
-              'Eventos de seguridad',
-            ].contains(selected)) ...[
-          TextButton(
-            onPressed: busy ? null : load,
-            child: const Text('Actualizar'),
-          ),
-          if (rows.isEmpty && !busy && !failed)
-            Text(
-              selected == 'Verificaciones'
-                  ? (status == 'pending'
-                        ? 'No hay verificaciones pendientes.'
-                        : status == 'approved'
-                        ? 'No hay verificaciones aprobadas.'
-                        : 'No hay verificaciones rechazadas.')
-                  : 'No hay registros disponibles.',
-            ),
-          ...rows.map(
-            (r) => Card(
-              child: ListTile(
-                title: Text(
-                  selected == 'Verificaciones'
-                      ? ((r['student'] as Map?)?['displayName'] ??
-                            'Verificación de carnet')
-                      : (r['email'] ?? eventLabel(r['action'])),
+          4 => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AdminTabs(
+                Map.fromEntries(
+                  _interactions.entries.where(
+                    (e) => ['category', 'interest'].contains(e.key)
+                        ? has('categories')
+                        : has('dashboard'),
+                  ),
                 ),
-                onTap: selected == 'Verificaciones' && !busy
-                    ? () async {
-                        final decided = await showDialog<bool>(
-                          context: context,
-                          builder: (_) => CardReviewDialog(
-                            id: r['id'],
-                            pending: r['status'] == 'pending',
-                            student: r['student'] == null
-                                ? null
-                                : Map<String, dynamic>.from(r['student']),
-                          ),
-                        );
-                        if (decided == true && mounted) await load();
-                      }
-                    : null,
-                subtitle: Text(
-                  audit || selected == 'Eventos de seguridad'
-                      ? 'Responsable: ${r['actorUid']}\nResultado: ${r['outcome'] == 'success' ? 'Correcto' : 'Denegado'}\nFecha: ${laPazTime(r['timestamp'])}'
-                      : selected == 'Verificaciones'
-                      ? 'Estado: ${verificationLabel(r['status'])}\nEnviado: ${laPazTime(r['createdAt'])}'
-                      : 'Rol: ${r['role']} · ${r['active'] == true ? 'Activo' : 'Revocado'}\nPermisos: ${(r['permissions'] ?? []).map((p) => permissionLabel(p)).join(', ')}${r['owner'] == true ? '\nPropietaria protegida' : ''}',
-                ),
-                trailing:
-                    !audit &&
-                        selected == 'Equipo y auditoría' &&
-                        widget.superadmin &&
-                        r['owner'] != true
-                    ? IconButton(
-                        tooltip: 'Revocar acceso',
-                        icon: const Icon(Icons.person_off_outlined),
-                        onPressed: busy
-                            ? null
-                            : () => run(() async {
-                                await Backend.call('/staff/revoke', {
-                                  'email': r['email'],
-                                });
-                                if (mounted) {
-                                  setState(
-                                    () => message =
-                                        'Privilegios y sesiones revocados.',
-                                  );
-                                }
-                              }),
-                      )
-                    : null,
+                interactions,
+                (v) => setState(() => interactions = v),
               ),
-            ),
+              if (['category', 'interest'].contains(interactions))
+                AdminCatalogPage(
+                  key: ValueKey(interactions),
+                  type: interactions,
+                  catalog: catalog,
+                  request: widget.request,
+                  refresh: refreshCatalog,
+                )
+              else
+                AdminSearchPage(
+                  key: ValueKey(interactions),
+                  kind: interactions,
+                  request: widget.request,
+                  catalog: catalog,
+                  matchOverview: false,
+                ),
+            ],
           ),
-          if (cursor != null)
-            TextButton(
-              onPressed: busy ? null : () => load(more: true),
-              child: const Text('Cargar más'),
-            ),
-        ],
-        if (message.isNotEmpty) Text(message),
+          5 => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AdminTabs(_chat, chat, (v) => setState(() => chat = v)),
+              AdminSearchPage(
+                key: ValueKey(chat),
+                kind: chat,
+                request: widget.request,
+                catalog: catalog,
+              ),
+            ],
+          ),
+          6 => AdminModerationPage(
+            key: const ValueKey('complaints'),
+            request: widget.request,
+            verifications: false,
+          ),
+          _ => AdminReportsPage(request: widget.request, catalog: catalog),
+        },
       ],
     );
   }
+
+  Widget header() => Align(
+    alignment: Alignment.centerRight,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: AdministrationSearchBar(
+        enabled: has('users'),
+        onSearch: (value) => setState(() {
+          selected = 1;
+          query = value;
+          searchVersion++;
+        }),
+      ),
+    ),
+  );
+
+  Widget menu() => Material(
+    color: Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xff26172f)
+        : const Color(0xff321d3b),
+    borderRadius: BorderRadius.circular(16),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 8, 4, 16),
+            child: Row(
+              children: [
+                Icon(Icons.favorite, color: Color(0xffff8329)),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'MatchU',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (var n = 0; n < adminModules.length; n++)
+            ListTile(
+              selected: n == selected,
+              enabled: allowed(n),
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              selectedTileColor: const Color(0xffab432d),
+              selectedColor: Colors.white,
+              iconColor: allowed(n) ? Colors.white : Colors.white38,
+              textColor: allowed(n) ? Colors.white : Colors.white38,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+              leading: Icon(_icons[n], size: 19),
+              title: Text(adminModules[n]),
+              onTap: () => setState(() => selected = n),
+            ),
+          const Divider(color: Colors.white24),
+          ListTile(
+            dense: true,
+            textColor: Colors.white,
+            iconColor: Colors.white,
+            leading: const Icon(Icons.logout, size: 19),
+            title: const Text('Cerrar sesión'),
+            onTap: logout,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget compactNavigation() => Row(
+    children: [
+      Expanded(
+        child: CompactDropdown<int>(
+          initialValue: selected,
+          key: ValueKey(selected),
+          items: [
+            for (var n = 0; n < adminModules.length; n++)
+              DropdownMenuItem(
+                value: n,
+                enabled: allowed(n),
+                child: Text(adminModules[n]),
+              ),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => selected = value);
+          },
+        ),
+      ),
+      IconButton(
+        tooltip: 'Cerrar sesión',
+        onPressed: logout,
+        icon: const Icon(Icons.logout),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final wide = c.maxWidth >= 805;
+      final bounded = c.hasBoundedHeight;
+      final content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header(),
+          if (!wide) ...[const SizedBox(height: 8), compactNavigation()],
+          const SizedBox(height: 12),
+          module(),
+        ],
+      );
+      return Padding(
+        padding: EdgeInsets.all(wide ? 16 : 10),
+        child: wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 190, child: menu()),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: bounded
+                        ? SingleChildScrollView(child: content)
+                        : content,
+                  ),
+                ],
+              )
+            : bounded
+            ? SingleChildScrollView(child: content)
+            : content,
+      );
+    },
+  );
 }

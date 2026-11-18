@@ -1,6 +1,6 @@
 ﻿const crypto=require('node:crypto');const {check,can,staffRole}=require('./policy.cjs');const {pairId}=require('./social.cjs');const {validateImage,MAX_BYTES,cloudProvider}=require('./media.cjs');
 const nonce=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);const uid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);const evidenceId=v=>typeof v==='string'&&/^[a-f0-9]{64}_[a-f0-9]{32}$/.test(v);const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
-const states=['pending','in_review','resolved'];
+const states=['pending','in_review','resolved','rejected'];
 function createReports({db,F,provider=cloudProvider()}){
  const now=()=>F.serverTimestamp(),audit=(i,action,id)=>({actorUid:i.uid,action,targetId:id,outcome:'success',timestamp:now()});
  function validStaff(s,i){return s?.active===true&&['administrador','superadministrador'].includes(s.role)&&can(s,'reports')&&staffRole(i.token?.role)===staffRole(s.role)&&(i.token.accessVersion??'initial')===(s.accessVersion??'initial');}
@@ -31,7 +31,73 @@ function createReports({db,F,provider=cloudProvider()}){
    if(b.status==='resolved')tx.create(db.doc('notifications/'+b.id+'_report_resolved'),{recipientUid:r.reporterUid,type:'report',title:'Denuncia resuelta',body:decision,entityId:b.id,readAt:null,createdAt:now()});return {ok:true,status:b.status};
   });
  }
- async function route(path,b,i){if(path==='/reports/submit')return submit(i,b);if(path==='/reports/list')return list(i,b);if(path==='/reports/evidence-bytes')return read(i,b);if(path==='/reports/review')return review(i,b);throw Object.assign(new Error('Ruta no disponible'),{status:404});}
+ async function moderationList(i,b){
+  await staff(i);
+  check(states.includes(b.status),'Estado inválido.',400);
+  const period=require('./admin_stage2.cjs').dateFilter(b);
+  const normalize=require('./administration.cjs').normalize,q=normalize(b.query);
+  const snapshot=await db.collection('reports').where('status','==',b.status).get();
+  const candidates=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+   .filter(r=>period(r.createdAt?.toDate())&&(!b.reasonId||b.reasonId===r.reasonId));
+  const emails=new Map();
+  if(q){
+   const ids=[...new Set(candidates.flatMap(r=>[r.reporterUid,r.targetUid]).filter(uid))];
+   for(let n=0;n<ids.length;n+=100){
+    const accounts=await db.getAll(...ids.slice(n,n+100).map(id=>db.doc('users/'+id)));
+    for(const account of accounts)emails.set(account.id,account.get('email'));
+   }
+  }
+  const rows=candidates.filter(r=>!q||[r.reporterName,r.targetName,emails.get(r.reporterUid),emails.get(r.targetUid)].some(v=>normalize(v).includes(q)))
+   .sort((a,b)=>(b.createdAt?.toMillis()??0)-(a.createdAt?.toMillis()??0));
+  const offset=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;
+  const categories=await db.collection('categories').where('type','==','reportReason').get();
+  return {items:rows.slice(offset,offset+25).map(r=>({id:r.id,reporterName:r.reporterName,targetName:r.targetName,
+   reason:r.reason,details:r.details,status:r.status,hasEvidence:!!r.evidenceId,date:r.createdAt?.toDate(),history:r.history??[],
+   decision:r.decision,reviewerName:r.reviewerName})),total:rows.length,next:offset+25<rows.length?offset+25:null,
+   reasons:categories.docs.filter(d=>d.get('enabled')).map(d=>({id:d.id,label:d.get('label')}))};
+ }
+ async function moderate(i,b){
+  const actions={review:'in_review',warn:'resolved',temporary:'resolved',permanent:'resolved',reject:'rejected'};
+  check(evidenceId(b.id)&&Object.hasOwn(actions,b.action)&&nonce(b.requestId),'Decisión inválida.',400);
+  const reason=typeof b.reason==='string'?b.reason.trim():'';
+  check(reason.length>=3&&reason.length<=1500,'Indica el motivo de la decisión.',400);
+  check(b.action!=='temporary'||[1,3,7,30].includes(b.days),'Duración inválida.',400);
+  const status=actions[b.action], sanction=['temporary','permanent'].includes(b.action),ref=db.doc('reports/'+b.id);
+  const fingerprint=hash(JSON.stringify([b.action,reason,b.days??null]));
+  return db.runTransaction(async tx=>{
+   const op=db.doc('reportActions/'+hash(i.uid+':'+b.requestId));
+   const [current,actor,account,previous]=await tx.getAll(ref,db.doc('staff/'+i.uid),db.doc('users/'+i.uid),op);
+   check(validStaff(actor.data(),i)&&(!account.get('status')||account.get('status')==='active'),'Permiso revocado.',403);
+   if(previous.exists){check(previous.get('reportId')===b.id&&previous.get('fingerprint')===fingerprint,'Solicitud duplicada.',409);return {status};}
+   const report=current.data();
+   check(report&&['pending','in_review'].includes(report.status),'La denuncia ya no está abierta.',409);
+   let target,profile;
+   if(sanction){
+    const [u,p,s]=await tx.getAll(db.doc('users/'+report.targetUid),db.doc('profiles/'+report.targetUid),db.doc('staff/'+report.targetUid));
+    check(report.targetUid!==i.uid&&!s.get('owner')&&!s.get('active'),'La cuenta administrativa está protegida.',403);
+    check(u.exists&&['active','suspended'].includes(u.get('status')??'active'),'Cuenta no disponible.',409);
+    check(u.get('status')!=='suspended'||u.get('sanction')?.until,'La cuenta ya tiene una suspensión permanente.',409);
+    target=u;profile=p;
+   }
+   const actorName=actor.get('displayName')||i.user?.displayName||i.user?.email||i.uid;
+   const until=b.action==='temporary'?new Date(Date.now()+b.days*86400000):null;
+   const entry={actorUid:i.uid,actorName,reason,action:b.action,at:new Date(),until};
+   tx.update(ref,{status,decision:reason,reviewerUid:i.uid,reviewerName:actorName,updatedAt:now(),history:[...(report.history??[]),entry]});
+   tx.create(op,{reportId:b.id,fingerprint,timestamp:now()});
+   tx.create(db.collection('auditLogs').doc(),{...audit(i,'report_'+b.action,b.id),actorLabel:actorName,reason});
+   if(sanction){
+    tx.update(target.ref,{status:'suspended',sanction:entry,updatedAt:now()});
+    if(profile.exists)tx.update(profile.ref,{visible:false,eligible:false,updatedAt:now()});
+    tx.create(db.collection('auditLogs').doc(),{...audit(i,'account_suspended',report.targetUid),actorLabel:actorName,reason});
+   }
+   const notify=(to,title,text)=>tx.create(db.collection('notifications').doc(),{recipientUid:to,type:'report',
+    title,body:text,entityId:b.id,createdAt:now(),readAt:null});
+   if(status!=='in_review')notify(report.reporterUid,status==='rejected'?'Denuncia rechazada':'Denuncia resuelta',reason);
+   if(sanction||b.action==='warn')notify(report.targetUid,sanction?'Tu cuenta fue suspendida':'Advertencia administrativa',reason);
+   return {status};
+  });
+ }
+ async function route(path,b,i){if(path==='/reports/submit')return submit(i,b);if(path==='/reports/list')return list(i,b);if(path==='/reports/evidence-bytes')return read(i,b);if(path==='/reports/review')return review(i,b);if(path==='/reports/moderation-list')return moderationList(i,b);if(path==='/reports/moderate')return moderate(i,b);throw Object.assign(new Error('Ruta no disponible'),{status:404});}
  return {upload,route};
 }
 module.exports={createReports};

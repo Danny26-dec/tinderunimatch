@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'backend.dart';
+import 'admin_stage2_widgets.dart' show AdminEditDialog;
 
 class CardEvidence {
   const CardEvidence({required this.bytes, required this.status, this.proofId});
@@ -60,11 +61,13 @@ class CardReviewDialog extends StatefulWidget {
     required this.pending,
     this.student,
     this.gateway,
+    this.confirmDecision = false,
   });
   final String id;
   final bool pending;
   final Map<String, dynamic>? student;
   final CardReviewGateway? gateway;
+  final bool confirmDecision;
   @override
   State<CardReviewDialog> createState() => _CardReviewDialogState();
 }
@@ -102,6 +105,49 @@ class _CardReviewDialogState extends State<CardReviewDialog> {
       if (mounted) setState(() => message = e.toString());
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> confirm(String status) async {
+    if (!widget.confirmDecision) {
+      await decide(status);
+      return;
+    }
+    final rejecting = status == 'rejected';
+    final approved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => rejecting
+          ? AdminEditDialog(
+              title: 'Rechazar solicitud',
+              fields: const {'reason': 'Motivo del rechazo'},
+              confirm: 'Confirmar rechazo',
+              save: (values) =>
+                  gateway.decide(widget.id, status, values['reason']!),
+            )
+          : AlertDialog(
+              title: const Text('Aprobar solicitud'),
+              content: const Text(
+                '¿Confirmas la aprobación de esta verificación?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Confirmar'),
+                ),
+              ],
+            ),
+    );
+    if (approved == true && mounted) {
+      if (rejecting) {
+        Navigator.pop(context, true);
+      } else {
+        await decide(status);
+      }
     }
   }
 
@@ -173,7 +219,17 @@ class _CardReviewDialogState extends State<CardReviewDialog> {
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: Text(
-                                  '${widget.student!['displayName'] ?? 'Estudiante'} · ${widget.student!['age'] ?? ''} años\n${widget.student!['career'] ?? ''} · Semestre ${widget.student!['semester'] ?? ''}',
+                                  [
+                                        "${widget.student!['displayName'] ?? 'Estudiante'} · ${widget.student!['age'] ?? '—'} años",
+                                        widget.student!['email'],
+                                        widget.student!['gender'],
+                                        widget.student!['department'],
+                                        widget.student!['university'],
+                                        "${widget.student!['career'] ?? '—'} · Semestre ${widget.student!['semester'] ?? '—'}",
+                                      ]
+                                      .whereType<String>()
+                                      .where((value) => value.isNotEmpty)
+                                      .join('\n'),
                                 ),
                               ),
                             InteractiveViewer(
@@ -188,7 +244,7 @@ class _CardReviewDialogState extends State<CardReviewDialog> {
                               icon: const Icon(Icons.refresh),
                               label: const Text('Actualizar evidencia privada'),
                             ),
-                            if (canReview)
+                            if (canReview && !widget.confirmDecision)
                               TextField(
                                 controller: reason,
                                 enabled: !busy,
@@ -222,14 +278,26 @@ class _CardReviewDialogState extends State<CardReviewDialog> {
                           runSpacing: 8,
                           children: [
                             FilledButton.icon(
-                              onPressed: busy ? null : () => decide('approved'),
+                              onPressed: busy
+                                  ? null
+                                  : () => confirm('approved'),
                               icon: const Icon(Icons.check_circle_outline),
-                              label: const Text('Aprobar carnet'),
+                              label: Text(
+                                widget.confirmDecision
+                                    ? 'Aprobar'
+                                    : 'Aprobar carnet',
+                              ),
                             ),
                             OutlinedButton.icon(
-                              onPressed: busy ? null : () => decide('rejected'),
+                              onPressed: busy
+                                  ? null
+                                  : () => confirm('rejected'),
                               icon: const Icon(Icons.cancel_outlined),
-                              label: const Text('Rechazar carnet'),
+                              label: Text(
+                                widget.confirmDecision
+                                    ? 'Rechazar'
+                                    : 'Rechazar carnet',
+                              ),
                             ),
                           ],
                         ),
