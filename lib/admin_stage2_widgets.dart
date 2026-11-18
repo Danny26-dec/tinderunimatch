@@ -25,6 +25,7 @@ const metricLabels = {
   'hobbies': 'Hobbies',
   'likeRanking': 'Estudiantes con más Likes',
   'sentLikeRanking': 'Estudiantes con más Likes enviados',
+  'superlike': 'Superlikes',
   'passTimeline': 'Pass por mes',
   'verificationTimeline': 'Solicitudes por mes',
   'rejectionReasons': 'Motivos de rechazo',

@@ -250,7 +250,7 @@ class _ChatTimelineState extends State<ChatTimeline> {
                       Text(
                         d == null
                             ? 'Fecha no disponible'
-                            : TimeOfDay.fromDateTime(d.toLocal())
+                            : TimeOfDay.fromDateTime(boliviaChatTime(d))
                                   .format(context),
                         style: TextStyle(fontSize: 11, color: ink),
                       ),

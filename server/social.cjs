@@ -13,10 +13,12 @@ function preferences(b){
  let location=null,radiusKm=null;
  if(b.locationConsent===true){check(Number.isFinite(b.location?.latitude)&&Math.abs(b.location.latitude)<=90&&Number.isFinite(b.location?.longitude)&&Math.abs(b.location.longitude)<=180,'Autoriza una ubicación aproximada válida.',400);check(Number.isInteger(b.radiusKm)&&b.radiusKm>=5&&b.radiusKm<=500,'Selecciona una distancia de 5 a 500 km.',400);location={latitude:Math.round(b.location.latitude*20)/20,longitude:Math.round(b.location.longitude*20)/20};radiusKm=b.radiusKm;}
  const zodiacSigns=b.zodiacSigns??[];check(Array.isArray(zodiacSigns)&&zodiacSigns.length<=12&&zodiacSigns.every(v=>signs.includes(v)),'Selecciona signos validos.',400);for(const k of ['showBirthday','showZodiac'])check(b[k]===undefined||typeof b[k]==='boolean','Privacidad invalida.',400);
- return {zodiacSigns:[...new Set(b.zodiacSigns??[])],showBirthday:b.showBirthday===true,showZodiac:b.showZodiac===true,interests:list('interests'),hobbies:list('hobbies'),careers:list('careers'),intentions:list('intentions'),minAge:b.minAge,maxAge:b.maxAge,gender:b.gender,city:b.city.trim(),locationConsent:b.locationConsent===true,location,radiusKm};
+ const filterCity=b.filterCity??(b.city.trim().length>0);
+ return {zodiacSigns:[...new Set(b.zodiacSigns??[])],showBirthday:b.showBirthday===true,showZodiac:b.showZodiac===true,interests:list('interests'),hobbies:list('hobbies'),careers:list('careers'),intentions:list('intentions'),minAge:b.minAge,maxAge:b.maxAge,gender:b.gender,filterCity:filterCity===true,city:filterCity===true?b.city.trim():'',locationConsent:b.locationConsent===true,location,radiusKm};
 }
 function compatibility(a,b,p){const common=k=>(a[k]??[]).filter(x=>(b[k]??[]).some(y=>normalize(y)===normalize(x)));const sharedInterests=common('interests'),sharedHobbies=common('hobbies'),sharedIntentions=common('intentions'),careerMatch=(a.careers??[]).some(x=>normalize(x)===normalize(p.career??p.careerLabel));return {sharedInterests,sharedHobbies,sharedIntentions,careerMatch,score:Math.min(100,sharedInterests.length*20+sharedHobbies.length*10+sharedIntentions.length*20+(careerMatch?20:0))};}
 function distance(a,b){const rad=x=>x*Math.PI/180,dy=rad(b.latitude-a.latitude),dx=rad(b.longitude-a.longitude);const h=Math.sin(dy/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dx/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));}
+const hasLocation=p=>p.locationConsent===true&&Number.isFinite(p.location?.latitude)&&Number.isFinite(p.location?.longitude);
 const publicProfile=(id,p)=>({uid:id,displayName:p.displayName,firstName:p.firstName,age:p.age,career:p.career??p.careerLabel,careerLabel:p.careerLabel,hobbies:p.hobbies??[],semester:p.semester,city:p.city,bio:p.bio,gender:p.gender,photoIds:(p.photos??[]).map(a=>a.id),mainPhotoId:p.mainPhotoId,coverPhotoId:p.coverPhotoId});
 function createSocial({db,F,media,auth}){
  if(process.env.MATCHU_ENV==='production'&&!auth)throw Error('Auth obligatorio para validar candidatos');
@@ -34,6 +36,7 @@ function createSocial({db,F,media,auth}){
    const current=await tx.get(profile);
    tx.set(db.doc('preferences/'+uid),{...values,updatedAt:now()});
    if(current.exists)tx.update(profile,{hobbies:values.hobbies});
+   tx.create(db.collection('auditLogs').doc(),{actorUid:uid,targetId:uid,action:'preferences_saved',timestamp:now(),outcome:'success'});
   });
   return {ok:true};
  }
@@ -41,13 +44,19 @@ function createSocial({db,F,media,auth}){
  if(path==='/social/notifications/save'){const keys=['match','message','superlike','compatibility'];check(keys.every(k=>typeof b[k]==='boolean'),'Preferencias inválidas.',400);const p=Object.fromEntries(keys.map(k=>[k,b[k]]));await db.doc('notificationPreferences/'+uid).set({...p,updatedAt:now()});return {ok:true};}
  if(path==='/social/discover'){
   const [me,prefDoc]=await Promise.all([ready(uid,i.user),db.doc('preferences/'+uid).get()]);const pref=prefDoc.data()??{};
-  let q=db.collection('profiles').orderBy('__name__').limit(50);if(b.cursor){check(validUid(b.cursor),'Cursor inválido.',400);q=q.startAfter(b.cursor);}const page=await q.get(),candidates=page.docs.filter(d=>d.id!==uid&&d.data().visible===true&&d.data().eligible===true);
+  let q=db.collection('profiles').where('visible','==',true).orderBy('__name__').limit(50);if(b.cursor){check(validUid(b.cursor),'Cursor inválido.',400);q=q.startAfter(b.cursor);}const page=await q.get(),candidates=page.docs.filter(d=>d.id!==uid&&d.data().eligible===true);
   const related=candidates.length?await db.getAll(...candidates.flatMap(d=>[db.doc('socialBlocks/'+pairId(uid,d.id)),db.doc('votes/'+uid+'/targets/'+d.id),db.doc('users/'+d.id),db.doc('preferences/'+d.id)])):[];
   const verifiedCandidates=await authUsers(candidates.map(d=>d.id));
   const items=[];for(let index=0;index<candidates.length;index++){const d=candidates[index],[block,vote,user,theirPref]=related.slice(index*4,index*4+4),p={...d.data()};const currentAge=ageFromDob(user.data()?.dob);if(currentAge!==null)p.age=currentAge;if(!eligible(p,user.data(),verifiedCandidates.get(d.id))||isBlocked(block)||vote.exists)continue;
-   if(p.age<(pref.minAge??18)||p.age>(pref.maxAge??100)||(pref.gender&&pref.gender!=='Todos'&&p.gender!==pref.gender)||(pref.city&&normalize(p.city)!==normalize(pref.city))||(pref.careers?.length&&!pref.careers.some(c=>normalize(c)===normalize(p.career??p.careerLabel))))continue;
-   const targetPref=theirPref.data()??{};if(pref.zodiacSigns?.length&&(!targetPref.showZodiac||!pref.zodiacSigns.includes(zodiac(user.data()?.dob))))continue;let distanceKmApprox;
-   if(pref.locationConsent&&pref.location){if(!targetPref.locationConsent||!targetPref.location)continue;const km=distance(pref.location,targetPref.location);if(km>pref.radiusKm)continue;distanceKmApprox=Math.ceil(km/5)*5;}
+   if(p.age<(pref.minAge??18)||p.age>(pref.maxAge??100)||(pref.gender&&pref.gender!=='Todos'&&p.gender!==pref.gender))continue;
+   if(pref.filterCity!==false&&normalize(pref.city)&&normalize(p.city)&&normalize(p.city)!==normalize(pref.city))continue;
+   const career=normalize(p.career??p.careerLabel);
+   if(pref.careers?.length&&career&&!pref.careers.some(c=>normalize(c)===career))continue;
+   const targetPref=theirPref.data()??{};
+   const sharedSign=targetPref.showZodiac===true?zodiac(user.data()?.dob):null;
+   if(pref.zodiacSigns?.length&&sharedSign&&!pref.zodiacSigns.includes(sharedSign))continue;
+   let distanceKmApprox;
+   if(hasLocation(pref)&&hasLocation(targetPref)&&Number.isFinite(pref.radiusKm)&&pref.radiusKm>0){const km=distance(pref.location,targetPref.location);if(km>pref.radiusKm)continue;distanceKmApprox=Math.ceil(km/5)*5;}
    items.push({...publicProfile(d.id,p),...publicBirth(me.user?.dob,user.data()?.dob,pref,targetPref),compatibility:compatibility(pref,targetPref,p),...(distanceKmApprox!==undefined?{distanceKmApprox}:{})});}
   items.sort((a,b)=>b.compatibility.score-a.compatibility.score||a.uid.localeCompare(b.uid));
   if(b.searchId!==undefined){check(typeof b.searchId==='string'&&/^[a-f0-9]{32}$/.test(b.searchId),'Búsqueda inválida.',400);const ref=db.doc('searchEvents/'+pairId(uid,b.searchId));await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid,candidateCount:items.length,filters:{city:pref.city??'',careers:pref.careers??[],minAge:pref.minAge??18,maxAge:pref.maxAge??100,gender:pref.gender??'Todos',locationConsent:pref.locationConsent===true,zodiacSigns:pref.zodiacSigns??[]},createdAt:now()});});}
@@ -81,7 +90,7 @@ function createSocial({db,F,media,auth}){
   check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);await db.runTransaction(async tx=>{const ref=db.doc('socialBlocks/'+pairId(uid,b.uid)),old=await tx.get(ref);check(old.exists&&owners(old.data()).includes(uid),'Ese bloqueo no te pertenece.',403);const remaining=owners(old.data()).filter(v=>v!==uid);tx.update(ref,{blockedByUids:remaining,active:remaining.length>0,updatedAt:now()});});return {ok:true};
  }
  if(path==='/social/unmatch'||path==='/social/block'){
-  check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);const id=pairId(uid,b.uid);await db.runTransaction(async tx=>{const ref=db.doc('matches/'+id),blockRef=db.doc('socialBlocks/'+id);const [m,old,p,own]=await tx.getAll(ref,blockRef,db.doc('profiles/'+b.uid),db.doc('profiles/'+uid));if(path.endsWith('block')){check(p.exists&&(own.data()?.visible===true&&own.data()?.eligible===true&&p.data().visible===true&&p.data().eligible===true||m.data()?.members?.includes(uid)||owners(old.data()).includes(uid)),'Perfil no disponible.',403);tx.set(blockRef,{members:[uid,b.uid].sort(),blockedBy:old.data()?.blockedBy??uid,blockedByUids:[...new Set([...owners(old.data()),uid])],active:true,createdAt:old.data()?.createdAt??now(),updatedAt:now()});}else check(m.exists&&m.data().members.includes(uid),'Conexión no disponible.',403);if(m.exists)tx.update(ref,{active:false,updatedAt:now()});});return {ok:true};
+  check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);const id=pairId(uid,b.uid);await db.runTransaction(async tx=>{const ref=db.doc('matches/'+id),blockRef=db.doc('socialBlocks/'+id);const [m,old,p,own]=await tx.getAll(ref,blockRef,db.doc('profiles/'+b.uid),db.doc('profiles/'+uid));if(path.endsWith('block')){check(p.exists&&(own.data()?.visible===true&&own.data()?.eligible===true&&p.data().visible===true&&p.data().eligible===true||m.data()?.members?.includes(uid)||owners(old.data()).includes(uid)),'Perfil no disponible.',403);tx.set(blockRef,{members:[uid,b.uid].sort(),blockedBy:old.data()?.blockedBy??uid,blockedByUids:[...new Set([...owners(old.data()),uid])],active:true,createdAt:old.data()?.createdAt??now(),updatedAt:now()});}else check(m.exists&&m.data().members.includes(uid),'Conexión no disponible.',403);if(m.data()?.active===true)tx.update(ref,{active:false,updatedAt:now(),...(path.endsWith('unmatch')?{unmatchedAt:now()}:{})});});return {ok:true};
  }
  throw Object.assign(new Error('Ruta no disponible'),{status:404});
  }

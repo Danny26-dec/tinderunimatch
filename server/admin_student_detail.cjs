@@ -9,6 +9,7 @@ const states={active:'Activa',pending:'Pendiente',rejected:'Rechazada',suspended
  blocked:'Bloqueada',in_review:'En revisión',resolved:'Resuelta',not_submitted:'Sin solicitud'};
 const state=v=>states[v]??value(v);
 const actionNames={profile_saved:'Perfil guardado',login_verified:'Inicio de sesión',logout_requested:'Cierre de sesión',
+ preferences_saved:'Preferencias guardadas',
  suspend:'Suspensión',reactivate:'Reactivación',temporary:'Suspensión temporal',permanent:'Suspensión permanente',
  warn:'Advertencia',block:'Bloqueo administrativo',unblock:'Retiro de bloqueo',card_submitted:'Carnet enviado'};
 const action=v=>actionNames[v]??value(v).replaceAll('_',' ');
@@ -24,6 +25,11 @@ function studentSections(source,detail,u,p,pref){
  const event=r=>row(value(other(r).name),person(other(r))+'\n'+date(r.date),photo(other(r)));
  const sent=votes.filter(r=>r.kind==='like'&&r.members[0].id===id);
  const received=votes.filter(r=>r.kind==='like'&&r.members[1].id===id);
+ const superSent=votes.filter(r=>r.kind==='superlike'&&r.members[0].id===id);
+ const superReceived=votes.filter(r=>r.kind==='superlike'&&r.members[1].id===id);
+ const sentSignals=votes.filter(r=>['like','superlike'].includes(r.kind)&&r.members[0].id===id);
+ const receivedSignals=votes.filter(r=>['like','superlike'].includes(r.kind)&&r.members[1].id===id);
+ const signal=r=>row((r.kind==='superlike'?'Superlike · ':'')+value(other(r).name),person(other(r))+'\n'+date(r.date),photo(other(r)));
  const passes=votes.filter(r=>r.kind==='pass'&&r.members[0].id===id);
  const conversations=matches.filter(r=>r.messages>0||r.last);
  const blocks=source.blocks.filter(r=>r.members?.includes(id)).sort((a,b)=>(b.updatedAt?.toMillis()??0)-(a.updatedAt?.toMillis()??0))
@@ -78,13 +84,13 @@ function studentSections(source,detail,u,p,pref){
    Distancia:pref?.radiusKm!=null?`${pref.radiusKm} km`:pref?.locationConsent===false?'Sin filtro de distancia':null,
    Ciudad:pref?.city,'Signos preferidos':pref?.zodiacSigns,'Intención de conexión':pref?.intentions,
    'Carreras de interés':pref?.careers,'Comparte cumpleaños':pref?.showBirthday,'Comparte signo zodiacal':pref?.showZodiac})),
-  section('LIKES ENVIADOS',sent.length?total(sent.length,sent.map(event)):[],'No tiene Likes enviados.'),
-  section('LIKES RECIBIDOS',received.length?total(received.length,received.map(event)):[],'No tiene Likes recibidos.'),
+  section('LIKES ENVIADOS',sentSignals.length?[row('Likes',sent.length),row('Superlikes',superSent.length),...sentSignals.map(signal)]:[],'No tiene Likes enviados.'),
+  section('LIKES RECIBIDOS',receivedSignals.length?[row('Likes',received.length),row('Superlikes',superReceived.length),...receivedSignals.map(signal)]:[],'No tiene Likes recibidos.'),
   section('PASS',passes.length?total(passes.length,passes.map(event)):[],'No tiene Pass.'),
   section('MATCHES',matches.length?total(matches.length,matches.map(r=>{
    const peer=other(r),before=e=>e.date&&r.date&&e.date<=r.date&&other(e).id===peer.id;
    return row(value(peer.name),
-    `${person(peer)} · Edad: ${value(peer.age)}\nLike enviado: ${date(sent.find(before)?.date)} · Like recibido: ${date(received.find(before)?.date)}\nMatch: ${date(r.date)} · ${r.active==null?'Estado no disponible':r.active?'Activo':'Inactivo'}\nConversación: ${r.messages||r.last?'Sí':'Sin registro'} · Inició: ${value(r.startedBy)} · Fin del Match: ${date(r.end)}`,photo(peer));
+    `${person(peer)} · Edad: ${value(peer.age)}\nLike enviado: ${date(sentSignals.find(before)?.date)} · Like recibido: ${date(receivedSignals.find(before)?.date)}\nMatch: ${date(r.date)} · ${r.active==null?'Estado no disponible':r.active?'Activo':'Inactivo'}\nConversación: ${r.messages||r.last?'Sí':'Sin registro'} · Inició: ${value(r.startedBy)} · Fin del Match: ${date(r.end)}`,photo(peer));
   })):[],'No tiene Matches.'),
   section('MENSAJES Y CONVERSACIONES',[
    ...entries({Conversaciones:conversations.length||'No tiene conversaciones.','Mensajes enviados':sentMessages,
@@ -106,7 +112,7 @@ function studentSections(source,detail,u,p,pref){
   ]),
   section('SANCIONES',sanctions,'No tiene sanciones registradas.'),
   section('ESTADÍSTICAS INDIVIDUALES',[
-   ...entries({'Likes enviados':sent.length,'Likes recibidos':received.length,Pass:passes.length,Matches:matches.length,
+   ...entries({'Likes enviados':sent.length,'Likes recibidos':received.length,'Superlikes enviados':superSent.length,'Superlikes recibidos':superReceived.length,Pass:passes.length,Matches:matches.length,
     'Likes enviados con Match':sent.length?`${converted} de ${sent.length} (${(100*converted/sent.length).toFixed(1)} %)`:'No disponible',
     Conversaciones:conversations.length,'Mensajes enviados':sentMessages,'Mensajes recibidos':messageCount-sentMessages,
     'Denuncias realizadas':complaints.filter(r=>r.members[0].id===id).length,'Denuncias recibidas':complaints.filter(r=>r.members[1].id===id).length,

@@ -267,10 +267,13 @@ class MatchRadar extends StatelessWidget {
   );
 }
 
+DateTime boliviaChatTime(DateTime date) =>
+    date.toUtc().subtract(const Duration(hours: 4));
+
 String chatDayLabel(DateTime date, DateTime now) {
-  final d = date.toLocal(), n = now.toLocal();
+  final d = boliviaChatTime(date), n = boliviaChatTime(now);
   if (d.year == n.year && d.month == n.month && d.day == n.day) return 'Hoy';
-  final yesterday = DateTime(
+  final yesterday = DateTime.utc(
     n.year,
     n.month,
     n.day,

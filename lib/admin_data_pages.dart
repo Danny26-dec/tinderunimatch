@@ -55,6 +55,7 @@ String adminRowSummary(Map<String, dynamic> r) => [
   if (r['university'] != null) itemValue(r['university']),
   if (r['career'] != null) itemValue(r['career']),
   if (r['status'] != null) adminState(r['status']),
+  if (r['kind'] == 'superlike') 'Superlike',
   if (r['action'] != null) adminAction(r['action']),
   if (r['reason'] != null && r['reason'] != '') itemValue(r['reason']),
   if (r['messages'] != null) "${r['messages']} mensajes",
@@ -470,7 +471,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           : [
               Text(
                 widget.kind == 'like'
-                    ? 'Like enviado por → recibido por'
+                    ? "${row['kind'] == 'superlike' ? 'Superlike' : 'Like'} enviado por → recibido por"
                     : 'Pass realizado por → perfil descartado',
               ),
               for (final student in adminRows(row['members']))

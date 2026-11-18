@@ -67,7 +67,20 @@ class _SocialDiscoverState extends State<SocialDiscover> {
         Backend.call('/social/preferences/get')
             .catchError((Object _) => <String, dynamic>{}),
       ]);
-      final result = jobs[0];
+      var result = jobs[0];
+      // Un lote intermedio vacío no significa que ya no queden perfiles.
+      for (
+        var page = 0;
+        page < 4 &&
+            mounted &&
+            (result['items'] as List).isEmpty &&
+            result['cursor'] != null;
+        page++
+      ) {
+        result = await Backend.call('/social/discover', {
+          'cursor': result['cursor'],
+        });
+      }
       final filterData = jobs[1]['preferences'];
       if (mounted) {
         activeFilters = filterData is Map
@@ -436,7 +449,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
         showBirthday = p['showBirthday'] == true;
         showZodiac = p['showZodiac'] == true;
         city.text = p['city'] ?? '';
-        filterCity = city.text.isNotEmpty;
+        filterCity = p['filterCity'] as bool? ?? city.text.isNotEmpty;
         locationConsent = p['locationConsent'] == true;
         if (p['location'] is Map) {
           location = Map<String, dynamic>.from(p['location'])
@@ -1111,7 +1124,10 @@ class SocialChat extends StatefulWidget {
 class _SocialChatState extends State<SocialChat> {
   final text = TextEditingController();
   bool busy = false;
-  String? pendingId;
+  String? pendingId, pendingText;
+  late final connection = FirebaseFirestore.instance
+      .doc('matches/${widget.matchId}')
+      .snapshots();
   @override
   void dispose() {
     text.dispose();
@@ -1121,6 +1137,11 @@ class _SocialChatState extends State<SocialChat> {
   Future<void> send() async {
     if (widget.readOnly || text.text.trim().isEmpty || busy) return;
     setState(() => busy = true);
+    final message = text.text.trim();
+    if (pendingText != message) {
+      pendingText = message;
+      pendingId = null;
+    }
     pendingId ??= List.generate(
       16,
       (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
@@ -1128,12 +1149,13 @@ class _SocialChatState extends State<SocialChat> {
     try {
       await Backend.call('/social/message', {
         'matchId': widget.matchId,
-        'text': text.text,
+        'text': message,
         'requestId': pendingId,
       });
       if (!mounted) return;
       text.clear();
       pendingId = null;
+      pendingText = null;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1154,6 +1176,19 @@ class _SocialChatState extends State<SocialChat> {
         ),
       );
     }
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: connection,
+      builder: (context, snapshot) {
+        final active =
+            !widget.readOnly &&
+            snapshot.data?.data()?['active'] == true &&
+            !snapshot.hasError;
+        return conversation(context, uid, active);
+      },
+    );
+  }
+
+  Widget conversation(BuildContext context, String uid, bool active) {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
@@ -1171,10 +1206,7 @@ class _SocialChatState extends State<SocialChat> {
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'report', child: Text('Denunciar')),
                 PopupMenuItem(value: 'block', child: Text('Bloquear')),
-                PopupMenuItem(
-                  value: 'unmatch',
-                  child: Text('Finalizar conexión'),
-                ),
+                PopupMenuItem(value: 'unmatch', child: Text('Eliminar Match')),
               ],
               onSelected: (action) async {
                 try {
@@ -1204,7 +1236,7 @@ class _SocialChatState extends State<SocialChat> {
                         title: Text(
                           action == 'block'
                               ? '¿Bloquear esta cuenta?'
-                              : '¿Finalizar conexión?',
+                              : '¿Eliminar este Match?',
                         ),
                         content: const Text(
                           'Se detendrá la conversación y ya no podrán enviarse mensajes.',
@@ -1248,7 +1280,7 @@ class _SocialChatState extends State<SocialChat> {
                 uid: uid,
               ),
             ),
-            if (!widget.readOnly)
+            if (active)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: ChatAttachmentComposer(matchId: widget.matchId),
@@ -1258,7 +1290,7 @@ class _SocialChatState extends State<SocialChat> {
                 padding: EdgeInsets.all(16),
                 child: Text('Cuenta eliminada · Historial de solo lectura.'),
               ),
-            if (!widget.readOnly)
+            if (active)
               SafeArea(
                 top: false,
                 child: Padding(

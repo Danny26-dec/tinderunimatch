@@ -16,7 +16,8 @@ class DiscoveryFiltersHint extends StatelessWidget {
       'Edad: ${filters['minAge'] ?? 18}–${filters['maxAge'] ?? 100}',
       if (filters['gender'] != null && filters['gender'] != 'Todos')
         'Género: ${filters['gender']}',
-      if ((filters['city'] ?? '').toString().isNotEmpty)
+      if (filters['filterCity'] != false &&
+          (filters['city'] ?? '').toString().isNotEmpty)
         'Ciudad: ${filters['city']}',
       if (careers.isNotEmpty) 'Carreras de interés: ${careers.length}',
       if (signs.isNotEmpty) 'Signos: ${signs.join(', ')}',
@@ -48,7 +49,7 @@ class DiscoveryFiltersHint extends StatelessWidget {
         ),
         if (signs.isNotEmpty)
           const Text(
-            'Para filtrar por signo, la otra persona debe compartirlo y coincidir con tu selección.',
+            'Los signos compartidos deben coincidir con tu selección. Los signos privados no se muestran ni excluyen perfiles.',
             textAlign: TextAlign.center,
           ),
         TextButton.icon(
