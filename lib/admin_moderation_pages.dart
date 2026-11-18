@@ -150,7 +150,7 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
                   OutlinedButton.icon(
                     onPressed: () => evidence(row['id']),
                     icon: const Icon(Icons.visibility_outlined),
-                    label: const Text('Ver evidencia'),
+                    label: const Text('Ver evidencia adjunta'),
                   ),
                 const SizedBox(height: 10),
                 const Text('Historial'),

@@ -4,12 +4,14 @@ import 'admin_stage2_widgets.dart';
 
 class AdminCatalogPage extends StatefulWidget {
   const AdminCatalogPage({
+    this.editable = true,
     super.key,
     required this.type,
     required this.catalog,
     required this.request,
     required this.refresh,
   });
+  final bool editable;
   final String type;
   final Map<String, dynamic> catalog;
   final AdminRequest request;
@@ -254,7 +256,7 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
                 department: academic,
                 academic: type == 'career',
               ),
-            if (type == 'category' || type == 'interest')
+            if (type == 'category')
               AdminSelect(
                 'Categoría',
                 filters['categoryId'] ?? '',
@@ -287,7 +289,7 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
               onPressed: () => setState(() => applied = {...filters}),
               child: const Text('Buscar'),
             ),
-            if (type != 'department')
+            if (type != 'department' && widget.editable)
               FilledButton.tonalIcon(
                 onPressed: () => edit(),
                 icon: const Icon(Icons.add),
@@ -312,7 +314,9 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
                     icon: const Icon(Icons.visibility_outlined),
                     onPressed: () => detail(row),
                   ),
-                  if (type != 'department' && row['fixed'] != true)
+                  if (type != 'department' &&
+                      row['fixed'] != true &&
+                      widget.editable)
                     IconButton(
                       tooltip: 'Editar',
                       icon: const Icon(

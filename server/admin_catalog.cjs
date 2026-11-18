@@ -22,6 +22,7 @@ async function readCatalog(db) {
  const categories = options.filter(d => d.type === 'interestCategory');
  if (interests.some(d => !d.categoryId)) categories.push({id:'legacy',label:'Intereses existentes',fixed:true});
  return {departments:values('department'),universities:values('university'),offerings:values('offering'),
+  hobbies:options.filter(d=>d.type==='hobbies').map(({id,label})=>({id,label})),
   categories,interests:interests.filter(d=>!d.protected).map(d => ({...d,categoryId:d.categoryId ?? 'legacy'}))};
 }
 

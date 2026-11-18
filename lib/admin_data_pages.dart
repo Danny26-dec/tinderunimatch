@@ -133,7 +133,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(metricLabels[key]!)),
+                    Expanded(
+                      child: Text(switch (key) {
+                        'universities' => 'Universidades registradas',
+                        'careers' => 'Carreras registradas',
+                        'departments' => 'Departamentos registrados',
+                        _ => metricLabels[key]!,
+                      }),
+                    ),
                   ],
                 ),
                 Text(
@@ -166,25 +173,29 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               indicator('pass', Icons.close),
               indicator('matches', Icons.favorite),
               indicator('messages', Icons.chat_bubble_outline),
-              indicator('categories', Icons.category_outlined),
               indicator('interests', Icons.interests_outlined),
+              indicator('zodiac', Icons.auto_awesome_outlined),
+              indicator('hobbies', Icons.sports_esports_outlined),
               indicator('verifications', Icons.verified_user_outlined),
               indicator('complaints', Icons.flag_outlined),
             ],
           ),
           const SizedBox(height: 16),
           Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
+          const Text(
+            'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
+          ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final key in [
                 'matchRanking',
+                'likeRanking',
                 'messageRanking',
                 'universities',
                 'careers',
                 'departments',
-                'categories',
                 'interests',
                 'matches',
               ])
@@ -196,10 +207,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            metricLabels[key]!,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
+                          Text(switch (key) {
+                            'universities' => 'Estudiantes por universidad',
+                            'careers' => 'Estudiantes por carrera',
+                            'departments' => 'Estudiantes por departamento',
+                            _ => metricLabels[key]!,
+                          }, style: Theme.of(context).textTheme.titleSmall),
                           AdminBars(adminRows(charts[key]).take(5).toList()),
                           TextButton(
                             onPressed: () => showMetric(key),
@@ -229,8 +242,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.history),
-                title: Text(itemValue(row['actor'])),
-                subtitle: Text(adminRowSummary(row)),
+                title: Text("Administrador: ${itemValue(row['actor'])}"),
+                subtitle: Text(
+                  [
+                    "Acción: ${row['action'] == 'report_exported_pdf' ? 'Generó un reporte PDF' : adminAction(row['action'])}.",
+                    if ((row['reason'] ?? '').toString().isNotEmpty)
+                      "${['report_generated', 'report_exported_pdf'].contains(row['action']) ? 'Tipo' : 'Motivo'}: ${row['reason']}.",
+                    adminActivityDate(row['date']),
+                  ].join('\n'),
+                ),
               ),
             ),
         ],
@@ -385,7 +405,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
       filters.remove('careerId');
     }
   });
-  Future<void> load({bool more = false}) async {
+  Future<void> load({bool more = false, bool openExact = false}) async {
     if (busy) return;
     final input = more
         ? {...applied, 'offset': result['next']}
@@ -410,6 +430,10 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           rows = [if (more) ...rows, ...adminRows(response['items'])];
         });
       }
+      if (mounted && users && openExact && response['exactId'] is String) {
+        setState(() => busy = false);
+        await detail({'id': response['exactId']});
+      }
     } catch (e) {
       if (mounted) setState(() => error = '$e');
     } finally {
@@ -430,7 +454,11 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
     await adminDialog<void>(
       context,
       metricLabels[widget.kind]!,
-      chats
+      ['zodiac', 'hobbies'].contains(widget.kind)
+          ? [
+              AdminBars([row]),
+            ]
+          : chats
           ? conversationDetails(row)
           : [
               Text(
@@ -469,7 +497,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           child: TextField(
             controller: search,
             enabled: !busy,
-            onSubmitted: (_) => load(),
+            onSubmitted: (_) => load(openExact: true),
             decoration: const InputDecoration(
               labelText: 'Nombre, apellido o correo',
               prefixIcon: Icon(Icons.search),
@@ -482,9 +510,9 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           values: filters,
           change: change,
           department: users,
-          academic: true,
+          academic: !['zodiac', 'hobbies'].contains(widget.kind),
           studentStatus: users,
-          period: !users,
+          period: !users && !['zodiac', 'hobbies'].contains(widget.kind),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -501,7 +529,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
               child: const Text('Limpiar'),
             ),
             FilledButton(
-              onPressed: busy ? null : () => load(),
+              onPressed: busy ? null : () => load(openExact: true),
               child: const Text('Buscar'),
             ),
           ],
@@ -600,178 +628,113 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
     if (changed == true && mounted) Navigator.pop(context, true);
   }
 
+  bool exporting = false;
+  String? exportError;
+
+  Future<void> export() async {
+    setState(() {
+      exporting = true;
+      exportError = null;
+    });
+    try {
+      final bytes = await privateDownload('$adminPath/detailPdf', {
+        'uid': widget.id,
+      });
+      await downloadAttachment(
+        bytes,
+        'MatchU_detalle_estudiante.pdf',
+        'application/pdf',
+      );
+    } catch (e) {
+      if (mounted) setState(() => exportError = '$e');
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
+  Widget section(Map<String, dynamic> section, {bool photos = true}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 16),
+      Text(section['title'], style: Theme.of(context).textTheme.titleSmall),
+      const Divider(),
+      for (final row in adminRows(section['rows']))
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(itemValue(row['label'])),
+          subtitle: Text(itemValue(row['value'])),
+          trailing: photos && row['photo'] is Map
+              ? IconButton(
+                  tooltip: 'Ver fotografía',
+                  icon: const Icon(Icons.photo_outlined),
+                  onPressed: () {
+                    final photo = row['photo'] as Map;
+                    adminDialog<void>(context, 'Fotografía', [
+                      AdministrationProfilePhotos(
+                        user: {
+                          'uid': photo['id'],
+                          'photoIds': [photo['photoId']],
+                          'mainPhotoId': photo['photoId'],
+                        },
+                      ),
+                    ]);
+                  },
+                )
+              : null,
+        ),
+    ],
+  );
+
   @override
   Widget build(
     BuildContext context,
   ) => FutureBuilder<List<Map<String, dynamic>>>(
     future: future,
-    builder: (context, s) {
-      final data = s.data?.first ?? {},
-          u = s.data?.last['user'] as Map? ?? {},
-          student = data['student'] as Map? ?? {};
-      final votes = adminRows(data['votes']),
-          matches = adminRows(data['matches']),
-          complaints = adminRows(data['complaints']),
-          logins = adminRows(data['logins']);
-      final likes = votes.where((r) => r['kind'] == 'like').toList();
-      final sent = likes
-          .where((r) => adminRows(r['members']).first['id'] == widget.id)
-          .length;
-      final received = likes.length - sent;
-      final pass = votes
-          .where(
-            (r) =>
-                r['kind'] == 'pass' &&
-                adminRows(r['members']).first['id'] == widget.id,
-          )
-          .length;
-      final messages = matches.fold<int>(
-        0,
-        (n, r) => n + (r['messages'] as int),
-      );
-      final messageSent = matches.fold<int>(
-        0,
-        (n, r) =>
-            n +
-            adminRows(r['participation'])
-                .where((p) => p['id'] == widget.id)
-                .fold<int>(0, (total, p) => total + (p['count'] as int)),
-      );
+    builder: (context, snapshot) {
+      final data = snapshot.data?.first ?? {};
+      final account = snapshot.data?.last['user'] as Map? ?? {};
+      final sections = adminRows(data['sections']);
       final canAct =
-          u.isNotEmpty &&
-          u['protected'] != true &&
-          ['active', 'suspended'].contains(u['status']);
+          account['protected'] != true &&
+          ['active', 'suspended'].contains(account['status']);
       return AlertDialog(
-        title: Text(student['name'] ?? 'Estudiante'),
+        title: Text(data['student']?['name'] ?? 'Detalle de estudiante'),
         content: SizedBox(
-          width: 560,
+          width: 690,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (s.hasError)
-                  Text('${s.error}')
-                else if (!s.hasData)
-                  const LinearProgressIndicator()
-                else ...[
-                  if ((u['photoIds'] as List? ?? []).isNotEmpty)
-                    AdministrationProfilePhotos(
-                      user: Map<String, dynamic>.from(u),
-                    ),
-                  for (final e in {
-                    'Correo': student['email'],
-                    'Edad': student['age'],
-                    'Género': student['gender'],
-                    'Departamento': student['department'],
-                    'Universidad': student['university'],
-                    'Carrera': student['career'],
-                    'Semestre': u['semester'],
-                    'Biografía': u['bio'],
-                    'Estado': adminState(student['status']),
-                    'Registro': adminDate(student['date']),
-                    'Verificación': adminState(u['verificationStatus']),
-                    'Categorías': student['categories'],
-                    'Intereses': student['interests'],
-                  }.entries)
-                    Text('${e.key}: ${itemValue(e.value)}'),
-                  ExpansionTile(
-                    title: const Text('Preferencias'),
+                if (snapshot.hasError)
+                  Text('${snapshot.error}')
+                else if (!snapshot.hasData)
+                  const LinearProgressIndicator(),
+                for (final block in sections) section(block),
+                if (sections.isNotEmpty) ...[
+                  const Divider(),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      for (final e in const {
-                        'hobbies': 'Hobbies',
-                        'intentions': 'Intenciones',
-                        'careers': 'Carreras de interés',
-                        'gender': 'Género',
-                        'minAge': 'Edad mínima',
-                        'maxAge': 'Edad máxima',
-                        'zodiacSigns': 'Signos',
-                      }.entries)
-                        ListTile(
-                          dense: true,
-                          title: Text(e.value),
-                          subtitle: Text(
-                            itemValue(student['preferences']?[e.key]),
-                          ),
-                        ),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            adminDialog<void>(context, 'Vista previa del PDF', [
+                              for (final block in sections)
+                                section(block, photos: false),
+                            ]),
+                        icon: const Icon(Icons.preview_outlined),
+                        label: const Text('Vista previa'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: exporting ? null : export,
+                        icon: const Icon(Icons.download),
+                        label: const Text('Exportar PDF'),
+                      ),
                     ],
                   ),
-                  ExpansionTile(
-                    title: const Text('Interacciones'),
-                    subtitle: Text(
-                      'Likes enviados: $sent · Recibidos: $received · Pass: $pass',
-                    ),
-                    children: [
-                      if (sent + pass > 0)
-                        Text(
-                          'Likes de las acciones enviadas: ${(100 * sent / (sent + pass)).toStringAsFixed(1)} %',
-                        ),
-                      for (final row in votes)
-                        ListTile(
-                          dense: true,
-                          title: Text(
-                            "${row['kind']} · ${people(row['members'])}",
-                          ),
-                          subtitle: Text(adminDate(row['date'])),
-                        ),
-                    ],
-                  ),
-                  ExpansionTile(
-                    title: const Text('Matches y conversaciones'),
-                    subtitle: Text(
-                      '${matches.length} Matches · $messageSent mensajes enviados · ${messages - messageSent} recibidos',
-                    ),
-                    children: [
-                      for (final row in matches)
-                        ExpansionTile(
-                          title: Text(people(row['members'])),
-                          subtitle: Text(adminDate(row['date'])),
-                          children: conversationDetails(row),
-                        ),
-                    ],
-                  ),
-                  ExpansionTile(
-                    title: const Text('Denuncias y sanciones'),
-                    subtitle: Text(
-                      '${complaints.length} denuncias relacionadas',
-                    ),
-                    children: [
-                      if (u['sanction'] case Map sanction)
-                        ListTile(
-                          title: Text(itemValue(sanction['reason'])),
-                          subtitle: Text(adminDate(sanction['at'])),
-                        ),
-                      for (final row in complaints)
-                        ListTile(
-                          dense: true,
-                          title: Text(adminRowTitle(row)),
-                          subtitle: Text(
-                            [
-                              adminRows(row['members']).first['id'] == widget.id
-                                  ? 'Realizada'
-                                  : 'Recibida',
-                              adminRowSummary(row),
-                              itemValue(row['decision']),
-                            ].join(' · '),
-                          ),
-                        ),
-                    ],
-                  ),
-                  ExpansionTile(
-                    title: const Text('Historial de accesos'),
-                    subtitle: Text(
-                      logins.isEmpty
-                          ? 'Sin accesos registrados'
-                          : 'Último acceso: ${adminDate(logins.first['date'])}',
-                    ),
-                    children: [
-                      for (final login in logins)
-                        ListTile(
-                          dense: true,
-                          title: Text(adminDate(login['date'])),
-                        ),
-                    ],
-                  ),
+                  if (exportError != null) Text(exportError!),
                 ],
               ],
             ),
@@ -784,9 +747,9 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
           ),
           if (canAct)
             FilledButton.tonal(
-              onPressed: () => act(u['status']),
+              onPressed: () => act(account['status']),
               child: Text(
-                u['status'] == 'suspended' ? 'Reactivar' : 'Suspender',
+                account['status'] == 'suspended' ? 'Reactivar' : 'Suspender',
               ),
             ),
         ],
@@ -872,11 +835,11 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AdminSelect('Tipo de reporte', type, metricLabels, (v) {
+              AdminSelect('Tipo de reporte', type, adminReportTypes, (v) {
                 if (v.isNotEmpty) {
                   setState(() {
                     type = v;
-                    values.remove('status');
+                    values.clear();
                     preview = null;
                     applied = null;
                   });
@@ -889,7 +852,13 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                 change: change,
                 department: true,
                 academic: true,
-                studentStatus: true,
+                studentStatus: [
+                  'general',
+                  'students',
+                  'verifications',
+                  'complaints',
+                  'sanctions',
+                ].contains(type),
                 states: switch (type) {
                   'verifications' => const {
                     'pending': 'Pendiente',
@@ -908,10 +877,29 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                   },
                   _ => studentStates,
                 },
-                demographics: true,
-                interests: true,
+                demographics: ['general', 'students', 'gender'].contains(type),
+                interests: false,
                 period: true,
               ),
+              if (type == 'interests')
+                AdminSelect(
+                  'Interés',
+                  values['interestId'] ?? '',
+                  adminOptions(widget.catalog['interests']),
+                  (v) => change('interestId', v),
+                ),
+              if (type == 'hobbies')
+                AdminSelect('Hobby', values['hobby'] ?? '', {
+                  for (final r in adminRows(widget.catalog['hobbies']))
+                    r['label'] as String: r['label'] as String,
+                }, (v) => change('hobby', v)),
+              if (type == 'zodiac')
+                AdminSelect('Signo zodiacal', values['zodiac'] ?? '', {
+                  for (final sign
+                      in (widget.catalog['signs'] as List? ?? [])
+                          .whereType<String>())
+                    sign: sign,
+                }, (v) => change('zodiac', v)),
             ],
           ),
         ),
@@ -956,6 +944,33 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           ),
           for (final e in counts.entries)
             Text('${metricLabels[e.key]}: ${e.value}'),
+          if (data['overview'] case Map overview)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(
+                  label: Text(
+                    "Conversaciones: ${overview['withConversation']}",
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    "Sin conversación: ${overview['withoutConversation']}",
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    "Promedio de mensajes: ${(overview['average'] as num).toStringAsFixed(1)}",
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    "Matches con conversación: ${(overview['percentage'] as num).toStringAsFixed(1)} %",
+                  ),
+                ),
+              ],
+            ),
           for (final e in charts.entries)
             ExpansionTile(
               title: Text(metricLabels[e.key] ?? e.key),

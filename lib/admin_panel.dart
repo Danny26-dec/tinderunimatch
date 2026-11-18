@@ -4,7 +4,6 @@ import 'admin_catalog_page.dart';
 import 'admin_data_pages.dart';
 import 'admin_moderation_pages.dart';
 import 'admin_stage2_widgets.dart';
-import 'administration_pages.dart' show AdministrationSearchBar;
 import 'auth_service.dart';
 import 'backend.dart';
 import 'match_visuals.dart';
@@ -15,7 +14,6 @@ const adminModules = [
   'Universidades',
   'Verificaciones',
   'Interacciones',
-  'Matches y chat',
   'Denuncias',
   'Reportes',
 ];
@@ -25,7 +23,6 @@ const _icons = [
   Icons.school_outlined,
   Icons.verified_user_outlined,
   Icons.swap_horiz,
-  Icons.chat_bubble_outline,
   Icons.flag_outlined,
   Icons.description_outlined,
 ];
@@ -34,7 +31,6 @@ const _permissions = [
   'users',
   'categories',
   'verifications',
-  'dashboard',
   'dashboard',
   'reports',
   'operationalReports',
@@ -48,10 +44,11 @@ const _interactions = {
   'like': 'Like',
   'pass': 'Pass',
   'matches': 'Match',
-  'category': 'Categorías de intereses',
+  'conversations': 'Mensajes',
   'interest': 'Intereses',
+  'zodiac': 'Signos zodiacales',
+  'hobbies': 'Hobbies',
 };
-const _chat = {'matches': 'Matches', 'conversations': 'Conversaciones'};
 
 class AdminPanel extends StatefulWidget {
   const AdminPanel({
@@ -71,11 +68,7 @@ class AdminPanel extends StatefulWidget {
 
 class _AdminPanelState extends State<AdminPanel> {
   late int selected;
-  String academic = 'university',
-      interactions = 'like',
-      chat = 'matches',
-      query = '';
-  int searchVersion = 0;
+  String academic = 'university', interactions = 'like';
   Map<String, dynamic> catalog = {};
   String? catalogError;
   bool catalogBusy = false;
@@ -91,7 +84,7 @@ class _AdminPanelState extends State<AdminPanel> {
       adminModules.length,
       (i) => i,
     ).firstWhere(allowed, orElse: () => 0);
-    if (!has('dashboard')) interactions = 'category';
+    if (!has('dashboard')) interactions = 'interest';
     if (['dashboard', 'users', 'categories', 'operationalReports'].any(has)) {
       refreshCatalog().ignore();
     }
@@ -149,7 +142,7 @@ class _AdminPanelState extends State<AdminPanel> {
       );
     }
     final hasCatalogError =
-        [1, 2, 4, 5, 7].contains(selected) && catalogError != null;
+        [1, 2, 4, 6].contains(selected) && catalogError != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -168,14 +161,13 @@ class _AdminPanelState extends State<AdminPanel> {
             ),
           ),
         ],
-        if ([1, 2, 4, 5, 7].contains(selected) && catalogBusy)
+        if ([1, 2, 4, 6].contains(selected) && catalogBusy)
           const LinearProgressIndicator(),
         switch (selected) {
           0 => AdminDashboardPage(request: widget.request),
           1 => AdminSearchPage(
-            key: ValueKey('users-$searchVersion'),
+            key: const ValueKey('users'),
             kind: 'students',
-            initialQuery: query,
             request: widget.request,
             catalog: catalog,
           ),
@@ -207,21 +199,22 @@ class _AdminPanelState extends State<AdminPanel> {
               AdminTabs(
                 Map.fromEntries(
                   _interactions.entries.where(
-                    (e) => ['category', 'interest'].contains(e.key)
-                        ? has('categories')
+                    (e) => e.key == 'interest'
+                        ? has('categories') || has('dashboard')
                         : has('dashboard'),
                   ),
                 ),
                 interactions,
                 (v) => setState(() => interactions = v),
               ),
-              if (['category', 'interest'].contains(interactions))
+              if (interactions == 'interest')
                 AdminCatalogPage(
                   key: ValueKey(interactions),
                   type: interactions,
                   catalog: catalog,
                   request: widget.request,
                   refresh: refreshCatalog,
+                  editable: false,
                 )
               else
                 AdminSearchPage(
@@ -229,23 +222,11 @@ class _AdminPanelState extends State<AdminPanel> {
                   kind: interactions,
                   request: widget.request,
                   catalog: catalog,
-                  matchOverview: false,
+                  matchOverview: interactions == 'conversations',
                 ),
             ],
           ),
-          5 => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AdminTabs(_chat, chat, (v) => setState(() => chat = v)),
-              AdminSearchPage(
-                key: ValueKey(chat),
-                kind: chat,
-                request: widget.request,
-                catalog: catalog,
-              ),
-            ],
-          ),
-          6 => AdminModerationPage(
+          5 => AdminModerationPage(
             key: const ValueKey('complaints'),
             request: widget.request,
             verifications: false,
@@ -256,42 +237,28 @@ class _AdminPanelState extends State<AdminPanel> {
     );
   }
 
-  Widget header() => Align(
-    alignment: Alignment.centerRight,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: AdministrationSearchBar(
-        enabled: has('users'),
-        onSearch: (value) => setState(() {
-          selected = 1;
-          query = value;
-          searchVersion++;
-        }),
-      ),
-    ),
-  );
-
   Widget menu() => Material(
-    color: Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xff26172f)
-        : const Color(0xff321d3b),
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(16),
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(8, 8, 4, 16),
             child: Row(
               children: [
-                Icon(Icons.favorite, color: Color(0xffff8329)),
-                SizedBox(width: 8),
+                Icon(
+                  Icons.favorite,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'MatchU',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
                     ),
@@ -306,10 +273,11 @@ class _AdminPanelState extends State<AdminPanel> {
               enabled: allowed(n),
               dense: true,
               visualDensity: VisualDensity.compact,
-              selectedTileColor: const Color(0xffab432d),
-              selectedColor: Colors.white,
-              iconColor: allowed(n) ? Colors.white : Colors.white38,
-              textColor: allowed(n) ? Colors.white : Colors.white38,
+              selectedTileColor: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: .10),
+              selectedColor: Theme.of(context).colorScheme.primary,
+              iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              textColor: Theme.of(context).colorScheme.onSurface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(9),
               ),
@@ -317,11 +285,9 @@ class _AdminPanelState extends State<AdminPanel> {
               title: Text(adminModules[n]),
               onTap: () => setState(() => selected = n),
             ),
-          const Divider(color: Colors.white24),
+          const Divider(),
           ListTile(
             dense: true,
-            textColor: Colors.white,
-            iconColor: Colors.white,
             leading: const Icon(Icons.logout, size: 19),
             title: const Text('Cerrar sesión'),
             onTap: logout,
@@ -366,7 +332,6 @@ class _AdminPanelState extends State<AdminPanel> {
       final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header(),
           if (!wide) ...[const SizedBox(height: 8), compactNavigation()],
           const SizedBox(height: 12),
           module(),

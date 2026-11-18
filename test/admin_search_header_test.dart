@@ -7,7 +7,7 @@ void main() {
   for (final root in [false, true]) {
     for (final dark in [false, true]) {
       testWidgets(
-        'Buscador superior derecho abre Usuarios y transmite apellido, root=$root dark=$dark',
+        'Usuarios conserva su buscador propio y abre coincidencias exactas, root=$root dark=$dark',
         (t) async {
           await t.binding.setSurfaceSize(const Size(1000, 900));
           addTearDown(() => t.binding.setSurfaceSize(null));
@@ -40,6 +40,20 @@ void main() {
                                   },
                                 ]
                               : [],
+                          if (body['query'] == 'Flores') 'exactId': 'isolated',
+                        };
+                      }
+                      if (path == '/admin/stage2/detail') {
+                        return {
+                          'student': {'name': 'Ana Flores'},
+                          'sections': [
+                            {
+                              'title': 'DATOS PERSONALES',
+                              'rows': [
+                                {'label': 'Nombre', 'value': 'Ana'},
+                              ],
+                            },
+                          ],
                         };
                       }
                       return {'items': []};
@@ -50,18 +64,23 @@ void main() {
             ),
           );
           await t.pumpAndSettle();
-          final field = find.byKey(const Key('admin-global-user-search'));
-          expect(field, findsOneWidget);
-          expect(t.getTopLeft(field).dx, greaterThan(500));
-          await t.enterText(field, 'Flores');
-          await t.tap(find.byTooltip('Buscar usuarios'));
-          await t.pumpAndSettle();
-          expect(queries.last, 'Flores');
-          expect(find.text('Ana Flores'), findsOneWidget);
           expect(
             find.byKey(const Key('admin-global-user-search')),
-            findsOneWidget,
+            findsNothing,
           );
+          if (root) {
+            await t.tap(find.widgetWithText(ListTile, 'Usuarios'));
+            await t.pumpAndSettle();
+          }
+          final field = find.byType(TextField);
+          expect(field, findsOneWidget);
+          await t.enterText(field, 'Flores');
+          await t.tap(find.widgetWithText(FilledButton, 'Buscar'));
+          await t.pumpAndSettle();
+          expect(queries.last, 'Flores');
+          expect(find.text('DATOS PERSONALES'), findsOneWidget);
+          await t.tap(find.text('Cerrar'));
+          await t.pumpAndSettle();
           for (final label in [
             'Departamento',
             'Universidad',
@@ -100,7 +119,7 @@ void main() {
     );
     final names = t
         .widgetList<ListTile>(menu)
-        .take(9)
+        .take(adminModules.length + 1)
         .map((tile) => (tile.title as Text).data);
     expect(names, [...adminModules, 'Cerrar sesión']);
     await t.tap(find.text('Cerrar sesión'));

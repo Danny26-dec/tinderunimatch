@@ -102,6 +102,23 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
  assert.equal((await call('interactions',{type:'matches',from:'2026-05-18'})).total,0);
 });
 
+test('Detalle y PDF de estudiante reúnen el historial real con secciones vacías explícitas',async()=>{
+ const search=await call('students',{query:'ANA FLORES'});
+ assert.equal(search.exactId,a.uid);
+ assert.equal((await call('students',{query:'Flores'})).exactId,null);
+ assert.equal(search.items[0].dob,undefined);
+ await assert.rejects(()=>call('detail',{uid:a.uid},b),{status:403});
+ const detail=await call('detail',{uid:a.uid});
+ const sections=Object.fromEntries(detail.sections.map(section=>[section.title,section.rows]));
+ assert.equal(Object.keys(sections).length,14);
+ assert.ok(sections['DATOS PERSONALES'].some(r=>r.label==='Fecha de nacimiento'&&r.value==='2000-01-01'));
+ assert.ok(sections['LIKES ENVIADOS'].some(r=>r.value.includes(b.uid+'@example.test')));
+ assert.equal(sections['LIKES RECIBIDOS'][0].value,'No tiene Likes recibidos.');
+ assert.ok(!JSON.stringify(sections).includes('CHAT PRIVADO QA'));
+ const document=await call('detailPdf',{uid:a.uid});
+ assert.equal(document.bytes.subarray(0,5).toString(),'%PDF-');
+});
+
 test('Denuncias registran revisión y sanción temporal idempotente con historial y auditoría',async()=>{
  const submitted=await report('submit',{targetUid:b.uid,reasonId:'stage2-qa-reason',requestId:nonce()},a);
  const listed=await report('moderation-list',{status:'pending',query:'bruno',reasonId:'stage2-qa-reason'});

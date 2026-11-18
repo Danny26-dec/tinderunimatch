@@ -19,6 +19,9 @@ const metricLabels = {
   'ages': 'Edades',
   'categories': 'Categorías de intereses',
   'interests': 'Intereses',
+  'zodiac': 'Signos zodiacales',
+  'hobbies': 'Hobbies',
+  'likeRanking': 'Estudiantes con más Likes',
   'verifications': 'Verificaciones',
   'like': 'Likes',
   'pass': 'Pass',
@@ -31,6 +34,32 @@ const metricLabels = {
   'sanctions': 'Suspendidos o bloqueados',
   'activity': 'Actividad del equipo',
 };
+const adminReportTypes = {
+  'general': 'Informe general de MatchU',
+  'students': 'Estudiantes registrados',
+  'universities': 'Universidades',
+  'careers': 'Carreras',
+  'departments': 'Departamentos',
+  'gender': 'Género',
+  'interests': 'Intereses',
+  'zodiac': 'Signos zodiacales',
+  'hobbies': 'Hobbies',
+  'verifications': 'Verificaciones',
+  'like': 'Likes',
+  'pass': 'Pass',
+  'matches': 'Matches',
+  'messages': 'Mensajes',
+  'complaints': 'Denuncias',
+  'sanctions': 'Suspendidos',
+};
+const adminChartColors = [
+  Color(0xff087e8b),
+  Color(0xffa42462),
+  Color(0xffa85b12),
+  Color(0xff435bbb),
+  Color(0xff417047),
+  Color(0xff8344a2),
+];
 const studentStates = {
   'active': 'Activa',
   'pending': 'Pendiente',
@@ -59,6 +88,15 @@ String itemValue(dynamic value) => switch (value) {
   _ => '$value',
 };
 String adminDate(dynamic value) => value == null ? '—' : laPazTime(value);
+String adminActivityDate(dynamic value) {
+  final date = DateTime.tryParse(value?.toString() ?? '')
+      ?.toUtc()
+      .subtract(const Duration(hours: 4));
+  if (date == null) return 'No disponible';
+  String pad(int i) => i.toString().padLeft(2, '0');
+  return '${pad(date.day)}/${pad(date.month)}/${date.year} — ${date.hour % 12 == 0 ? 12 : date.hour % 12}:${pad(date.minute)} ${date.hour < 12 ? 'a. m.' : 'p. m.'}';
+}
+
 String people(dynamic value) =>
     adminRows(value).map((m) => m['name']).join(' · ');
 
@@ -266,7 +304,7 @@ class AdminBars extends StatelessWidget {
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final row in rows)
+            for (final (index, row) in rows.indexed)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Column(
@@ -282,6 +320,7 @@ class AdminBars extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
+                      color: adminChartColors[index % adminChartColors.length],
                       value: ((row['percent'] as num? ?? 0) / 100)
                           .clamp(0.0, 1.0)
                           .toDouble(),
