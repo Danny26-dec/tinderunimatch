@@ -352,7 +352,7 @@ function pdf(report) {
   }
   for (const [key,rows] of Object.entries(tables)) {
    if(!rows.length)continue;
-   doc.moveDown();line(titles[key]??'Resultados',14);
+   doc.moveDown();line(titles[key]??(key==='result'?'Resultados':key),14);
    table(rows,rows.every(row=>row.email!==undefined));
   }
   const {count}=doc.bufferedPageRange();
