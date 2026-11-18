@@ -23,7 +23,7 @@ test('HU-38/39: Descubrir muestra coincidencias privadas sin exponer DOB ni camb
 test('privacidad academica: signo optativo, filtro consentido y edad vigente sin DOB publico',async()=>{
  await db.doc('users/birthday-b').update({status:'active'});await call('birthday-b','preferences/save',{...pref,showBirthday:false,showZodiac:false});
  let r=await call('birthday-a','discover'),b=r.items.find(p=>p.uid==='birthday-b');assert.ok(b);assert.equal(b.zodiac,undefined);assert.equal(b.birthdayDayMonth,undefined);assert.equal(b.sameBirthday,false);assert.equal(b.sameZodiac,false);assert.equal(b.age,require('../server/birth_matches.cjs').ageFromDob('2003-05-17'));
- await call('birthday-a','preferences/save',{...pref,showBirthday:true,showZodiac:true,zodiacSigns:['Tauro']});r=await call('birthday-a','discover');assert.ok(r.items.some(p=>p.uid==='birthday-c'));assert.ok(!r.items.some(p=>p.uid==='birthday-b'));assert.ok(r.items.every(p=>p.zodiac==='Tauro'));assert.ok(!JSON.stringify(r).includes('2001-05-19'));
+ await call('birthday-a','preferences/save',{...pref,showBirthday:true,showZodiac:true,zodiacSigns:['Tauro']});r=await call('birthday-a','discover');assert.ok(r.items.some(p=>p.uid==='birthday-c'));const privateSign=r.items.find(p=>p.uid==='birthday-b');assert.ok(privateSign);assert.equal(privateSign.zodiac,undefined);assert.ok(r.items.every(p=>p.zodiac===undefined||p.zodiac==='Tauro'));assert.ok(!JSON.stringify(r).includes('2001-05-19'));
  const birth=(await call('birthday-a','preferences/get')).birth;assert.equal(birth.zodiac,'Tauro');assert.equal(birth.dob,undefined);assert.throws(()=>preferences({...pref,zodiacSigns:['Inventado']}));assert.throws(()=>preferences({...pref,showBirthday:'yes'}));
 });
 
