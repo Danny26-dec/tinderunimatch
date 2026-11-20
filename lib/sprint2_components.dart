@@ -20,8 +20,8 @@ class _MatchCelebrationState extends State<MatchCelebration>
     with SingleTickerProviderStateMixin {
   late final controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 3),
-  )..repeat();
+    duration: const Duration(seconds: 1),
+  )..forward();
   @override
   void dispose() {
     controller.dispose();

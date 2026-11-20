@@ -72,12 +72,20 @@ function createSocial({db,F,media,auth}){
  }
  if(path==='/social/vote'){
   check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);check(['like','pass','superlike'].includes(b.kind),'Acción inválida.',400);const id=pairId(uid,b.uid),verified=await authUsers([uid,b.uid]);
-  return db.runTransaction(async tx=>{const [a,c,block,ua,uc,vote,reverse,match,pa,pc]=await tx.getAll(...refs(uid,b.uid),db.doc('votes/'+uid+'/targets/'+b.uid),db.doc('votes/'+b.uid+'/targets/'+uid),db.doc('matches/'+id),db.doc('notificationPreferences/'+uid),db.doc('notificationPreferences/'+b.uid));check(eligible(a.data(),ua.data(),verified.get(uid))&&eligible(c.data(),uc.data(),verified.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);
-   if(vote.exists)return {ok:true,matched:match.data()?.active===true,matchId:match.data()?.active===true?id:null,existing:true};
-   const matched=b.kind!=='pass'&&['like','superlike'].includes(reverse.data()?.kind)&&!match.exists;tx.create(vote.ref,{uid,targetUid:b.uid,kind:b.kind,createdAt:now()});tx.set(db.doc('interactionEvents/'+id+'_'+uid),{uid,targetUid:b.uid,kind:b.kind,createdAt:now()});
-   if(matched){tx.create(match.ref,{members:[uid,b.uid].sort(),active:true,names:{[uid]:a.data().displayName,[b.uid]:c.data().displayName},createdAt:now(),updatedAt:now()});for(const [recipientUid,settings] of [[uid,pa],[b.uid,pc]])if(notificationSettings(settings.data()).match)tx.create(db.doc('notifications/match_'+id+'_'+recipientUid),notice(recipientUid,'match','¡Tienes un Match!','El interés es mutuo. Ya pueden conversar.',id));}
-   if(b.kind==='superlike'&&notificationSettings(pc.data()).superlike)tx.create(db.doc('notifications/superlike_'+pairId(uid,b.uid)+'_'+b.uid+'_'+uid),notice(b.uid,'superlike','Has recibido un Superlike','Alguien ha expresado un interés especial en conocerte.',id));
-   return {ok:true,matched,matchId:matched?id:null};});
+  return db.runTransaction(async tx=>{const matchNotices=[db.doc('notifications/match_'+id+'_'+uid),db.doc('notifications/match_'+id+'_'+b.uid)];const [a,c,block,ua,uc,vote,reverse,match,pa,pc,...oldNotices]=await tx.getAll(...refs(uid,b.uid),db.doc('votes/'+uid+'/targets/'+b.uid),db.doc('votes/'+b.uid+'/targets/'+uid),db.doc('matches/'+id),db.doc('notificationPreferences/'+uid),db.doc('notificationPreferences/'+b.uid),...matchNotices);check(eligible(a.data(),ua.data(),verified.get(uid))&&eligible(c.data(),uc.data(),verified.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);
+   const reciprocal=['like','superlike'].includes(vote.exists?vote.data()?.kind:b.kind)&&['like','superlike'].includes(reverse.data()?.kind);
+   // A prior vote must not hide a reciprocal like when an older deployment
+   // failed between recording the votes and creating the match document.
+   const repaired=reciprocal&&!match.exists;
+   if(!vote.exists){tx.create(vote.ref,{uid,targetUid:b.uid,kind:b.kind,createdAt:now()});tx.set(db.doc('interactionEvents/'+id+'_'+uid),{uid,targetUid:b.uid,kind:b.kind,createdAt:now()});}
+   const matched=reciprocal&&!match.exists;
+   if(matched){
+    const members=[uid,b.uid].sort();
+    tx.create(match.ref,{members,active:true,names:{[uid]:a.data().displayName,[b.uid]:c.data().displayName},createdAt:now(),updatedAt:now()});
+    for(const [index,[recipientUid,settings]] of [[uid,pa],[b.uid,pc]].entries())if(notificationSettings(settings.data()).match&&!oldNotices[index].exists)tx.create(matchNotices[index],notice(recipientUid,'match','¡Tienes un Match!','El interés es mutuo. Ya pueden conversar.',id));
+   }
+   if(!vote.exists&&b.kind==='superlike'&&notificationSettings(pc.data()).superlike)tx.create(db.doc('notifications/superlike_'+pairId(uid,b.uid)+'_'+b.uid+'_'+uid),notice(b.uid,'superlike','Has recibido un Superlike','Alguien ha expresado un interés especial en conocerte.',id));
+   return {ok:true,matched,matchId:matched?id:null,existing:vote.exists,repaired:repaired&&matched};});
  }
  if(path==='/social/message'){
   check(typeof b.matchId==='string'&&/^[a-f0-9]{64}$/.test(b.matchId),'Conexión inválida.',400);check(typeof b.text==='string'&&b.text.trim().length>=1&&b.text.trim().length<=2000,'Escribe entre 1 y 2000 caracteres.',400);check(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(b.requestId),'Mensaje inválido.',400);

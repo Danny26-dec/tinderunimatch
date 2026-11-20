@@ -120,7 +120,8 @@ class _SocialDiscoverState extends State<SocialDiscover> {
         await load(next: true);
       }
       if (!mounted) return;
-      if (result['matched'] == true && result['existing'] != true) {
+      if (result['matched'] == true &&
+          (result['existing'] != true || result['repaired'] == true)) {
         final openChat = await showMatchExperience(
           context,
           uid: FirebaseAuth.instance.currentUser!.uid,
