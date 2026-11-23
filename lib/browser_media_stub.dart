@@ -24,6 +24,7 @@ class InlineAudio {
 }
 
 bool chatDocumentVisible() => true;
+Stream<double?> chatViewportBottom() => const Stream<double?>.empty();
 
 class AudioCapture {
   Future<void> start() async =>

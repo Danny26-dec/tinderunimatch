@@ -5,6 +5,7 @@ import 'backend.dart';
 
 import 'match_experience.dart';
 import 'social_pages.dart';
+import 'social_unread.dart';
 import 'match_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -27,21 +28,43 @@ class _StudentHomeState extends State<StudentHome> {
   final pendingCelebrations = <String>{};
   Timer? celebrationRetry;
   bool showingCelebrations = false;
+  bool matchUnseen = false;
+  bool reviewingMatch = false;
   late final String uid;
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> unreadChats;
   @override
   void initState() {
     super.initState();
     uid = FirebaseAuth.instance.currentUser!.uid;
+    unreadChats = FirebaseFirestore.instance
+        .collection('chatUnread/$uid/conversations')
+        .limit(1)
+        .snapshots();
+    unawaited(prepareUnreadChats());
     matchCelebrations = FirebaseFirestore.instance
         .collection('matchCelebrations/$uid/pending')
         .limit(25)
         .snapshots()
         .listen((snapshot) {
+          if (!mounted) return;
+          final unseen = snapshot.docs.isNotEmpty;
+          if (matchUnseen != unseen) setState(() => matchUnseen = unseen);
           pendingCelebrations
             ..clear()
             ..addAll(snapshot.docs.map((doc) => doc.id));
           unawaited(showPendingCelebrations());
         }, onError: (Object e) {});
+  }
+
+  Future<void> prepareUnreadChats() async {
+    try {
+      while (mounted && FirebaseAuth.instance.currentUser?.uid == uid) {
+        final result = await Backend.call('/chat/unread/bootstrap', {});
+        if (result['done'] == true) return;
+      }
+    } catch (_) {
+      // New messages still create their own indicators. Legacy sync retries at next entry.
+    }
   }
 
   Future<void> showPendingCelebrations() async {
@@ -51,6 +74,7 @@ class _StudentHomeState extends State<StudentHome> {
       while (mounted && pendingCelebrations.isNotEmpty) {
         final id = pendingCelebrations.first;
         pendingCelebrations.remove(id);
+        setState(() => reviewingMatch = true);
         Map<String, dynamic> claim;
         try {
           claim = await Backend.call('/social/match/celebrate', {
@@ -58,6 +82,7 @@ class _StudentHomeState extends State<StudentHome> {
           });
         } catch (_) {
           if (mounted) {
+            setState(() => reviewingMatch = false);
             pendingCelebrations.add(id);
             celebrationRetry = Timer(
               const Duration(seconds: 10),
@@ -67,8 +92,12 @@ class _StudentHomeState extends State<StudentHome> {
           return;
         }
         if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
-        if (claim['show'] != true) continue;
+        if (claim['show'] != true) {
+          setState(() => reviewingMatch = false);
+          continue;
+        }
         final chat = await showMatchExperience(context, id);
+        if (mounted) setState(() => reviewingMatch = false);
         if (chat && mounted) {
           await Navigator.push(
             context,
@@ -131,37 +160,52 @@ class _StudentHomeState extends State<StudentHome> {
           ),
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (v) => setState(() => tab = v),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: 'Descubrir',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_outline),
-            selectedIcon: Icon(Icons.favorite_rounded),
-            label: 'Match',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_outlined),
-            selectedIcon: Icon(Icons.chat_rounded),
-            label: 'Chats',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Perfil',
-          ),
-        ],
+      bottomNavigationBar: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: unreadChats,
+        builder: (context, snapshot) => NavigationBar(
+          selectedIndex: tab,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (v) => setState(() => tab = v),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Inicio',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore),
+              label: 'Descubrir',
+            ),
+            NavigationDestination(
+              icon: SocialTabIcon(
+                icon: Icons.favorite_outline,
+                unread: matchUnseen || reviewingMatch,
+              ),
+              selectedIcon: SocialTabIcon(
+                icon: Icons.favorite_rounded,
+                unread: matchUnseen || reviewingMatch,
+              ),
+              label: 'Match',
+            ),
+            NavigationDestination(
+              icon: SocialTabIcon(
+                icon: Icons.chat_outlined,
+                unread: snapshot.data?.docs.isNotEmpty == true,
+              ),
+              selectedIcon: SocialTabIcon(
+                icon: Icons.chat_rounded,
+                unread: snapshot.data?.docs.isNotEmpty == true,
+              ),
+              label: 'Chats',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Perfil',
+            ),
+          ],
+        ),
       ),
     );
   }

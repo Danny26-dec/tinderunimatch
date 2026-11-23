@@ -55,3 +55,40 @@ test('texto eliminado para todos no se puede restaurar con un reintento',async()
  assert.equal((await ref.get()).get('text'),undefined);
  assert.ok((await ref.get()).get('deletedForEveryoneAt'));
 });
+
+test('los avisos de chat son privados por destinatario y un recibo antiguo no los borra',async()=>{
+ const social=require('../server/social.cjs').createSocial({db,F,auth});
+ for(const [from,to] of [[2,7],[6,11],[10,15]]){
+  const matchId=pairId(uid(from),uid(to));
+  const match=db.doc('matches/'+matchId);
+  await match.set({active:true,members:[uid(from),uid(to)],createdAt:F.serverTimestamp()});
+  const marker=n=>db.doc('chatUnread/'+uid(n)+'/conversations/'+matchId);
+  const text=()=>({matchId,requestId:crypto.randomUUID(),text:'Mensaje de QA'});
+  const first=text(),second=text(),answer=text();
+  for(const message of [first,second])await social.route('/social/message',message,identity(from));
+  await social.route('/social/message',answer,identity(to));
+  assert.equal((await marker(to).get()).exists,true);
+  assert.equal((await marker(from).get()).exists,true);
+  await chat.acknowledge(identity(to),{matchId,messageId:first.requestId,read:true});
+  await chat.acknowledge(identity(to),{matchId,messageId:second.requestId,read:false});
+  assert.equal((await marker(to).get()).exists,true);
+  await chat.acknowledge(identity(to),{matchId,messageId:answer.requestId,read:true});
+  assert.equal((await marker(to).get()).exists,false);
+  assert.equal((await marker(from).get()).exists,true);
+  await social.route('/social/unmatch',{uid:uid(to)},identity(from));
+  assert.equal((await marker(from).get()).exists,false);
+ }
+});
+test('la sincronización histórica detecta mensajes entrantes aunque el último sea propio',async()=>{
+ const from=18,to=21,matchId=pairId(uid(from),uid(to)),match=db.doc('matches/'+matchId);
+ const incoming=new Date('2025-01-01T12:00:00Z'),outgoing=new Date('2025-01-01T12:00:01Z');
+ await match.set({active:true,members:[uid(from),uid(to)],lastMessageAt:outgoing});
+ await match.collection('messages').doc('legacy_received_message').set({senderUid:uid(from),text:'Recibido',createdAt:incoming});
+ await match.collection('messages').doc('legacy_answer_message').set({senderUid:uid(to),text:'Respuesta',createdAt:outgoing});
+ assert.equal((await chat.bootstrapUnread(identity(to))).done,true);
+ const marker=db.doc('chatUnread/'+uid(to)+'/conversations/'+matchId);
+ assert.equal((await marker.get()).get('latestAt').toMillis(),incoming.valueOf());
+ await chat.acknowledge(identity(to),{matchId,messageId:'legacy_received_message',read:true});
+ assert.equal((await chat.bootstrapUnread(identity(to))).done,true);
+ assert.equal((await marker.get()).exists,false);
+});

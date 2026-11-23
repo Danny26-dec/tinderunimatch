@@ -58,6 +58,11 @@ service cloud.firestore {
    allow list: if own(uid) && activeAccount() && request.query.limit <= 25;
    allow write: if false;
   }
+  match /chatUnread/{uid}/conversations/{id} {
+   allow get: if own(uid) && activeAccount();
+   allow list: if own(uid) && activeAccount() && request.query.limit <= 25;
+   allow write: if false;
+  }
   match /matches/{id} {
    function participant() { return activeAccount() && request.auth.uid in resource.data.members; }
    allow get: if participant();

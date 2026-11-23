@@ -259,9 +259,11 @@ class _ChatTimelineState extends State<ChatTimeline> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       if (removed)
-                        const Text(
-                          'Mensaje eliminado',
-                          style: TextStyle(fontStyle: FontStyle.italic),
+                        Text(
+                          mine
+                              ? 'Eliminaste este mensaje'
+                              : 'Este mensaje fue eliminado',
+                          style: const TextStyle(fontStyle: FontStyle.italic),
                         )
                       else if (m['attachmentId'] != null ||
                           m['attachmentRemoved'] == true)

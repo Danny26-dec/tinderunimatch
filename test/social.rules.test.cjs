@@ -13,3 +13,11 @@ test('la cola de celebraciones es privada, acotada y solo el servidor escribe',a
  await assertFails(getDocs(query(collection(db('rb'),'matchCelebrations/ra/pending'),limit(25))));
  await assertFails(setDoc(doc(db('ra'),path),{createdAt:new Date()}));
 });
+test('el punto de chats por destinatario solo se lee desde su propia cuenta y el servidor lo escribe',async()=>{
+ const path='chatUnread/ra/conversations/rules-match';
+ await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),path),{latestAt:new Date()}));
+ await assertSucceeds(getDocs(query(collection(db('ra'),'chatUnread/ra/conversations'),limit(1))));
+ await assertFails(getDoc(doc(db('rb'),path)));
+ await assertFails(getDocs(query(collection(db('rb'),'chatUnread/ra/conversations'),limit(1))));
+ await assertFails(setDoc(doc(db('ra'),path),{latestAt:new Date()}));
+});

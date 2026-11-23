@@ -141,6 +141,35 @@ class InlineAudio {
 bool chatDocumentVisible() =>
     web.document.visibilityState == 'visible' && web.document.hasFocus();
 
+Stream<double?> chatViewportBottom() {
+  final viewport = web.window.visualViewport;
+  if (viewport == null) return const Stream<double?>.empty();
+  late final StreamController<double?> controller;
+  void update() {
+    controller.add(
+      (viewport.scale - 1).abs() < .01
+          ? viewport.height + viewport.offsetTop
+          : null,
+    );
+  }
+
+  final listener = ((web.Event _) => update()).toJS;
+  controller = StreamController<double?>(
+    onListen: () {
+      viewport.addEventListener('resize', listener);
+      viewport.addEventListener('scroll', listener);
+      web.window.addEventListener('resize', listener);
+      update();
+    },
+    onCancel: () {
+      viewport.removeEventListener('resize', listener);
+      viewport.removeEventListener('scroll', listener);
+      web.window.removeEventListener('resize', listener);
+    },
+  );
+  return controller.stream.distinct();
+}
+
 class AudioCapture {
   web.MediaStream? _stream;
   web.MediaRecorder? _recorder;

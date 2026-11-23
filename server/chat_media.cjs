@@ -1,5 +1,6 @@
-const crypto=require('node:crypto'),{check}=require('./policy.cjs'),{validateImage,cloudProvider}=require('./media.cjs'),{pairId,isBlocked,notificationSettings}=require('./social.cjs');
+const crypto=require('node:crypto'),{check}=require('./policy.cjs'),{validateImage,cloudProvider}=require('./media.cjs'),{pairId,isBlocked,notificationSettings,chatUnreadRef,recordChatActivity}=require('./social.cjs');
 const MAX_ATTACHMENT=10*1024*1024,nonce=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v),mid=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const after=(a,z)=>!a||a.seconds<z.seconds||a.seconds===z.seconds&&a.nanoseconds<z.nanoseconds;
 async function validateAttachment(bytes,kind){
  check(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=MAX_ATTACHMENT,'El archivo debe pesar como máximo 10 MB.',413);
  if(kind==='image')return {bytes:await validateImage(bytes),mime:'image/jpeg',format:'jpg',resourceType:'image'};
@@ -26,9 +27,9 @@ function createChatMedia({db,F,auth,provider=cloudProvider()}){
    await db.runTransaction(async tx=>{await access(i,b.matchId,tx);const job=(await tx.get(ref)).data();check(job?.state==='reserved'&&job.hash===hash,'La reserva cambió.',409);tx.update(ref,{asset,mime:input.mime,size:input.bytes.length,...(b.kind==='audio'?{duration:result.duration}:{}),state:'uploaded',updatedAt:now()});});return {id};
   }catch(e){if(asset)await provider.removeResource(asset).catch(()=>{});await ref.set({state:'failed',updatedAt:now()},{merge:true});if(e.status)throw e;throw Object.assign(new Error('No se pudo guardar el adjunto. Reintenta el mismo archivo.'),{status:503});}
  }
- async function send(i,b){check(mid(b.matchId)&&nonce(b.requestId)&&/^[a-f0-9]{64}$/.test(b.attachmentId??''),'Mensaje inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),message=db.doc('matches/'+b.matchId+'/messages/'+b.requestId),[old,file,pref]=await tx.getAll(message,db.doc('chatMedia/'+b.attachmentId),db.doc('notificationPreferences/'+c.other));const a=file.data();check(a?.uid===i.uid&&a.matchId===b.matchId&&a.state==='uploaded','El adjunto no está disponible.',403);if(old.exists){check(old.data().attachmentId===b.attachmentId&&old.data().senderUid===i.uid,'Este intento ya se usó.',409);return {ok:true,existing:true};}check(!a.messageId||a.messageId===b.requestId,'El adjunto ya se envió.',409);tx.create(message,{senderUid:i.uid,type:a.kind,attachmentId:b.attachmentId,name:a.name,mime:a.mime,size:a.size,duration:a.duration??null,createdAt:now()});tx.update(file.ref,{messageId:b.requestId});tx.update(c.ref,{lastMessageAt:now(),updatedAt:now(),lastMessagePreview:{image:'Fotografía',audio:'Audio',file:'Archivo'}[a.kind]});tx.create(db.doc('messageEvents/'+b.matchId+'_'+b.requestId),{uid:i.uid,matchId:b.matchId,type:a.kind,createdAt:now()});if(notificationSettings(pref.data()).message)tx.create(db.doc('notifications/message_'+b.matchId+'_'+b.requestId),{recipientUid:c.other,type:'message',title:'Nuevo mensaje',body:'Tienes un nuevo mensaje.',entityId:b.matchId,createdAt:now(),readAt:null});return {ok:true};});}
+ async function send(i,b){check(mid(b.matchId)&&nonce(b.requestId)&&/^[a-f0-9]{64}$/.test(b.attachmentId??''),'Mensaje inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),message=db.doc('matches/'+b.matchId+'/messages/'+b.requestId),[old,file,pref]=await tx.getAll(message,db.doc('chatMedia/'+b.attachmentId),db.doc('notificationPreferences/'+c.other));const a=file.data();check(a?.uid===i.uid&&a.matchId===b.matchId&&a.state==='uploaded','El adjunto no está disponible.',403);if(old.exists){check(old.data().attachmentId===b.attachmentId&&old.data().senderUid===i.uid,'Este intento ya se usó.',409);return {ok:true,existing:true};}check(!a.messageId||a.messageId===b.requestId,'El adjunto ya se envió.',409);tx.create(message,{senderUid:i.uid,type:a.kind,attachmentId:b.attachmentId,name:a.name,mime:a.mime,size:a.size,duration:a.duration??null,createdAt:now()});tx.update(file.ref,{messageId:b.requestId});recordChatActivity(db,tx,c.ref,c.other,{image:'Fotografía',audio:'Audio',file:'Archivo'}[a.kind],now());tx.create(db.doc('messageEvents/'+b.matchId+'_'+b.requestId),{uid:i.uid,matchId:b.matchId,type:a.kind,createdAt:now()});if(notificationSettings(pref.data()).message)tx.create(db.doc('notifications/message_'+b.matchId+'_'+b.requestId),{recipientUid:c.other,type:'message',title:'Nuevo mensaje',body:'Tienes un nuevo mensaje.',entityId:b.matchId,createdAt:now(),readAt:null});return {ok:true};});}
  async function read(i,b){check(/^[a-f0-9]{64}$/.test(b.id??''),'Adjunto inválido.',400);const a=(await db.doc('chatMedia/'+b.id).get()).data();check(a?.state==='uploaded'&&a.messageId,'Adjunto no disponible.',404);await access(i,a.matchId,null,true);const m=await db.doc('matches/'+a.matchId+'/messages/'+a.messageId).get();check(m.data()?.attachmentId===b.id&&!m.get('deletedForEveryoneAt')&&!m.get('hiddenBy')?.includes(i.uid),'Adjunto no disponible.',404);return {bytes:await provider.readResource(a.asset),contentType:a.mime,filename:a.name};}
- async function acknowledge(i,b){check(typeof b.messageId==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(b.messageId)&&typeof b.read==='boolean','Estado de lectura inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),m=(await tx.get(db.doc('matches/'+b.matchId+'/messages/'+b.messageId))).data();check(m?.createdAt,'Mensaje no disponible.',404);const old=c.data.receipts?.[i.uid]??{},after=(a,z)=>!a||a.seconds<z.seconds||a.seconds===z.seconds&&a.nanoseconds<z.nanoseconds;const next={...old};if(after(old.deliveredThrough,m.createdAt))next.deliveredThrough=m.createdAt;if(b.read&&after(old.readThrough,m.createdAt))next.readThrough=m.createdAt;tx.set(c.ref,{receipts:{[i.uid]:next}},{merge:true});return {ok:true};});}
+ async function acknowledge(i,b){check(typeof b.messageId==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(b.messageId)&&typeof b.read==='boolean','Estado de lectura inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),m=(await tx.get(db.doc('matches/'+b.matchId+'/messages/'+b.messageId))).data();check(m?.createdAt,'Mensaje no disponible.',404);const unread=b.read?await tx.get(chatUnreadRef(db,i.uid,b.matchId)):null;const old=c.data.receipts?.[i.uid]??{};const next={...old};if(after(old.deliveredThrough,m.createdAt))next.deliveredThrough=m.createdAt;if(b.read&&after(old.readThrough,m.createdAt))next.readThrough=m.createdAt;tx.set(c.ref,{receipts:{[i.uid]:next}},{merge:true});if(unread?.exists&&!after(m.createdAt,unread.get('latestAt')))tx.delete(unread.ref);return {ok:true};});}
  async function removeMessage(i,b){
   check(typeof b.messageId==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(b.messageId)&&['me','everyone'].includes(b.scope),'Acción inválida.',400);
   return db.runTransaction(async tx=>{
@@ -49,6 +50,47 @@ function createChatMedia({db,F,auth,provider=cloudProvider()}){
    return {ok:true};
   });
  }
- return {upload,send,read,acknowledge,removeMessage};
+ async function bootstrapUnread(i){
+  const progress=db.doc('chatUnread/'+i.uid),checkpoint=await progress.get();
+  if(checkpoint.get('complete')===true)return {done:true};
+  const cursor=checkpoint.get('cursor');
+  let query=db.collection('matches').where('members','array-contains',i.uid).orderBy('__name__').limit(10);
+  if(cursor)query=query.startAfter(cursor);
+  const page=await query.get();
+  for(const match of page.docs){
+   const value=match.data();
+   if(!mid(match.id)||value.active!==true||value.lastReceivedAt?.[i.uid]||!value.lastMessageAt)continue;
+   const reader=value.receipts?.[i.uid]?.readThrough;
+   const other=value.members.find(uid=>uid!==i.uid);
+   let messages=match.ref.collection('messages').orderBy('createdAt','desc').limit(100);
+   if(reader)messages=messages.where('createdAt','>',reader);
+   let last,received;
+   do{
+    const batch=await (last?messages.startAfter(last):messages).get();
+    received=batch.docs.find(message=>message.get('senderUid')===other&&
+     !message.get('hiddenBy')?.includes(i.uid));
+    last=batch.size===100?batch.docs.at(-1):null;
+   }while(last&&!received);
+   if(!received)continue;
+   const stamp=received.get('createdAt');
+   await db.runTransaction(async tx=>{
+    const [fresh,block,account,message]=await tx.getAll(match.ref,db.doc('socialBlocks/'+match.id),db.doc('users/'+other),received.ref);
+    const data=fresh.data();
+    if(data?.active!==true||!data.members?.includes(i.uid)||data.lastReceivedAt?.[i.uid]||
+      isBlocked(block)||(account.get('status')??'active')!=='active'||!message.exists||
+      message.get('hiddenBy')?.includes(i.uid)||!after(data.receipts?.[i.uid]?.readThrough,stamp))return;
+    tx.set(match.ref,{lastReceivedAt:{[i.uid]:stamp}},{merge:true});
+    tx.set(chatUnreadRef(db,i.uid,match.id),{latestAt:stamp});
+   });
+  }
+  const done=page.size<10;
+  await db.runTransaction(async tx=>{
+   const state=await tx.get(progress);
+   if(state.get('complete')===true||state.get('cursor')!==cursor)return;
+   tx.set(progress,{complete:done,cursor:page.docs.at(-1)?.id??null});
+  });
+  return {done};
+ }
+ return {upload,send,read,acknowledge,removeMessage,bootstrapUnread};
 }
 module.exports={createChatMedia,validateAttachment,MAX_ATTACHMENT};

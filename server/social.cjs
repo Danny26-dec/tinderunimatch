@@ -7,6 +7,11 @@ const normalize=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,''
 const isBlocked=s=>s.exists&&s.data()?.active!==false;
 const isLike=kind=>kind==='like'||kind==='superlike';
 const validMatchId=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
+const chatUnreadRef=(db,uid,matchId)=>db.doc('chatUnread/'+uid+'/conversations/'+matchId);
+function recordChatActivity(db,tx,matchRef,recipient,preview,stamp){
+ tx.set(matchRef,{updatedAt:stamp,lastMessageAt:stamp,lastMessagePreview:preview,lastReceivedAt:{[recipient]:stamp}},{merge:true});
+ tx.set(chatUnreadRef(db,recipient,matchRef.id),{latestAt:stamp});
+}
 const owners=p=>Array.isArray(p?.blockedByUids)?p.blockedByUids:p?.blockedBy?[p.blockedBy]:[];
 const notificationSettings=p=>({match:p?.match!==false,message:p?.message!==false,superlike:p?.superlike!==false,compatibility:p?.compatibility===true});
 function preferences(b){
@@ -165,7 +170,7 @@ function createSocial({db,F,media,auth}){
    if(targetSettings&&notificationSettings(targetSettings.data()).superlike){
     tx.create(db.doc('notifications/superlike_'+id+'_'+targetUid+'_'+uid),notice(targetUid,'superlike','Has recibido un Superlike','Alguien ha expresado un interés especial en conocerte.',id));
    }
-   return {ok:true,matched,matchId:matched?id:null,existing:false};
+   return {ok:true,matched,matchId:matched?id:null,existing:false,pending:isLike(b.kind)&&!isLike(reverse.get('kind'))};
   }));
  }
  if(path==='/social/match/celebrate'){
@@ -182,7 +187,7 @@ function createSocial({db,F,media,auth}){
  }
  if(path==='/social/message'){
   check(typeof b.matchId==='string'&&/^[a-f0-9]{64}$/.test(b.matchId),'Conexión inválida.',400);check(typeof b.text==='string'&&b.text.trim().length>=1&&b.text.trim().length<=2000,'Escribe entre 1 y 2000 caracteres.',400);check(typeof b.requestId==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(b.requestId),'Mensaje inválido.',400);
-  return db.runTransaction(async tx=>{const matchRef=db.doc('matches/'+b.matchId),m=(await tx.get(matchRef)).data();check(m?.active===true&&m.members.includes(uid),'Chat no disponible.',403);const accounts=await authUsers(m.members);check(!auth||m.members.every(v=>accounts.get(v)?.emailVerified===true&&!accounts.get(v)?.disabled),'Chat no disponible.',403);const other=m.members.find(v=>v!==uid);const [block,me,them,old,pref]=await tx.getAll(db.doc('socialBlocks/'+pairId(uid,other)),db.doc('users/'+uid),db.doc('users/'+other),db.doc('matches/'+b.matchId+'/messages/'+b.requestId),db.doc('notificationPreferences/'+other));check(!isBlocked(block)&&(me.data()?.status===undefined||me.data()?.status==='active')&&(them.data()?.status===undefined||them.data()?.status==='active'),'Chat no disponible.',403);if(old.exists){check(old.data().senderUid===uid&&old.data().text===b.text.trim(),'Identificador duplicado.',409);return {ok:true,existing:true};}tx.create(old.ref,{senderUid:uid,type:'text',text:b.text.trim(),createdAt:now()});tx.create(db.doc('messageEvents/'+b.matchId+'_'+b.requestId),{uid,matchId:b.matchId,type:'text',createdAt:now()});tx.update(matchRef,{updatedAt:now(),lastMessageAt:now(),lastMessagePreview:b.text.trim().slice(0,100)});if(notificationSettings(pref.data()).message)tx.create(db.doc('notifications/message_'+b.matchId+'_'+b.requestId),notice(other,'message','Nuevo mensaje','Tienes un mensaje en una de tus conversaciones.',b.matchId));return {ok:true};});
+  return db.runTransaction(async tx=>{const matchRef=db.doc('matches/'+b.matchId),m=(await tx.get(matchRef)).data();check(m?.active===true&&m.members.includes(uid),'Chat no disponible.',403);const accounts=await authUsers(m.members);check(!auth||m.members.every(v=>accounts.get(v)?.emailVerified===true&&!accounts.get(v)?.disabled),'Chat no disponible.',403);const other=m.members.find(v=>v!==uid);const [block,me,them,old,pref]=await tx.getAll(db.doc('socialBlocks/'+pairId(uid,other)),db.doc('users/'+uid),db.doc('users/'+other),db.doc('matches/'+b.matchId+'/messages/'+b.requestId),db.doc('notificationPreferences/'+other));check(!isBlocked(block)&&(me.data()?.status===undefined||me.data()?.status==='active')&&(them.data()?.status===undefined||them.data()?.status==='active'),'Chat no disponible.',403);if(old.exists){check(old.data().senderUid===uid&&old.data().text===b.text.trim(),'Identificador duplicado.',409);return {ok:true,existing:true};}tx.create(old.ref,{senderUid:uid,type:'text',text:b.text.trim(),createdAt:now()});tx.create(db.doc('messageEvents/'+b.matchId+'_'+b.requestId),{uid,matchId:b.matchId,type:'text',createdAt:now()});recordChatActivity(db,tx,matchRef,other,b.text.trim().slice(0,100),now());if(notificationSettings(pref.data()).message)tx.create(db.doc('notifications/message_'+b.matchId+'_'+b.requestId),notice(other,'message','Nuevo mensaje','Tienes un mensaje en una de tus conversaciones.',b.matchId));return {ok:true};});
  }
  if(path==='/social/blocked/list'){
   let q=db.collection('socialBlocks').where('members','array-contains',uid).orderBy('__name__').limit(25);if(b.cursor){check(/^[a-f0-9]{64}$/.test(b.cursor),'Página inválida.',400);q=q.startAfter(b.cursor);}const page=await q.get(),mine=page.docs.filter(d=>isBlocked(d)&&owners(d.data()).includes(uid));const profiles=mine.length?await db.getAll(...mine.map(d=>db.doc('profiles/'+d.data().members.find(m=>m!==uid)))):[];return {items:mine.map((d,j)=>({uid:d.data().members.find(m=>m!==uid),name:profiles[j].data()?.displayName??'Estudiante'})),cursor:page.size===25?page.docs.at(-1).id:null};
@@ -218,7 +223,10 @@ function createSocial({db,F,media,auth}){
    if(data?.active===true){
     tx.update(match.ref,{active:false,updatedAt:now(),...(blocking?{blockedAt:now()}:{unmatchedAt:now()})});
     if(!blocking)moderation(tx,uid,b.uid,'unmatch');
-    for(const member of data.members)tx.delete(celebration(member,match.id));
+    for(const member of data.members){
+     tx.delete(celebration(member,match.id));
+     tx.delete(chatUnreadRef(db,member,match.id));
+    }
    }
   }));
   return {ok:true};
@@ -227,4 +235,4 @@ function createSocial({db,F,media,auth}){
  }
  return {route,reconcilePair};
 }
-module.exports={createSocial,pairId,preferences,publicProfile,compatibility,distance,notificationSettings,isBlocked,isLike};
+module.exports={createSocial,pairId,preferences,publicProfile,compatibility,distance,notificationSettings,isBlocked,isLike,chatUnreadRef,recordChatActivity};

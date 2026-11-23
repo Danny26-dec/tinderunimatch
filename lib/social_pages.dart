@@ -2,6 +2,8 @@ import 'discovery_filters_hint.dart';
 import 'match_experience.dart';
 import 'preference_persistence.dart';
 import 'chat_attachments.dart';
+import 'chat_dock.dart';
+import 'social_unread.dart';
 import 'academic_preferences.dart';
 import 'discovery_swipe.dart';
 import 'chat_timeline.dart';
@@ -119,6 +121,16 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       final matchId = result['matchId'];
       if (result['matched'] == true && matchId is String) {
         widget.onMatch(matchId);
+      } else if (result['pending'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 3),
+            content: Text(
+              '¡Interés enviado! ❤️\n'
+              'Si también le gustas, tendrán un Match y podrán empezar a conversar',
+            ),
+          ),
+        );
       }
       setState(() => items.removeWhere((p) => p['uid'] == candidate['uid']));
       if (items.isEmpty && cursor != null) {
@@ -1024,10 +1036,23 @@ class _SocialConnectionsState extends State<SocialConnections> {
               final p = d.data();
               final other = (p['members'] as List).firstWhere((v) => v != uid);
               final name = (p['names'] as Map?)?[other] ?? 'Estudiante';
+              final unread = widget.chats && hasUnreadChat(p, uid);
               return Card(
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.favorite)),
-                  title: Text(name),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: unread
+                              ? const TextStyle(fontWeight: FontWeight.w700)
+                              : null,
+                        ),
+                      ),
+                      if (unread) const SocialUnreadDot(),
+                    ],
+                  ),
                   subtitle: const Text('Conexión mutua · Abrir conversación'),
                   onTap: () => Navigator.push(
                     context,
@@ -1186,6 +1211,7 @@ class _SocialChatState extends State<SocialChat> {
 
   Widget conversation(BuildContext context, String uid, bool active) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         leading: const BackButton(),
         title: ChatContactTitle(
@@ -1267,24 +1293,19 @@ class _SocialChatState extends State<SocialChat> {
         ],
       ),
       body: MatchPageBackground(
-        child: Column(
-          children: [
-            Expanded(
-              child: ChatTimeline(
-                key: ValueKey(widget.matchId),
-                matchId: widget.matchId,
-                uid: uid,
-              ),
-            ),
-            if (widget.readOnly)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Cuenta eliminada · Historial de solo lectura.'),
-              ),
-            if (active)
-              SafeArea(
-                top: false,
-                child: Padding(
+        child: ChatDock(
+          messages: ChatTimeline(
+            key: ValueKey(widget.matchId),
+            matchId: widget.matchId,
+            uid: uid,
+          ),
+          composer: widget.readOnly
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('Cuenta eliminada · Historial de solo lectura.'),
+                )
+              : active
+              ? Padding(
                   padding: const EdgeInsets.all(12),
                   child: ChatAttachmentComposer(
                     matchId: widget.matchId,
@@ -1351,9 +1372,8 @@ class _SocialChatState extends State<SocialChat> {
                       ],
                     ),
                   ),
-                ),
-              ),
-          ],
+                )
+              : null,
         ),
       ),
     );

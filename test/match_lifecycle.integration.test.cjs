@@ -160,8 +160,10 @@ test('interés recibido supera filtros opcionales sin revelar datos privados ni 
  await call(5,'preferences/save',{...prefs,showBirthday:false,showZodiac:false,
   location:{latitude:-17.4,longitude:-66.15}});
  assert.ok(!(await call(viewer,'discover',{})).items.some(p=>p.uid===uid(5)));
- assert.equal((await vote(5,viewer,'superlike')).matched,false);
- await vote(4,viewer,'pass');
+ const firstInterest=await vote(5,viewer,'superlike');
+ assert.equal(firstInterest.matched,false);
+ assert.equal(firstInterest.pending,true);
+ assert.equal((await vote(4,viewer,'pass')).pending,false);
  await vote(6,viewer,'like');
  await call(viewer,'block',{uid:uid(6)});
  await vote(11,viewer,'like');
@@ -179,6 +181,7 @@ test('interés recibido supera filtros opcionales sin revelar datos privados ni 
  await assert.rejects(call(viewer,'message',{matchId:id(viewer,5),text:'Pendiente',requestId:randomUUID()}),{status:403});
  for(const excluded of [6,11,13,15])await assert.rejects(vote(viewer,excluded,'like'),{status:403});
  const result=await vote(viewer,5,'like');
+ assert.equal(result.pending,false);
  assert.equal(result.matchId,id(viewer,5));
  assert.ok((await pairDocs(viewer,5))[0].get('active'));
  assert.equal((await pending(viewer,result.matchId).get()).exists,true);
