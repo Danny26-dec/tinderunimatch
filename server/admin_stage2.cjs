@@ -45,7 +45,8 @@ async function read(db,collection,fields) {
   cursor=page.docs.at(-1);
  }
 }
-const month = value => Number.isFinite(+new Date(value)) && value ? new Date(+new Date(value)-14400000).toISOString().slice(0,7) : null;
+const boliviaDay = value => Number.isFinite(+new Date(value)) && value ? new Date(+new Date(value)-14400000).toISOString().slice(0,10) : null;
+const month = value => boliviaDay(value)?.slice(0,7)??null;
 const monthly = rows => group(rows.filter(r=>month(r.date)),r=>month(r.date))
  .sort((a,b)=>a.label.localeCompare(b.label));
 function dateFilter(b, now = new Date()) {
@@ -289,7 +290,7 @@ function createAdminStage2({db,F,media}) {
    counts.careers=new Set(catalog.offerings.flatMap(o=>Object.keys(o.careers??{}).map(id=>o.universityId+'--'+id))).size;
    counts.interests=catalog.interests.length;
   }
-  return {overview,counts,charts,rows,totalStudents:students.length};
+  return {overview,counts,charts,rows,interactions,messages,totalStudents:students.length};
  }
  const page=(rows,b)=>{const start=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;return {items:rows.slice(start,start+25),total:rows.length,next:start+25<rows.length?start+25:null};};
  async function route(path,b,i) {
@@ -308,6 +309,25 @@ function createAdminStage2({db,F,media}) {
    (staff.accessVersion??'initial')===(i.token?.accessVersion??'initial')&&
    (can(staff,permission)||endpoint==='catalog'&&['dashboard','users','operationalReports'].some(p=>can(staff,p))),
    'Permiso revocado.',403);
+  if(endpoint==='pdf'&&b.snapshotId){
+   const saved=reportSnapshots.get(b.snapshotId);
+   check(saved&&saved.uid===i.uid&&saved.type===b.type&&saved.until>Date.now(),
+    'La consulta venció. Pulsa Buscar de nuevo.',409);
+   if(b.exportOnly===true){
+    await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:saved.report.actor,
+     action:'report_exported_pdf',reason:saved.report.title,timestamp:F.serverTimestamp(),outcome:'success'});
+    invalidate();
+    return {ok:true};
+   }
+   const bytes=await pdf(saved.report,b.theme);
+   if(b.preview!==true){
+    await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:saved.report.actor,
+     action:'report_exported_pdf',reason:saved.report.title,timestamp:F.serverTimestamp(),outcome:'success'});
+    invalidate();
+   }
+   return {bytes,contentType:'application/pdf',filename:'MatchU_'+saved.type+'.pdf'};
+  }
+  check(endpoint!=='pdf'||b.exportOnly!==true,'Busca el informe antes de exportar.',400);
   if(endpoint==='catalog'){
    const data=await source();
    const students=data.students;
@@ -378,7 +398,14 @@ function createAdminStage2({db,F,media}) {
   }
   if(endpoint==='dashboard'){
    const rankingTotals=Object.fromEntries(['matchRanking','likeRanking','sentLikeRanking','messageRanking'].map(key=>[key,result.charts[key].reduce((total,row)=>total+row.count,0)]));
-   return {counts:{...result.counts,...rankingTotals},charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
+   const daily=(rows,date)=>group(rows.map(date).map(boliviaDay).filter(Boolean),day=>day);
+   const evolutionDaily={
+    registrationTimeline:daily(result.rows.students,row=>row.date),
+    activityTimeline:daily(result.interactions,row=>row.date),
+    matchTimeline:daily(result.rows.matches,row=>row.date),
+    messages:daily(result.messages,row=>iso(row.createdAt)),
+   };
+   return {counts:{...result.counts,...rankingTotals},charts:result.charts,evolutionDaily,overview:result.overview,activity:result.rows.activity.slice(0,50)};
   }
   if(endpoint==='interactions'){
    check(['like','pendingInterests','pass','matches','conversations','zodiac','hobbies','moderation'].includes(b.type),'Consulta inválida.',400);
@@ -417,7 +444,7 @@ function createAdminStage2({db,F,media}) {
    'La carrera no pertenece a la universidad y el departamento seleccionados.',400);
   const all=b.type==='general', rows=result.rows[b.type]??result.charts[b.type];
   const extra=b.type==='messages'?statScopes.conversations:statScopes[b.type]??[];
-  let report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
+  const report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
    charts:all?result.charts:Object.fromEntries([...new Set([b.type,...extra])].filter(key=>result.charts[key]).map(key=>[key,result.charts[key]])),items:all?[]:rows,
    overview:all||b.type==='messages'?result.overview:null,
    sections:all?result.rows:b.type==='messages'?{conversations:result.rows.conversations}:{},actor:actorLabel(i),date:new Date().toISOString()};
@@ -434,16 +461,11 @@ function createAdminStage2({db,F,media}) {
    await log('report_generated');invalidate();
    if(reportSnapshots.size>=24)reportSnapshots.delete(reportSnapshots.keys().next().value);
    const snapshotId=randomUUID();
-   reportSnapshots.set(snapshotId,{uid:i.uid,until:Date.now()+900000,report});
+   reportSnapshots.set(snapshotId,{uid:i.uid,type:b.type,until:Date.now()+900000,report});
    return {...report,snapshotId,total:report.items.length};
   }
-  if(b.snapshotId){
-   const saved=reportSnapshots.get(b.snapshotId);
-   check(saved&&saved.uid===i.uid&&saved.until>Date.now(),'Vista previa vencida. Pulsa Vista previa de nuevo.',409);
-   report=saved.report;
-  }
   const bytes=await pdf(report,b.theme);
-  await log('report_exported_pdf');invalidate();
+  if(b.preview!==true){await log('report_exported_pdf');invalidate();}
   return {bytes,contentType:'application/pdf',filename:'MatchU_'+b.type+'.pdf'};
  }
  return {route,invalidate};

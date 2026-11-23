@@ -234,6 +234,7 @@ class AdminFilters extends StatelessWidget {
     required this.change,
     this.department = false,
     this.academic = false,
+    this.careerLabel = 'Carrera',
     this.studentStatus = false,
     this.states = studentStates,
     this.demographics = false,
@@ -243,6 +244,7 @@ class AdminFilters extends StatelessWidget {
   final Map<String, dynamic> catalog;
   final Map<String, String> states;
   final Map<String, String> values;
+  final String careerLabel;
   final void Function(String, String) change;
   final bool department,
       academic,
@@ -296,7 +298,7 @@ class AdminFilters extends StatelessWidget {
             'Universidad',
             adminOptions(universities.toList()),
           ),
-          select('careerId', 'Carrera', careers),
+          select('careerId', careerLabel, careers),
         ],
         if (demographics)
           select('gender', 'Género', const {

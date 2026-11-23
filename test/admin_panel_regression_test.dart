@@ -28,6 +28,11 @@ void main() {
                         {'label': 'Estudiante A', 'count': 8, 'percent': 80},
                         {'label': 'Estudiante B', 'count': 2, 'percent': 20},
                       ],
+                      'registrationTimeline': [
+                        {'label': '2026-01', 'count': 2},
+                        {'label': '2026-02', 'count': 4},
+                        {'label': '2026-03', 'count': 1},
+                      ],
                     },
                   },
                   'catalog' => {
@@ -62,6 +67,17 @@ void main() {
           matching: find.byType(AdminSurface),
         );
         expect(analysis, findsOneWidget);
+        expect(
+          find.descendant(
+            of: analysis,
+            matching: find.byKey(const ValueKey('admin-evolution-area')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.getTopLeft(find.text('Evolución en el tiempo')).dy,
+          greaterThan(tester.getTopLeft(find.text('Rankings')).dy),
+        );
         expect(
           find.descendant(
             of: analysis,
@@ -101,6 +117,29 @@ void main() {
             _ => 'Tipo de reporte',
           };
           expect(find.text(label), findsOneWidget);
+          if (index == 6) {
+            for (final action in [
+              'Limpiar',
+              'Buscar',
+              'Vista previa',
+              'Exportar PDF',
+            ]) {
+              expect(find.text(action), findsOneWidget);
+            }
+            expect(
+              tester
+                  .widget<OutlinedButton>(
+                    find.ancestor(
+                      of: find.text('Vista previa'),
+                      matching: find.byWidgetPredicate(
+                        (widget) => widget is OutlinedButton,
+                      ),
+                    ),
+                  )
+                  .onPressed,
+              isNull,
+            );
+          }
           expect(tester.takeException(), isNull);
         }
       });

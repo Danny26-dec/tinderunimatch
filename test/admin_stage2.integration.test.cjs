@@ -192,8 +192,11 @@ test('Todos los tipos de informe disponibles generan una vista previa y un PDF',
  for(const type of types){
   const preview=await call('preview',{type});
   assert.ok(preview.title && preview.snapshotId,type);
-  const result=await call('pdf',{type,snapshotId:preview.snapshotId});
+  const result=await call('pdf',{type,snapshotId:preview.snapshotId,preview:true});
   assert.equal(result.contentType,'application/pdf',type);
   assert.equal(result.bytes.subarray(0,5).toString(),'%PDF-',type);
+  assert.deepEqual(await call('pdf',{type,snapshotId:preview.snapshotId,exportOnly:true}),{ok:true});
  }
+ const snapshot=await call('preview',{type:'careers'});
+ await assert.rejects(call('pdf',{type:'general',snapshotId:snapshot.snapshotId,exportOnly:true}),{status:409});
 });

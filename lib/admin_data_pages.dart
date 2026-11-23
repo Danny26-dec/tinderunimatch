@@ -6,6 +6,7 @@ import 'admin_pdf_preview.dart'
     if (dart.library.js_interop) 'admin_pdf_preview_web.dart';
 
 import 'admin_stage2_widgets.dart';
+import 'admin_evolution_chart.dart';
 import 'administration_pages.dart' show AdministrationProfilePhotos;
 import 'backend.dart';
 import 'chat_attachments.dart' show attachmentNonce, privateDownload;
@@ -233,18 +234,27 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  'Evolución en el tiempo',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Registros y actividad',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                AdminEvolutionChart(
+                  charts,
+                  daily: data['evolutionDaily'] as Map? ?? const {},
+                ),
+                const SizedBox(height: 18),
+                const Divider(),
+                const SizedBox(height: 10),
                 for (final (index, group) in const [
                   (
                     'Estudiantes y oferta académica',
                     ['accountStates', 'universities', 'careers'],
-                  ),
-                  (
-                    'Registros y actividad',
-                    [
-                      'registrationTimeline',
-                      'activityTimeline',
-                      'matchTimeline',
-                    ],
                   ),
                   (
                     'Interacciones y conversaciones',
@@ -281,13 +291,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             const SizedBox(height: 8),
                             AdminChart(
                               key,
-                              key.endsWith('Timeline')
-                                  ? adminRows(charts[key]).reversed
-                                        .take(12)
-                                        .toList()
-                                        .reversed
-                                        .toList()
-                                  : adminRows(charts[key]).take(8).toList(),
+                              adminRows(charts[key]).take(8).toList(),
                             ),
                           ],
                         ),
@@ -1038,6 +1042,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
   String type = 'general';
   Map<String, dynamic>? preview;
   Map<String, String>? applied;
+  Uint8List? document;
+  bool showingDocument = false;
   bool busy = false;
   String? error;
   void change(String key, String v) => setState(() {
@@ -1049,54 +1055,85 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     if (key == 'categoryId') values.remove('interestId');
     preview = null;
     applied = null;
+    document = null;
+    showingDocument = false;
     error = null;
   });
-  Future<void> run({required bool download}) async {
-    if (!download) {
-      final invalid = adminPeriodError(
-        values['from'] ?? '',
-        values['to'] ?? '',
-      );
-      if (invalid != null) {
-        setState(() => error = invalid);
-        return;
-      }
+  Future<void> search() async {
+    final invalid = adminPeriodError(values['from'] ?? '', values['to'] ?? '');
+    if (invalid != null) {
+      setState(() => error = invalid);
+      return;
     }
-    final input = download ? applied! : {...values, 'type': type};
+    final input = {...values, 'type': type};
     setState(() {
       busy = true;
       error = null;
-      if (!download) {
-        preview = null;
-        applied = null;
-      }
+      preview = null;
+      applied = null;
+      document = null;
+      showingDocument = false;
     });
     try {
-      if (download) {
-        final bytes = await privateDownload('$adminPath/pdf', {
-          ...input,
-          'theme': Theme.of(context).brightness == Brightness.dark
-              ? 'dark'
-              : 'light',
+      final response = await widget.request('$adminPath/preview', input);
+      if (mounted) {
+        setState(() {
+          preview = response;
+          applied = {
+            ...input,
+            if (response['snapshotId'] != null)
+              'snapshotId': response['snapshotId'],
+          };
         });
-        await downloadAttachment(
-          bytes,
-          'application/pdf',
-          'MatchU_${input['type']}.pdf',
-        );
-      } else {
-        final response = await widget.request('$adminPath/preview', input);
-        if (mounted) {
-          setState(() {
-            preview = response;
-            applied = {
-              ...input,
-              if (response['snapshotId'] != null)
-                'snapshotId': response['snapshotId'],
-            };
-          });
-        }
       }
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> openPreview() async {
+    final input = applied!;
+    final theme = Theme.of(context);
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final bytes =
+          document ??
+          await privateDownload('$adminPath/pdf', {
+            ...input,
+            'theme': theme.brightness == Brightness.dark ? 'dark' : 'light',
+            'preview': true,
+          });
+      if (!mounted) return;
+      setState(() {
+        document = bytes;
+        showingDocument = true;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> exportReport() async {
+    final input = applied!;
+    final bytes = document!;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.request('$adminPath/pdf', {...input, 'exportOnly': true});
+      await downloadAttachment(
+        bytes,
+        'application/pdf',
+        'MatchU_${input['type']}.pdf',
+      );
     } catch (e) {
       if (mounted) setState(() => error = '$e');
     } finally {
@@ -1167,7 +1204,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                   {
                     if (widget.canViewIndividual)
                       'individual': 'Informe individual',
-                  ...adminReportTypes,
+                    ...adminReportTypes,
                   },
                   (v) {
                     if (v.isNotEmpty) {
@@ -1176,6 +1213,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         values.clear();
                         preview = null;
                         applied = null;
+                        document = null;
+                        showingDocument = false;
                       });
                     }
                   },
@@ -1183,12 +1222,20 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                 ),
                 if (!individual) ...[
                   const SizedBox(height: 10),
+                  Text(
+                    'Filtros opcionales',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
                   AdminFilters(
                     catalog: widget.catalog,
                     values: values,
                     change: change,
                     department: true,
                     academic: true,
+                    careerLabel: type == 'careers'
+                        ? 'Limitar a una carrera'
+                        : 'Carrera',
                     studentStatus: [
                       'general',
                       'students',
@@ -1267,19 +1314,24 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         type = 'general';
                         preview = null;
                         applied = null;
+                        document = null;
+                        showingDocument = false;
                         error = null;
                       }),
                 child: const Text('Limpiar'),
               ),
               FilledButton.icon(
-                onPressed: busy ? null : () => run(download: false),
+                onPressed: busy ? null : search,
+                icon: const Icon(Icons.search),
+                label: const Text('Buscar'),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy || applied == null ? null : openPreview,
                 icon: const Icon(Icons.preview_outlined),
                 label: const Text('Vista previa'),
               ),
               FilledButton.tonalIcon(
-                onPressed: busy || applied == null
-                    ? null
-                    : () => run(download: true),
+                onPressed: busy || document == null ? null : exportReport,
                 icon: const Icon(Icons.download),
                 label: const Text('Exportar PDF'),
               ),
@@ -1287,6 +1339,29 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
+        if (showingDocument && document != null) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Vista previa del PDF',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cerrar vista previa',
+                onPressed: () => setState(() => showingDocument = false),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 620,
+            width: double.infinity,
+            child: adminPdfPreview(document!),
+          ),
+        ],
         if (data != null) ...[
           const SizedBox(height: 14),
           AdminSurface(
