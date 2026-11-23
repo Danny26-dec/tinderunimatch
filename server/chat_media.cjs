@@ -27,8 +27,28 @@ function createChatMedia({db,F,auth,provider=cloudProvider()}){
   }catch(e){if(asset)await provider.removeResource(asset).catch(()=>{});await ref.set({state:'failed',updatedAt:now()},{merge:true});if(e.status)throw e;throw Object.assign(new Error('No se pudo guardar el adjunto. Reintenta el mismo archivo.'),{status:503});}
  }
  async function send(i,b){check(mid(b.matchId)&&nonce(b.requestId)&&/^[a-f0-9]{64}$/.test(b.attachmentId??''),'Mensaje inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),message=db.doc('matches/'+b.matchId+'/messages/'+b.requestId),[old,file,pref]=await tx.getAll(message,db.doc('chatMedia/'+b.attachmentId),db.doc('notificationPreferences/'+c.other));const a=file.data();check(a?.uid===i.uid&&a.matchId===b.matchId&&a.state==='uploaded','El adjunto no está disponible.',403);if(old.exists){check(old.data().attachmentId===b.attachmentId&&old.data().senderUid===i.uid,'Este intento ya se usó.',409);return {ok:true,existing:true};}check(!a.messageId||a.messageId===b.requestId,'El adjunto ya se envió.',409);tx.create(message,{senderUid:i.uid,type:a.kind,attachmentId:b.attachmentId,name:a.name,mime:a.mime,size:a.size,duration:a.duration??null,createdAt:now()});tx.update(file.ref,{messageId:b.requestId});tx.update(c.ref,{lastMessageAt:now(),updatedAt:now(),lastMessagePreview:{image:'Fotografía',audio:'Audio',file:'Archivo'}[a.kind]});tx.create(db.doc('messageEvents/'+b.matchId+'_'+b.requestId),{uid:i.uid,matchId:b.matchId,type:a.kind,createdAt:now()});if(notificationSettings(pref.data()).message)tx.create(db.doc('notifications/message_'+b.matchId+'_'+b.requestId),{recipientUid:c.other,type:'message',title:'Nuevo mensaje',body:'Tienes un nuevo mensaje.',entityId:b.matchId,createdAt:now(),readAt:null});return {ok:true};});}
- async function read(i,b){check(/^[a-f0-9]{64}$/.test(b.id??''),'Adjunto inválido.',400);const a=(await db.doc('chatMedia/'+b.id).get()).data();check(a?.state==='uploaded'&&a.messageId,'Adjunto no disponible.',404);await access(i,a.matchId,null,true);const m=await db.doc('matches/'+a.matchId+'/messages/'+a.messageId).get();check(m.data()?.attachmentId===b.id,'Adjunto no disponible.',404);return {bytes:await provider.readResource(a.asset),contentType:a.mime,filename:a.name};}
+ async function read(i,b){check(/^[a-f0-9]{64}$/.test(b.id??''),'Adjunto inválido.',400);const a=(await db.doc('chatMedia/'+b.id).get()).data();check(a?.state==='uploaded'&&a.messageId,'Adjunto no disponible.',404);await access(i,a.matchId,null,true);const m=await db.doc('matches/'+a.matchId+'/messages/'+a.messageId).get();check(m.data()?.attachmentId===b.id&&!m.get('deletedForEveryoneAt')&&!m.get('hiddenBy')?.includes(i.uid),'Adjunto no disponible.',404);return {bytes:await provider.readResource(a.asset),contentType:a.mime,filename:a.name};}
  async function acknowledge(i,b){check(typeof b.messageId==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(b.messageId)&&typeof b.read==='boolean','Estado de lectura inválido.',400);return db.runTransaction(async tx=>{const c=await access(i,b.matchId,tx),m=(await tx.get(db.doc('matches/'+b.matchId+'/messages/'+b.messageId))).data();check(m?.createdAt,'Mensaje no disponible.',404);const old=c.data.receipts?.[i.uid]??{},after=(a,z)=>!a||a.seconds<z.seconds||a.seconds===z.seconds&&a.nanoseconds<z.nanoseconds;const next={...old};if(after(old.deliveredThrough,m.createdAt))next.deliveredThrough=m.createdAt;if(b.read&&after(old.readThrough,m.createdAt))next.readThrough=m.createdAt;tx.set(c.ref,{receipts:{[i.uid]:next}},{merge:true});return {ok:true};});}
- return {upload,send,read,acknowledge};
+ async function removeMessage(i,b){
+  check(typeof b.messageId==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(b.messageId)&&['me','everyone'].includes(b.scope),'Acción inválida.',400);
+  return db.runTransaction(async tx=>{
+   const conversation=await access(i,b.matchId,tx,b.scope==='me');
+   const ref=conversation.ref.collection('messages').doc(b.messageId);
+   const message=(await tx.get(ref)).data();
+   check(message,'Mensaje no disponible.',404);
+   if(b.scope==='me'){
+    if(!message.hiddenBy?.includes(i.uid))tx.update(ref,{hiddenBy:F.arrayUnion(i.uid)});
+    return {ok:true};
+   }
+   check(message.senderUid===i.uid,'Solo puedes eliminar tus propios mensajes para todos.',403);
+   if(message.deletedForEveryoneAt)return {ok:true};
+   tx.update(ref,{deletedForEveryoneAt:now(),text:F.delete(),attachmentId:F.delete(),name:F.delete(),mime:F.delete(),size:F.delete(),duration:F.delete(),attachmentRemoved:F.delete()});
+   if(conversation.data.lastMessageAt&&message.createdAt?.isEqual(conversation.data.lastMessageAt)){
+    tx.update(conversation.ref,{lastMessagePreview:'Mensaje eliminado'});
+   }
+   return {ok:true};
+  });
+ }
+ return {upload,send,read,acknowledge,removeMessage};
 }
 module.exports={createChatMedia,validateAttachment,MAX_ATTACHMENT};

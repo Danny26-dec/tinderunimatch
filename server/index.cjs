@@ -53,6 +53,7 @@ async function route(path,b,i){
  if(path.startsWith('/admin/stage2/'))return stage2.route(path,b,i);
  if(path==='/chat/send')return chatMedia.send(i,b);
  if(path==='/chat/ack')return chatMedia.acknowledge(i,b);
+ if(path==='/chat/delete')return chatMedia.removeMessage(i,b);
  if(path==='/chat/read')return chatMedia.read(i,b);
  if(path.startsWith('/admin/'))return administration.route(path,b,i);
  if(path.startsWith('/social/'))return social.route(path,b,i);

@@ -20,8 +20,19 @@ class _MatchCelebrationState extends State<MatchCelebration>
     with SingleTickerProviderStateMixin {
   late final controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 1),
+    duration: const Duration(seconds: 4),
   )..forward();
+  late final hearts = List.generate(22, (index) {
+    final random = math.Random(989 + index * 181);
+    return (
+      x: random.nextDouble(),
+      phase: index == 0 ? .20 : random.nextDouble(),
+      speed: .63 + random.nextDouble() * .79,
+      size: 11 + random.nextDouble() * 25,
+      opacity: .25 + random.nextDouble() * .64,
+      drift: 8 + random.nextDouble() * 24,
+    );
+  });
   @override
   void dispose() {
     controller.dispose();
@@ -30,7 +41,12 @@ class _MatchCelebrationState extends State<MatchCelebration>
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('¡Es un Match!', textAlign: TextAlign.center),
+    title: Text(
+      '¡Es un Match!',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.headlineMedium
+          ?.copyWith(fontWeight: FontWeight.w800),
+    ),
     content: SizedBox(
       width: 360,
       height: 240,
@@ -41,17 +57,43 @@ class _MatchCelebrationState extends State<MatchCelebration>
             builder: (context, c) => Stack(
               alignment: Alignment.center,
               children: [
-                for (var n = 0; n < 18; n++)
-                  Positioned(
-                    left: (n * 53.0) % math.max(1, c.maxWidth - 24),
-                    top: ((controller.value + n / 18) % 1) * 270 - 25,
-                    child: Icon(
-                      Icons.favorite_rounded,
-                      size: 14 + (n % 3) * 6,
-                      color: Theme.of(context).colorScheme.primary
-                          .withValues(alpha: .4),
+                if (!MediaQuery.disableAnimationsOf(context))
+                  for (final heart in hearts)
+                    Builder(
+                      builder: (_) {
+                        final step =
+                            (heart.phase + controller.value * heart.speed) % 1;
+                        final fade = math.sin(math.pi * step);
+                        return Positioned(
+                          left:
+                              heart.x * (c.maxWidth - heart.size) +
+                              math.sin(step * math.pi * 2 + heart.phase * 6) *
+                                  heart.drift,
+                          top: c.maxHeight - step * (c.maxHeight + heart.size),
+                          child: ExcludeSemantics(
+                            child: Opacity(
+                              opacity: (fade * heart.opacity).clamp(0.0, 1.0),
+                              child: ShaderMask(
+                                shaderCallback: (bounds) =>
+                                    const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFFE51B3E),
+                                        Color(0xFFFF668E),
+                                      ],
+                                    ).createShader(bounds),
+                                child: Icon(
+                                  Icons.favorite_rounded,
+                                  size: heart.size,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

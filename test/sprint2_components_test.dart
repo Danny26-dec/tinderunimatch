@@ -52,6 +52,8 @@ void main() {
           theme: matchTheme(dark),
           home: Scaffold(
             body: MatchCelebration(
+              selfPortrait: const Icon(Icons.face, key: Key('foto-propia')),
+              otherPortrait: const Icon(Icons.face, key: Key('foto-del-match')),
               onChat: () => chat++,
               onContinue: () => continued++,
             ),
@@ -59,13 +61,15 @@ void main() {
         ),
       );
       expect(find.text('¡Es un Match!'), findsOneWidget);
+      expect(find.byKey(const Key('foto-propia')), findsOneWidget);
+      expect(find.byKey(const Key('foto-del-match')), findsOneWidget);
       final initial = tester.getTopLeft(
         find.byIcon(Icons.favorite_rounded).first,
       );
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         tester.getTopLeft(find.byIcon(Icons.favorite_rounded).first).dy,
-        greaterThan(initial.dy),
+        lessThan(initial.dy),
       );
       await tester.tap(find.text('Enviar mensaje'));
       expect(chat, 1);

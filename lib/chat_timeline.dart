@@ -25,6 +25,8 @@ class _ChatTimelineState extends State<ChatTimeline> {
       .orderBy('createdAt', descending: true);
   late final stream = query.limit(100).snapshots();
   final cache = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+  final historySubscriptions =
+      <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
   bool loading = false, hasMore = true, loadedOlder = false;
   String? error, ackedId, latestId;
   bool ackedRead = false, conversationActive = false;
@@ -41,6 +43,9 @@ class _ChatTimelineState extends State<ChatTimeline> {
   @override
   void dispose() {
     receiptTimer?.cancel();
+    for (final subscription in historySubscriptions) {
+      unawaited(subscription.cancel());
+    }
     super.dispose();
   }
 
@@ -83,10 +88,8 @@ class _ChatTimelineState extends State<ChatTimeline> {
       error = null;
     });
     try {
-      final page = await query
-          .startAfterDocument(ordered().last)
-          .limit(100)
-          .get();
+      final pageQuery = query.startAfterDocument(ordered().last).limit(100);
+      final page = await pageQuery.get();
       if (mounted) {
         setState(() {
           for (final d in page.docs) {
@@ -95,6 +98,16 @@ class _ChatTimelineState extends State<ChatTimeline> {
           loadedOlder = true;
           hasMore = page.size == 100;
         });
+        historySubscriptions.add(
+          pageQuery.snapshots().listen((snapshot) {
+            if (!mounted) return;
+            setState(() {
+              for (final d in snapshot.docs) {
+                cache[d.id] = d;
+              }
+            });
+          }, onError: (Object _) {}),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -102,6 +115,42 @@ class _ChatTimelineState extends State<ChatTimeline> {
       }
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> removeMessage(String id, String scope) async {
+    if (scope == 'everyone') {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('¿Eliminar para todos?'),
+          content: const Text('El contenido se retirará de la conversación.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
+    try {
+      await Backend.call('/chat/delete', {
+        'matchId': widget.matchId,
+        'messageId': id,
+        'scope': scope,
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo eliminar el mensaje.')),
+        );
+      }
     }
   }
 
@@ -127,19 +176,25 @@ class _ChatTimelineState extends State<ChatTimeline> {
       for (final d in s.data!.docs) {
         cache[d.id] = d;
       }
-      final rows = ordered();
+      final rows = ordered()
+          .where(
+            (row) => !(row.data()['hiddenBy'] as List? ?? const []).contains(
+              widget.uid,
+            ),
+          )
+          .toList();
       latestId = s.data!.docs.isEmpty ? null : s.data!.docs.first.id;
       conversationActive = match['active'] == true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         acknowledge();
       });
 
-      if (rows.isEmpty) {
+      final more = hasMore && (loadedOlder || s.data!.docs.length == 100);
+      if (rows.isEmpty && !more) {
         return const Center(
           child: Text('¡Saluda! Este es el comienzo de una conversación.'),
         );
       }
-      final more = hasMore && (loadedOlder || s.data!.docs.length == 100);
       DateTime? date(int i) =>
           (rows[i].data()['createdAt'] as Timestamp?)?.toDate();
       return ListView.builder(
@@ -164,6 +219,7 @@ class _ChatTimelineState extends State<ChatTimeline> {
             );
           }
           final m = rows[index].data(),
+              removed = rows[index].data()['deletedForEveryoneAt'] != null,
               mine = m['senderUid'] == widget.uid,
               d = date(index),
               olderDate = index + 1 < rows.length ? date(index + 1) : null;
@@ -189,10 +245,10 @@ class _ChatTimelineState extends State<ChatTimeline> {
                         ? MediaQuery.sizeOf(context).width * .8
                         : 460,
                   ),
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(bottom: 5),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: 11,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     color: mine ? colors.primaryContainer : colors.surface,
@@ -202,7 +258,12 @@ class _ChatTimelineState extends State<ChatTimeline> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (m['attachmentId'] != null ||
+                      if (removed)
+                        const Text(
+                          'Mensaje eliminado',
+                          style: TextStyle(fontStyle: FontStyle.italic),
+                        )
+                      else if (m['attachmentId'] != null ||
                           m['attachmentRemoved'] == true)
                         ChatAttachmentBubble(
                           key: ValueKey(rows[index].id),
@@ -210,49 +271,79 @@ class _ChatTimelineState extends State<ChatTimeline> {
                         )
                       else
                         Text(m['text'] ?? '', style: TextStyle(color: ink)),
-                      if (mine)
-                        Builder(
-                          builder: (ctx) {
-                            final other = (match['members'] as List? ?? [])
-                                .where((x) => x != widget.uid)
-                                .firstOrNull;
-                            final receipt =
-                                (match['receipts'] as Map?)?[other] as Map?;
-                            final stamp = m['createdAt'] as Timestamp?;
-                            final read = receipt?['readThrough'] as Timestamp?,
-                                delivered =
-                                    receipt?['deliveredThrough'] as Timestamp?;
-                            final seen =
-                                    stamp != null &&
-                                    read != null &&
-                                    read.compareTo(stamp) >= 0,
-                                got =
-                                    stamp != null &&
-                                    delivered != null &&
-                                    delivered.compareTo(stamp) >= 0;
-                            return Tooltip(
-                              message: seen
-                                  ? 'Leído'
-                                  : got
-                                  ? 'Entregado'
-                                  : 'Enviado',
-                              child: Icon(
-                                got || seen ? Icons.done_all : Icons.done,
-                                size: 16,
-                                color: seen
-                                    ? Theme.of(context).colorScheme.primary
-                                    : ink,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            d == null
+                                ? ''
+                                : TimeOfDay.fromDateTime(boliviaChatTime(d))
+                                      .format(context),
+                            style: TextStyle(fontSize: 11, color: ink),
+                          ),
+                          if (mine && !removed)
+                            Builder(
+                              builder: (ctx) {
+                                final other = (match['members'] as List? ?? [])
+                                    .where((x) => x != widget.uid)
+                                    .firstOrNull;
+                                final receipt =
+                                    (match['receipts'] as Map?)?[other] as Map?;
+                                final stamp = m['createdAt'] as Timestamp?;
+                                final read =
+                                        receipt?['readThrough'] as Timestamp?,
+                                    delivered =
+                                        receipt?['deliveredThrough']
+                                            as Timestamp?;
+                                final seen =
+                                        stamp != null &&
+                                        read != null &&
+                                        read.compareTo(stamp) >= 0,
+                                    got =
+                                        stamp != null &&
+                                        delivered != null &&
+                                        delivered.compareTo(stamp) >= 0;
+                                return Tooltip(
+                                  message: seen
+                                      ? 'Leído'
+                                      : got
+                                      ? 'Entregado'
+                                      : 'Enviado',
+                                  child: Icon(
+                                    got || seen ? Icons.done_all : Icons.done,
+                                    size: 16,
+                                    color: seen
+                                        ? Theme.of(context).colorScheme.primary
+                                        : ink,
+                                  ),
+                                );
+                              },
+                            ),
+                          if (conversationActive ||
+                              match['deletedParticipant'] == true)
+                            PopupMenuButton<String>(
+                              tooltip: 'Opciones del mensaje',
+                              icon: const Icon(Icons.more_horiz, size: 16),
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(36, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                            );
-                          },
-                        ),
-                      const SizedBox(height: 4),
-                      Text(
-                        d == null
-                            ? 'Fecha no disponible'
-                            : TimeOfDay.fromDateTime(boliviaChatTime(d))
-                                  .format(context),
-                        style: TextStyle(fontSize: 11, color: ink),
+                              onSelected: (scope) =>
+                                  removeMessage(rows[index].id, scope),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                  value: 'me',
+                                  child: Text('Eliminar para mí'),
+                                ),
+                                if (mine && !removed && conversationActive)
+                                  const PopupMenuItem(
+                                    value: 'everyone',
+                                    child: Text('Eliminar para todos'),
+                                  ),
+                              ],
+                            ),
+                        ],
                       ),
                     ],
                   ),

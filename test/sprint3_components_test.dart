@@ -110,5 +110,49 @@ void main() {
       expect(find.text('No revelar'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('Compositor y audio caben en móvil y escritorio $dark', (
+      tester,
+    ) async {
+      for (final width in [320.0, 1100.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 650));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: matchTheme(dark),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: ChatAttachmentBubble(
+                        message: {'type': 'audio', 'duration': 13},
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    child: ChatAttachmentComposer(
+                      matchId: 'local',
+                      input: TextField(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        final input = tester.getCenter(find.byType(TextField));
+        for (final label in ['Adjuntar', 'Grabar audio']) {
+          expect(
+            (tester.getCenter(find.byTooltip(label)).dy - input.dy).abs(),
+            lessThan(24),
+          );
+        }
+        expect(input.dy, greaterThan(570));
+        expect(find.byTooltip('Reproducir audio'), findsOneWidget);
+        expect(find.text('0:00 / 0:13'), findsOneWidget);
+        expect(find.text('Detener audio'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.binding.setSurfaceSize(null);
+    });
   }
 }

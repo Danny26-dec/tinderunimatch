@@ -1160,10 +1160,25 @@ class _SocialChatState extends State<SocialChat> {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: connection,
       builder: (context, snapshot) {
-        final active =
-            !widget.readOnly &&
-            snapshot.data?.data()?['active'] == true &&
-            !snapshot.hasError;
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final match = snapshot.data?.data();
+        final member = (match?['members'] as List?)?.contains(uid) == true;
+        final archived =
+            widget.readOnly && match?['deletedParticipant'] == true;
+        if (snapshot.hasError ||
+            !member ||
+            (match?['active'] != true && !archived)) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Conversación no disponible.')),
+          );
+        }
+        final active = !widget.readOnly && match?['active'] == true;
         return conversation(context, uid, active);
       },
     );
@@ -1261,11 +1276,6 @@ class _SocialChatState extends State<SocialChat> {
                 uid: uid,
               ),
             ),
-            if (active)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: ChatAttachmentComposer(matchId: widget.matchId),
-              ),
             if (widget.readOnly)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -1276,67 +1286,70 @@ class _SocialChatState extends State<SocialChat> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Insertar emoji',
-                        onPressed: busy
-                            ? null
-                            : () async {
-                                final emoji = await pickChatEmoji(context);
-                                if (emoji == null || !mounted) return;
-                                final selected = text.selection;
-                                final start = selected.isValid
-                                        ? selected.start
-                                        : text.text.length,
-                                    end = selected.isValid
-                                        ? selected.end
-                                        : text.text.length;
-                                final value = text.text.replaceRange(
-                                  start,
-                                  end,
-                                  emoji,
-                                );
-                                if (value.length > 2000) return;
-                                text.value = TextEditingValue(
-                                  text: value,
-                                  selection: TextSelection.collapsed(
-                                    offset: start + emoji.length,
-                                  ),
-                                );
-                                pendingId = null;
-                              },
-                        icon: const Icon(Icons.emoji_emotions_outlined),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: text,
-                          enabled: !busy,
-                          maxLength: 2000,
-                          minLines: 1,
-                          maxLines: 4,
-                          onChanged: (_) => pendingId = null,
-                          decoration: const InputDecoration(
-                            hintText: 'Escribe un mensaje…',
-                            counterText: '',
+                  child: ChatAttachmentComposer(
+                    matchId: widget.matchId,
+                    input: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Insertar emoji',
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  final emoji = await pickChatEmoji(context);
+                                  if (emoji == null || !mounted) return;
+                                  final selected = text.selection;
+                                  final start = selected.isValid
+                                          ? selected.start
+                                          : text.text.length,
+                                      end = selected.isValid
+                                          ? selected.end
+                                          : text.text.length;
+                                  final value = text.text.replaceRange(
+                                    start,
+                                    end,
+                                    emoji,
+                                  );
+                                  if (value.length > 2000) return;
+                                  text.value = TextEditingValue(
+                                    text: value,
+                                    selection: TextSelection.collapsed(
+                                      offset: start + emoji.length,
+                                    ),
+                                  );
+                                  pendingId = null;
+                                },
+                          icon: const Icon(Icons.emoji_emotions_outlined),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: text,
+                            enabled: !busy,
+                            maxLength: 2000,
+                            minLines: 1,
+                            maxLines: 4,
+                            onChanged: (_) => pendingId = null,
+                            decoration: const InputDecoration(
+                              hintText: 'Escribe un mensaje…',
+                              counterText: '',
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Enviar mensaje',
-                        onPressed: busy ? null : send,
-                        icon: busy
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.send),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Enviar mensaje',
+                          onPressed: busy ? null : send,
+                          icon: busy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

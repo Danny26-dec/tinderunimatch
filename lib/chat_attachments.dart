@@ -42,8 +42,13 @@ Future<Uint8List> privateDownload(
 }
 
 class ChatAttachmentComposer extends StatefulWidget {
-  const ChatAttachmentComposer({super.key, required this.matchId});
+  const ChatAttachmentComposer({
+    super.key,
+    required this.matchId,
+    required this.input,
+  });
   final String matchId;
+  final Widget input;
   @override
   State<ChatAttachmentComposer> createState() => _ComposerState();
 }
@@ -240,6 +245,7 @@ class _ComposerState extends State<ChatAttachmentComposer> {
 
   @override
   Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (busy) const LinearProgressIndicator(),
@@ -251,6 +257,22 @@ class _ComposerState extends State<ChatAttachmentComposer> {
       Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 4,
+        children: [
+          if (recording) Text('$seconds / 120 s'),
+          if (pending != null && !busy)
+            TextButton(
+              onPressed: send,
+              child: const Text('Reintentar adjunto'),
+            ),
+          if (pending != null && !busy)
+            TextButton(
+              onPressed: () => setState(() => pending = null),
+              child: const Text('Descartar intento'),
+            ),
+        ],
+      ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           PopupMenuButton<String>(
             enabled: !busy && !recording,
@@ -271,17 +293,7 @@ class _ComposerState extends State<ChatAttachmentComposer> {
             tooltip: recording ? 'Detener grabación' : 'Grabar audio',
             icon: Icon(recording ? Icons.stop_circle_outlined : Icons.mic_none),
           ),
-          if (recording) Text('$seconds / 120 s'),
-          if (pending != null && !busy)
-            TextButton(
-              onPressed: send,
-              child: const Text('Reintentar adjunto'),
-            ),
-          if (pending != null && !busy)
-            TextButton(
-              onPressed: () => setState(() => pending = null),
-              child: const Text('Descartar intento'),
-            ),
+          Expanded(child: widget.input),
         ],
       ),
     ],
@@ -303,12 +315,6 @@ class _BubbleState extends State<ChatAttachmentBubble> {
       : null;
   bool busy = false;
   String? error;
-  @override
-  void dispose() {
-    stopAttachmentPlayback();
-    super.dispose();
-  }
-
   Future<void> open() async {
     if (busy) return;
     setState(() => busy = true);
@@ -316,9 +322,7 @@ class _BubbleState extends State<ChatAttachmentBubble> {
       final bytes = await privateDownload('/chat/read', {
         'id': widget.message['attachmentId'],
       });
-      if (widget.message['type'] == 'audio') {
-        await playAttachment(bytes, widget.message['mime'] ?? 'audio/webm');
-      } else {
+      if (mounted) {
         await downloadAttachment(
           bytes,
           widget.message['mime'] ?? 'application/octet-stream',
@@ -337,6 +341,9 @@ class _BubbleState extends State<ChatAttachmentBubble> {
     final m = widget.message;
     if (m['attachmentRemoved'] == true) {
       return const Text('Adjunto retirado por eliminación de cuenta');
+    }
+    if (m['type'] == 'audio') {
+      return _AudioMessage(message: m);
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -363,21 +370,117 @@ class _BubbleState extends State<ChatAttachmentBubble> {
           ),
         TextButton.icon(
           onPressed: busy ? null : open,
-          icon: Icon(m['type'] == 'audio' ? Icons.play_arrow : Icons.download),
+          icon: const Icon(Icons.download),
           label: Text(
-            m['type'] == 'audio'
-                ? 'Audio · ${(m['duration'] as num?)?.round() ?? 0} s'
-                : m['name'] ?? 'Archivo',
+            m['name'] as String? ?? 'Archivo',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        if (m['type'] == 'audio')
-          TextButton(
-            onPressed: stopAttachmentPlayback,
-            child: const Text('Detener audio'),
-          ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
       ],
+    );
+  }
+}
+
+class _AudioMessage extends StatefulWidget {
+  const _AudioMessage({required this.message});
+  final Map<String, dynamic> message;
+  @override
+  State<_AudioMessage> createState() => _AudioMessageState();
+}
+
+class _AudioMessageState extends State<_AudioMessage> {
+  InlineAudio? audio;
+  bool loading = false;
+
+  @override
+  void dispose() {
+    audio?.dispose();
+    super.dispose();
+  }
+
+  Future<void> toggle() async {
+    if (loading) return;
+    if (audio?.playing == true) {
+      audio!.pause();
+      return;
+    }
+    setState(() => loading = true);
+    try {
+      if (audio == null) {
+        final bytes = await privateDownload('/chat/read', {
+          'id': widget.message['attachmentId'],
+        });
+        if (!mounted) return;
+        audio = InlineAudio(
+          bytes,
+          widget.message['mime'] as String? ?? 'audio/webm',
+          () {
+            if (mounted) setState(() {});
+          },
+        );
+      }
+      await audio!.play();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo reproducir el audio.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  String time(double seconds) {
+    final value = seconds.floor();
+    return '${value ~/ 60}:${(value % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = audio?.playing == true;
+    final duration =
+        audio?.duration ??
+        (widget.message['duration'] as num?)?.toDouble() ??
+        0;
+    final position = audio?.position ?? 0;
+    return SizedBox(
+      width: 235,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: playing ? 'Pausar audio' : 'Reproducir audio',
+            onPressed: loading ? null : toggle,
+            icon: loading
+                ? const SizedBox.square(
+                    dimension: 17,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(playing ? Icons.pause : Icons.play_arrow),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinearProgressIndicator(
+                  value: duration > 0
+                      ? (position / duration).clamp(0.0, 1.0)
+                      : 0,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${time(position)} / ${time(duration)}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

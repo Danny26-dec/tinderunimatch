@@ -82,12 +82,60 @@ void stopAttachmentPlayback() {
 }
 
 Future<void> playAttachment(Uint8List bytes, String mime) async {
+  InlineAudio.active?.pause();
   stopAttachmentPlayback();
   _playingUrl = web.URL.createObjectURL(
     web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime)),
   );
   _playing = web.HTMLAudioElement()..src = _playingUrl!;
   await _playing!.play().toDart;
+}
+
+class InlineAudio {
+  InlineAudio(Uint8List bytes, String mime, void Function() onChange)
+    : _url = web.URL.createObjectURL(
+        web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime)),
+      ),
+      _listener = ((web.Event _) => onChange()).toJS {
+    _element.src = _url;
+    for (final event in _events) {
+      _element.addEventListener(event, _listener);
+    }
+  }
+
+  static InlineAudio? active;
+  static const _events = [
+    'timeupdate',
+    'loadedmetadata',
+    'play',
+    'pause',
+    'ended',
+  ];
+  final _element = web.HTMLAudioElement();
+  final String _url;
+  final JSFunction _listener;
+  bool get playing => !_element.paused && !_element.ended;
+  double get position => _element.currentTime;
+  double? get duration => _element.duration.isFinite ? _element.duration : null;
+
+  Future<void> play() async {
+    if (active != this) active?.pause();
+    stopAttachmentPlayback();
+    active = this;
+    if (_element.ended) _element.currentTime = 0;
+    await _element.play().toDart;
+  }
+
+  void pause() => _element.pause();
+
+  void dispose() {
+    for (final event in _events) {
+      _element.removeEventListener(event, _listener);
+    }
+    _element.pause();
+    if (active == this) active = null;
+    web.URL.revokeObjectURL(_url);
+  }
 }
 
 bool chatDocumentVisible() =>
