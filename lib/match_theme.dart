@@ -35,7 +35,7 @@ abstract final class MatchColors {
       dark ? [nightCard, plum] : [lilac, pink, peach];
 }
 
-ThemeData matchTheme(bool dark) {
+ThemeData matchTheme(bool dark, {bool administration = false}) {
   final ink = dark ? MatchColors.darkText : MatchColors.lightText;
   final surface = dark ? MatchColors.nightSurface : MatchColors.white;
   final colors = ColorScheme(
@@ -48,13 +48,25 @@ ThemeData matchTheme(bool dark) {
     onSecondary: MatchColors.white,
     secondaryContainer: MatchColors.selected,
     onSecondaryContainer: MatchColors.onSelected,
-    tertiary: dark ? MatchColors.nightPurple : MatchColors.coral,
+    tertiary: dark
+        ? MatchColors.nightPurple
+        : administration
+        ? MatchColors.selected
+        : MatchColors.coral,
     onTertiary: MatchColors.white,
     tertiaryContainer: MatchColors.selected,
     onTertiaryContainer: MatchColors.onSelected,
-    error: dark ? MatchColors.luminous : MatchColors.coral,
+    error: dark
+        ? MatchColors.luminous
+        : administration
+        ? MatchColors.rose
+        : MatchColors.coral,
     onError: dark ? MatchColors.night : MatchColors.white,
-    errorContainer: dark ? MatchColors.nightCard : MatchColors.peach,
+    errorContainer: dark
+        ? MatchColors.nightCard
+        : administration
+        ? MatchColors.pink
+        : MatchColors.peach,
     onErrorContainer: ink,
     surface: surface,
     onSurface: ink,
@@ -77,10 +89,10 @@ ThemeData matchTheme(bool dark) {
     onPrimaryFixed: MatchColors.lightText,
     onPrimaryFixedVariant: MatchColors.lightText,
     secondaryFixed: MatchColors.pink,
-    secondaryFixedDim: MatchColors.peach,
+    secondaryFixedDim: administration ? MatchColors.lilac : MatchColors.peach,
     onSecondaryFixed: MatchColors.lightText,
     onSecondaryFixedVariant: MatchColors.lightText,
-    tertiaryFixed: MatchColors.peach,
+    tertiaryFixed: administration ? MatchColors.pink : MatchColors.peach,
     tertiaryFixedDim: MatchColors.lilac,
     onTertiaryFixed: MatchColors.lightText,
     onTertiaryFixedVariant: MatchColors.lightText,

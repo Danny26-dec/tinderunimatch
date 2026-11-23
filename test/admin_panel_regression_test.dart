@@ -53,6 +53,29 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Administrador'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Resumen general')).dy,
+          lessThan(tester.getTopLeft(find.text('Rankings')).dy),
+        );
+        final analysis = find.ancestor(
+          of: find.text('Estudiantes y oferta académica'),
+          matching: find.byType(AdminSurface),
+        );
+        expect(analysis, findsOneWidget);
+        expect(
+          find.descendant(
+            of: analysis,
+            matching: find.text('Registros y actividad'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: analysis,
+            matching: find.text('Interacciones y conversaciones'),
+          ),
+          findsOneWidget,
+        );
         final bars = tester
             .widgetList<LinearProgressIndicator>(
               find.byType(LinearProgressIndicator),

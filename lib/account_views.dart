@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import 'backend.dart';
 import 'admin_panel.dart';
+import 'match_theme.dart';
 import 'student_home.dart';
 
 Set<String> allowedViews(Map<String, dynamic> claims, bool verified) {
@@ -127,58 +128,70 @@ class _AccountViewsState extends State<AccountViews> {
       }
       final views = allowedViews(s.data!, widget.user.emailVerified);
       final current = views.contains(selected) ? selected : 'estudiante';
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              if (views.length > 1)
-                Flexible(
-                  child: CompactDropdown<String>(
-                    key: ValueKey(current),
-                    initialValue: current,
-                    decoration: const InputDecoration(
-                      labelText: 'Vista de la cuenta',
+      return MatchPageBackground(
+        administration: current == 'administrador',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (views.length > 1)
+                  Flexible(
+                    child: CompactDropdown<String>(
+                      key: ValueKey(current),
+                      initialValue: current,
+                      decoration: const InputDecoration(
+                        labelText: 'Vista de la cuenta',
+                      ),
+                      items: views
+                          .map(
+                            (v) => DropdownMenuItem(
+                              value: v,
+                              child: Text(switch (v) {
+                                'administrador' => 'Administrador',
+                                _ => 'Usuario (Estudiante)',
+                              }),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => selected = v!),
                     ),
-                    items: views
-                        .map(
-                          (v) => DropdownMenuItem(
-                            value: v,
-                            child: Text(switch (v) {
-                              'administrador' => 'Administrador',
-                              _ => 'Usuario (Estudiante)',
-                            }),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => selected = v!),
                   ),
+                IconButton(
+                  tooltip: 'Actualizar permisos',
+                  onPressed: () => setState(() {
+                    session = monitoredRefresh();
+                  }),
+                  icon: const Icon(Icons.refresh, size: 20),
                 ),
-              IconButton(
-                tooltip: 'Actualizar permisos',
-                onPressed: () => setState(() {
-                  session = monitoredRefresh();
-                }),
-                icon: const Icon(Icons.refresh, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: current == 'estudiante'
-                ? StudentHome(key: ValueKey(widget.user.uid))
-                : AdminPanel(
-                    key: ValueKey(current),
-                    fullAdministration: s.data!['fullAdministration'] == true,
-                    adminName:
-                        s.data!['adminName'] as String? ??
-                        widget.user.displayName,
-                    adminPhoto: adminPhoto ??= loadAdminPhoto(),
-                    permissions: Set<String>.from(s.data!['permissions'] ?? []),
-                  ),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: current == 'estudiante'
+                  ? StudentHome(key: ValueKey(widget.user.uid))
+                  : Theme(
+                      data: matchTheme(
+                        Theme.of(context).brightness == Brightness.dark,
+                        administration: true,
+                      ),
+                      child: AdminPanel(
+                        key: ValueKey(current),
+                        fullAdministration:
+                            s.data!['fullAdministration'] == true,
+                        adminName:
+                            s.data!['adminName'] as String? ??
+                            widget.user.displayName,
+                        adminPhoto: adminPhoto ??= loadAdminPhoto(),
+                        permissions: Set<String>.from(
+                          s.data!['permissions'] ?? [],
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       );
     },
   );

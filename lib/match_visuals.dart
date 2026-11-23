@@ -5,8 +5,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class MatchPageBackground extends StatelessWidget {
-  const MatchPageBackground({super.key, required this.child});
+  const MatchPageBackground({
+    super.key,
+    required this.child,
+    this.administration = false,
+  });
   final Widget child;
+  final bool administration;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
@@ -24,7 +29,7 @@ class MatchPageBackground extends StatelessWidget {
                   MatchColors.rose.withValues(alpha: 0.18),
                   MatchColors.pink,
                 ),
-                MatchColors.peach,
+                administration ? MatchColors.lilac : MatchColors.peach,
               ],
       ),
     ),

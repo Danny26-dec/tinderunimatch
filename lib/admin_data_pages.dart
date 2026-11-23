@@ -150,6 +150,34 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Resumen general',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          AdminGrid([
+            indicator('students', Icons.people_outline),
+            indicator('universities', Icons.school_outlined),
+            indicator('careers', Icons.menu_book_outlined),
+            indicator('departments', Icons.place_outlined),
+            indicator('gender', Icons.group_outlined),
+            indicator('ages', Icons.cake_outlined),
+            indicator('like', Icons.favorite_outline),
+            if (counts.containsKey('pendingInterests'))
+              indicator('pendingInterests', Icons.hourglass_top),
+            if (counts.containsKey('conversations'))
+              indicator('conversations', Icons.forum_outlined),
+            indicator('pass', Icons.close),
+            indicator('matches', Icons.favorite),
+            indicator('messages', Icons.chat_bubble_outline),
+            indicator('interests', Icons.interests_outlined),
+            indicator('zodiac', Icons.auto_awesome_outlined),
+            indicator('hobbies', Icons.sports_esports_outlined),
+            indicator('verifications', Icons.verified_user_outlined),
+            indicator('complaints', Icons.flag_outlined),
+            indicator('sanctions', Icons.person_off_outlined),
+          ], minimumWidth: 168),
+          const SizedBox(height: 24),
           Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
           const Text(
             'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
@@ -199,62 +227,76 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 10),
-          AdminGrid([
-            indicator('students', Icons.people_outline),
-            indicator('universities', Icons.school_outlined),
-            indicator('careers', Icons.menu_book_outlined),
-            indicator('departments', Icons.place_outlined),
-            indicator('gender', Icons.group_outlined),
-            indicator('ages', Icons.cake_outlined),
-            indicator('like', Icons.favorite_outline),
-            if (counts.containsKey('pendingInterests'))
-              indicator('pendingInterests', Icons.hourglass_top),
-            if (counts.containsKey('conversations'))
-              indicator('conversations', Icons.forum_outlined),
-            indicator('pass', Icons.close),
-            indicator('matches', Icons.favorite),
-            indicator('messages', Icons.chat_bubble_outline),
-            indicator('interests', Icons.interests_outlined),
-            indicator('zodiac', Icons.auto_awesome_outlined),
-            indicator('hobbies', Icons.sports_esports_outlined),
-            indicator('verifications', Icons.verified_user_outlined),
-            indicator('complaints', Icons.flag_outlined),
-            indicator('sanctions', Icons.person_off_outlined),
-          ], minimumWidth: 168),
           const SizedBox(height: 12),
-          AdminGrid([
-            for (final (index, key) in const [
-              'accountStates',
-              'registrationTimeline',
-              'activityTimeline',
-              'matchTimeline',
-              'interactionComparison',
-            ].indexed)
-              AdminSurface(
-                accent: index,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      metricLabels[key]!,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+          AdminSurface(
+            accent: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, group) in const [
+                  (
+                    'Estudiantes y oferta académica',
+                    ['accountStates', 'universities', 'careers'],
+                  ),
+                  (
+                    'Registros y actividad',
+                    [
+                      'registrationTimeline',
+                      'activityTimeline',
+                      'matchTimeline',
+                    ],
+                  ),
+                  (
+                    'Interacciones y conversaciones',
+                    ['interactionComparison', 'messages', 'matches'],
+                  ),
+                ].indexed) ...[
+                  if (index > 0) ...[
+                    const SizedBox(height: 12),
+                    const Divider(),
                     const SizedBox(height: 8),
-                    AdminChart(
-                      key,
-                      adminRows(charts[key]).length > 12 &&
-                              key.endsWith('Timeline')
-                          ? adminRows(charts[key]).reversed
-                                .take(12)
-                                .toList()
-                                .reversed
-                                .toList()
-                          : adminRows(charts[key]),
-                    ),
                   ],
-                ),
-              ),
-          ]),
+                  Text(
+                    group.$1,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  AdminGrid([
+                    for (final key in group.$2)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 4,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(switch (key) {
+                              'universities' => 'Estudiantes por universidad',
+                              'careers' => 'Estudiantes por carrera',
+                              'messages' => 'Mensajes por mes',
+                              'matches' => 'Matches con y sin conversación',
+                              _ => metricLabels[key]!,
+                            }, style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 8),
+                            AdminChart(
+                              key,
+                              key.endsWith('Timeline')
+                                  ? adminRows(charts[key]).reversed
+                                        .take(12)
+                                        .toList()
+                                        .reversed
+                                        .toList()
+                                  : adminRows(charts[key]).take(8).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ], minimumWidth: 230),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: 24),
           Text(
             'Actividad del equipo',
@@ -408,11 +450,12 @@ class AdminSearchPage extends StatefulWidget {
     required this.catalog,
     this.initialQuery = '',
     this.matchOverview = true,
+    this.reportSelection = false,
   });
   final String kind, initialQuery;
   final AdminRequest request;
   final Map<String, dynamic> catalog;
-  final bool matchOverview;
+  final bool matchOverview, reportSelection;
   @override
   State<AdminSearchPage> createState() => _AdminSearchPageState();
 }
@@ -495,8 +538,14 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
     if (users) {
       final changed = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) =>
-              AdminStudentDialog(id: row['id'], request: widget.request),
+          builder: (_) => InheritedTheme.captureAll(
+            context,
+            AdminStudentDialog(
+              id: row['id'],
+              request: widget.request,
+              reportOnly: widget.reportSelection,
+            ),
+          ),
         ),
       );
       if (changed == true && mounted) await load();
@@ -633,7 +682,9 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
               title: Text(adminRowTitle(row)),
               subtitle: Text(adminRowSummary(row)),
               trailing: IconButton(
-                tooltip: 'Ver detalle',
+                tooltip: widget.reportSelection
+                    ? 'Vista previa'
+                    : 'Ver detalle',
                 icon: const Icon(Icons.visibility_outlined),
                 onPressed: () => detail(row),
               ),
@@ -654,9 +705,11 @@ class AdminStudentDialog extends StatefulWidget {
     super.key,
     required this.id,
     required this.request,
+    this.reportOnly = false,
   });
   final String id;
   final AdminRequest request;
+  final bool reportOnly;
   @override
   State<AdminStudentDialog> createState() => _AdminStudentDialogState();
 }
@@ -714,44 +767,47 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
         previewBytes = bytes;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
-            builder: (_) => Scaffold(
-              appBar: AppBar(
-                title: const Text('Vista previa del PDF'),
-                actions: [
-                  IconButton(
-                    tooltip: 'Exportar PDF',
-                    icon: const Icon(Icons.download),
-                    onPressed: () async {
-                      await widget.request('$adminPath/detailExport', {
-                        'uid': widget.id,
-                      });
-                      await downloadAttachment(
-                        bytes,
-                        'application/pdf',
-                        'MatchU_detalle_estudiante.pdf',
-                      );
-                    },
-                  ),
-                ],
+            builder: (_) => InheritedTheme.captureAll(
+              context,
+              Scaffold(
+                appBar: AppBar(
+                  title: const Text('Vista previa del PDF'),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Exportar PDF',
+                      icon: const Icon(Icons.download),
+                      onPressed: () => downloadReport(bytes),
+                    ),
+                  ],
+                ),
+                body: adminPdfPreview(bytes),
               ),
-              body: adminPdfPreview(bytes),
             ),
           ),
         );
       } else {
-        if (previewBytes != null) {
-          await widget.request('$adminPath/detailExport', {'uid': widget.id});
-        }
-        await downloadAttachment(
-          bytes,
-          'application/pdf',
-          'MatchU_detalle_estudiante.pdf',
-        );
+        await downloadReport(bytes);
       }
     } catch (e) {
       if (mounted) setState(() => exportError = '$e');
     } finally {
       if (mounted) setState(() => exporting = false);
+    }
+  }
+
+  Future<void> downloadReport(Uint8List bytes) async {
+    try {
+      await widget.request('$adminPath/detailExport', {'uid': widget.id});
+      await downloadAttachment(
+        bytes,
+        'application/pdf',
+        'MatchU_detalle_estudiante.pdf',
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
     }
   }
 
@@ -814,11 +870,13 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
             label: const Text('Vista previa'),
           ),
           FilledButton.icon(
-            onPressed: exporting ? null : () => export(),
+            onPressed: exporting || previewBytes == null
+                ? null
+                : () => export(),
             icon: const Icon(Icons.download),
             label: const Text('Exportar PDF'),
           ),
-          if (canAct)
+          if (canAct && !widget.reportOnly)
             FilledButton.tonal(
               onPressed: () => act(account['status']),
               child: Text(
@@ -831,7 +889,11 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
       );
       return Scaffold(
         appBar: AppBar(
-          title: Text(data['student']?['name'] ?? 'Detalle de estudiante'),
+          title: Text(
+            widget.reportOnly
+                ? 'Vista previa · Informe individual'
+                : data['student']?['name'] ?? 'Detalle de estudiante',
+          ),
         ),
         bottomNavigationBar: sections.isEmpty
             ? null
@@ -962,9 +1024,11 @@ class AdminReportsPage extends StatefulWidget {
     super.key,
     required this.request,
     required this.catalog,
+    this.canViewIndividual = false,
   });
   final AdminRequest request;
   final Map<String, dynamic> catalog;
+  final bool canViewIndividual;
   @override
   State<AdminReportsPage> createState() => _AdminReportsPageState();
 }
@@ -1087,6 +1151,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     final data = preview,
         charts = data?['charts'] as Map? ?? {},
         counts = data?['counts'] as Map? ?? {};
+    final individual = type == 'individual';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1096,109 +1161,130 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AdminSelect('Tipo de reporte', type, adminReportTypes, (v) {
-                  if (v.isNotEmpty) {
-                    setState(() {
-                      type = v;
-                      values.clear();
-                      preview = null;
-                      applied = null;
-                    });
-                  }
-                }, width: 315),
-                const SizedBox(height: 10),
-                AdminFilters(
-                  catalog: widget.catalog,
-                  values: values,
-                  change: change,
-                  department: true,
-                  academic: true,
-                  studentStatus: [
-                    'general',
-                    'students',
-                    'verifications',
-                    'complaints',
-                    'sanctions',
-                  ].contains(type),
-                  states: switch (type) {
-                    'verifications' => const {
-                      'pending': 'Pendiente',
-                      'approved': 'Aprobada',
-                      'rejected': 'Rechazada',
-                    },
-                    'complaints' => const {
-                      'pending': 'Pendiente',
-                      'in_review': 'En revisión',
-                      'resolved': 'Resuelta',
-                      'rejected': 'Rechazada',
-                    },
-                    'sanctions' => const {
-                      'suspended': 'Suspendida',
-                      'blocked': 'Bloqueada',
-                    },
-                    _ => studentStates,
+                AdminSelect(
+                  'Tipo de reporte',
+                  type,
+                  {
+                    if (widget.canViewIndividual)
+                      'individual': 'Informe individual',
+                  ...adminReportTypes,
                   },
-                  demographics: [
-                    'general',
-                    'students',
-                    'gender',
-                  ].contains(type),
-                  interests: false,
-                  period: true,
+                  (v) {
+                    if (v.isNotEmpty) {
+                      setState(() {
+                        type = v;
+                        values.clear();
+                        preview = null;
+                        applied = null;
+                      });
+                    }
+                  },
+                  width: 315,
                 ),
-                if (type == 'interests')
-                  AdminSelect(
-                    'Interés',
-                    values['interestId'] ?? '',
-                    adminOptions(widget.catalog['interests']),
-                    (v) => change('interestId', v),
+                if (!individual) ...[
+                  const SizedBox(height: 10),
+                  AdminFilters(
+                    catalog: widget.catalog,
+                    values: values,
+                    change: change,
+                    department: true,
+                    academic: true,
+                    studentStatus: [
+                      'general',
+                      'students',
+                      'verifications',
+                      'complaints',
+                      'sanctions',
+                    ].contains(type),
+                    states: switch (type) {
+                      'verifications' => const {
+                        'pending': 'Pendiente',
+                        'approved': 'Aprobada',
+                        'rejected': 'Rechazada',
+                      },
+                      'complaints' => const {
+                        'pending': 'Pendiente',
+                        'in_review': 'En revisión',
+                        'resolved': 'Resuelta',
+                        'rejected': 'Rechazada',
+                      },
+                      'sanctions' => const {
+                        'suspended': 'Suspendida',
+                        'blocked': 'Bloqueada',
+                      },
+                      _ => studentStates,
+                    },
+                    demographics: [
+                      'general',
+                      'students',
+                      'gender',
+                    ].contains(type),
+                    interests: false,
+                    period: true,
                   ),
-                if (type == 'hobbies')
-                  AdminSelect('Hobby', values['hobby'] ?? '', {
-                    for (final r in adminRows(widget.catalog['hobbies']))
-                      r['label'] as String: r['label'] as String,
-                  }, (v) => change('hobby', v)),
-                if (type == 'zodiac')
-                  AdminSelect('Signo zodiacal', values['zodiac'] ?? '', {
-                    for (final sign
-                        in (widget.catalog['signs'] as List? ?? [])
-                            .whereType<String>())
-                      sign: sign,
-                  }, (v) => change('zodiac', v)),
+                  if (type == 'interests')
+                    AdminSelect(
+                      'Interés',
+                      values['interestId'] ?? '',
+                      adminOptions(widget.catalog['interests']),
+                      (v) => change('interestId', v),
+                    ),
+                  if (type == 'hobbies')
+                    AdminSelect('Hobby', values['hobby'] ?? '', {
+                      for (final r in adminRows(widget.catalog['hobbies']))
+                        r['label'] as String: r['label'] as String,
+                    }, (v) => change('hobby', v)),
+                  if (type == 'zodiac')
+                    AdminSelect('Signo zodiacal', values['zodiac'] ?? '', {
+                      for (final sign
+                          in (widget.catalog['signs'] as List? ?? [])
+                              .whereType<String>())
+                        sign: sign,
+                    }, (v) => change('zodiac', v)),
+                ],
               ],
             ),
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () => setState(() {
-                      values.clear();
-                      type = 'general';
-                      preview = null;
-                      applied = null;
-                      error = null;
-                    }),
-              child: const Text('Limpiar'),
-            ),
-            FilledButton(
-              onPressed: busy ? null : () => run(download: false),
-              child: const Text('Buscar'),
-            ),
-            FilledButton.tonalIcon(
-              onPressed: busy || applied == null
-                  ? null
-                  : () => run(download: true),
-              icon: const Icon(Icons.download),
-              label: const Text('Exportar PDF'),
-            ),
-          ],
-        ),
+        if (individual)
+          AdminSearchPage(
+            kind: 'students',
+            request: widget.request,
+            catalog: widget.catalog,
+            reportSelection: true,
+          ),
+        if (!individual)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        values.clear();
+                        type = 'general';
+                        preview = null;
+                        applied = null;
+                        error = null;
+                      }),
+                child: const Text('Limpiar'),
+              ),
+              FilledButton.icon(
+                onPressed: busy ? null : () => run(download: false),
+                icon: const Icon(Icons.preview_outlined),
+                label: const Text('Vista previa'),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: busy || applied == null
+                    ? null
+                    : () => run(download: true),
+                icon: const Icon(Icons.download),
+                label: const Text('Exportar PDF'),
+              ),
+            ],
+          ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
         if (data != null) ...[

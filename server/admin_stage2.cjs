@@ -439,7 +439,7 @@ function createAdminStage2({db,F,media}) {
   }
   if(b.snapshotId){
    const saved=reportSnapshots.get(b.snapshotId);
-   check(saved&&saved.uid===i.uid&&saved.until>Date.now(),'Vista previa vencida. Pulsa Buscar de nuevo.',409);
+   check(saved&&saved.uid===i.uid&&saved.until>Date.now(),'Vista previa vencida. Pulsa Vista previa de nuevo.',409);
    report=saved.report;
   }
   const bytes=await pdf(report,b.theme);
@@ -469,9 +469,9 @@ function pdf(report, theme) {
   const ink=dark?'#fcecf8':'#3e243c', accent=dark?'#f68cc3':'#78356f';
   const paper=dark?'#181024':'#ffffff', surface=dark?'#251b36':'#ffffff';
   const edge=dark?'#78265c':'#e8daf5';
-  const panels=dark?['#38214f','#78265c','#251b36']:['#e8daf5','#f5dce9','#ffded1'];
-  const colors=dark?['#f68cc3','#963ab5','#ffded1','#c52c79','#e8daf5']:
-   ['#a13baa','#b94e40','#c33278','#78356f','#3e243c'];
+  const panels=dark?['#38214f','#78265c','#251b36']:['#e8daf5','#f5dce9','#ffffff'];
+  const colors=dark?['#f68cc3','#963ab5','#f5dce9','#c52c79','#e8daf5']:
+   ['#a13baa','#3e243c','#c33278','#78356f','#78265c'];
   const left=42, bottom=756;
   const width=doc.page.width-2*left;
   function pageBackground(){
@@ -522,7 +522,7 @@ function pdf(report, theme) {
    const y=doc.y;
    cards.slice(i,i+3).forEach(([key,count],index)=>{
     const x=left+index*(cardWidth+8);
-    doc.roundedRect(x,y,cardWidth,48,7).fill(panels[Math.floor(i/3+index)%panels.length]);
+    doc.roundedRect(x,y,cardWidth,48,7).fillAndStroke(panels[Math.floor(i/3+index)%panels.length],edge);
     doc.font('Helvetica-Bold').fontSize(15).fillColor(accent).text(String(count),x+9,y+6,{width:cardWidth-18});
     doc.font('Helvetica').fontSize(8.5).fillColor(ink).text(titles[key],x+9,y+25,{width:cardWidth-18});
    });

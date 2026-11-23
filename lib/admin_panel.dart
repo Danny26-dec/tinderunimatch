@@ -254,7 +254,11 @@ class _AdminPanelState extends State<AdminPanel> {
             request: widget.request,
             verifications: false,
           ),
-          _ => AdminReportsPage(request: widget.request, catalog: catalog),
+          _ => AdminReportsPage(
+            request: widget.request,
+            catalog: catalog,
+            canViewIndividual: has('users'),
+          ),
         },
       ],
     );

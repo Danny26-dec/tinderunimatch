@@ -77,16 +77,16 @@ List<Color> adminGraphColors(BuildContext context) =>
     ? const [
         MatchColors.luminous,
         MatchColors.nightPurple,
-        MatchColors.peach,
+        MatchColors.pink,
         MatchColors.nightRose,
         MatchColors.lilac,
       ]
     : const [
         MatchColors.purple,
-        MatchColors.coral,
+        MatchColors.lightText,
         MatchColors.rose,
         MatchColors.selected,
-        MatchColors.lightText,
+        MatchColors.plum,
       ];
 
 Color adminTint(BuildContext context, int index) {
@@ -99,14 +99,14 @@ Color adminTint(BuildContext context, int index) {
           MatchColors.plum,
           MatchColors.nightCard,
           MatchColors.luminous,
-          MatchColors.peach,
+          MatchColors.lilac,
         ]
       : const [
           MatchColors.lilac,
-          MatchColors.peach,
           MatchColors.pink,
+          MatchColors.white,
+          MatchColors.selected,
           MatchColors.purple,
-          MatchColors.coral,
           MatchColors.rose,
         ];
   return Color.alphaBlend(

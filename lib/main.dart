@@ -324,9 +324,7 @@ class _AccessPageState extends State<AccessPage> {
           final user = snapshot.data;
           final signed = user != null;
           if (signed && user.emailVerified) {
-            return MatchPageBackground(
-              child: AccountViews(key: ValueKey(user.uid), user: user),
-            );
+            return AccountViews(key: ValueKey(user.uid), user: user);
           }
           return MatchAuthShell(
             showIntro: !signed,
