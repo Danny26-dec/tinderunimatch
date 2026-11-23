@@ -89,7 +89,7 @@ function createAdminStage2({db,F,media}) {
    read(db,'profiles',['firstName','lastName','displayName','age','gender','departmentId','universityId','careerId','department','university','career','careerLabel','verificationStatus','bio','semester','photos','mainPhotoId']),
    read(db,'preferences',['interests','hobbies','intentions','careers','gender','minAge','maxAge','zodiacSigns','city','radiusKm','locationConsent','showBirthday','showZodiac','updatedAt']),
    read(db,'interactionEvents',['uid','targetUid','kind','createdAt']),
-   read(db,'matches',['members','createdAt','active','lastMessageAt','unmatchedAt','deletedAt']),
+   read(db,'matches',['members','createdAt','active','lastMessageAt','unmatchedAt','blockedAt','deletedAt','recoveredAt']),
    read(db,'messageEvents',['uid','matchId','createdAt']),
    read(db,'verificationRequests',['uid','status','createdAt','reviewedAt','reason','reviewerUid']),
    read(db,'reports',['reporterUid','targetUid','reason','reasonId','status','createdAt','resolvedAt','details','decision','reviewerName','history']),
@@ -141,7 +141,8 @@ function createAdminStage2({db,F,media}) {
    const events=(byMatch.get(m.id)??[]).sort(sortDate);
    const first=events.at(-1), prior=events.at(-2);
    return {id:m.id,members:m.members.map(member),date:iso(m.createdAt),active:m.active??null,start:first?.date??null,last:events[0]?.date??iso(m.lastMessageAt),
-    startedBy:first&&(!prior||prior.date!==first.date)?member(first.uid).name:null,end:iso(m.unmatchedAt??m.deletedAt),
+    startedBy:first&&(!prior||prior.date!==first.date)?member(first.uid).name:null,end:iso(m.unmatchedAt??m.blockedAt??m.deletedAt),
+    recoveredAt:iso(m.recoveredAt),
     messages:events.length,participation:m.members.map(id=>({id,name:member(id).name,count:events.filter(e=>e.uid===id).length}))};
   });
   const likesSent=new Map(),likesReceived=new Map();
@@ -191,6 +192,7 @@ function createAdminStage2({db,F,media}) {
   }
   const like=interactions.filter(x=>x.kind==='like'),pass=interactions.filter(x=>x.kind==='pass');
   const superlikes=interactions.filter(x=>x.kind==='superlike');
+  const moderation=interactions.filter(x=>['block','unblock','unmatch'].includes(x.kind));
   const reviews=source.reviews.filter(r=>included.has(r.student.id)&&period(r.date)&&
    (b.type!=='verifications'||!b.status||r.status===b.status)).sort(sortDate);
   const reports=matches(source.reports).filter(r=>(!b.reasonId||r.reasonId===b.reasonId)&&(b.type!=='complaints'||!b.status||r.status===b.status));
@@ -207,6 +209,7 @@ function createAdminStage2({db,F,media}) {
    interests:group(students,s=>s.interests),zodiac:group(students,s=>s.zodiac),hobbies:group(students,s=>s.hobbies),verifications:group(reviews,r=>human(r.status)),
    like:group(like,r=>r.members[0].name),pass:group(pass,r=>r.members[0].name),
    superlike:group(superlikes,r=>r.members[0].name),
+   moderation:group(moderation,r=>({block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]),
    matches:group(connections,m=>m.messages?'Con conversación':'Sin conversación'),
    conversations:group(conversations,x=>x.date?.slice(0,7)),messages:group(messages,x=>iso(x.createdAt)?.slice(0,7)),
    matchRanking:group(connections,r=>r.members.map(m=>m.id)).map(x=>({...x,label:source.member(x.label).name})),
@@ -225,7 +228,7 @@ function createAdminStage2({db,F,media}) {
   for(const [key, choices] of [['verifications',['Pendiente','Aprobada','Rechazada']],['complaints',['Pendiente','En revisión','Resuelta','Rechazada']]]){
    for(const label of choices)if(!charts[key].some(row=>row.label===label))charts[key].push({label,count:0,percent:0});
   }
-  const rows={students,verifications:reviews,like,pass,matches:connections,conversations,
+  const rows={students,verifications:reviews,like,pass,matches:connections,conversations,moderation,
    complaints:reports.map(({details,history,...report})=>report),sanctions,activity};
   const counts=Object.fromEntries(Object.entries(charts).map(([key,chart])=>[key,rows[key]?.length??chart.reduce((n,x)=>n+x.count,0)]));
   for(const key of ['universities','careers','departments','interests','zodiac','hobbies'])counts[key]=charts[key].filter(x=>x.label!=='No registrado').length;
@@ -314,7 +317,7 @@ function createAdminStage2({db,F,media}) {
   }
   if(endpoint==='dashboard')return {counts:result.counts,charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
   if(endpoint==='interactions'){
-   check(['like','pass','matches','conversations','zodiac','hobbies'].includes(b.type),'Consulta inválida.',400);
+   check(['like','pass','matches','conversations','zodiac','hobbies','moderation'].includes(b.type),'Consulta inválida.',400);
    if(['zodiac','hobbies'].includes(b.type)){
     const options=b.type==='zodiac'?signs:data.catalog.hobbies.map(r=>r.label);
     const query=normalize(b.query);

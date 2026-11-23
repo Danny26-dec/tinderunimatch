@@ -16,8 +16,8 @@ const reports=require('./reports.cjs').createReports({db,F});
 const administration=require('./administration.cjs').createAdministration({db,F,auth,media});
 const insights=require('./insights.cjs').createInsights({db,F,administration});
 const stage2=require('./admin_stage2.cjs').createAdminStage2({db,F,media});
-const stage2Changes=new Set(['/profile/save','/social/vote','/social/message','/social/preferences/save','/social/unmatch','/social/block','/social/unblock','/chat/send',
- '/reports/submit','/reports/moderate','/verifications/review','/admin/users/action','/media/card','/media/card-bytes',
+const stage2Changes=new Set(['/profile/save','/profile/visibility','/social/vote','/social/message','/social/preferences/save','/social/unmatch','/social/block','/social/unblock','/chat/send',
+ '/reports/submit','/reports/review','/reports/moderate','/verifications/review','/admin/users/action','/media/card','/media/card-bytes',
  '/media/card-upload','/logout','/session','/account/delete']);
 const {normalize,searchPrefixes}=require('./administration.cjs');
 const deletions=require('./account_deletion.cjs').createAccountDeletion({db,auth,F,provider:require('./media.cjs').cloudProvider()});
@@ -137,7 +137,7 @@ const server=http.createServer(async(req,res)=>{
  if(allowed){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('X-Content-Type-Options','nosniff');
- if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3','sprint3-media-insights-v1','social-persistence-match-v4','admin-user-filters-v5','stage1-academic-hobbies-v1','stage2-admin-v1']}));}
+ if(req.method==='GET'&&req.url==='/healthz'){if(origin&&!allowed){res.writeHead(403);return res.end('{}');}res.writeHead(200);return res.end(JSON.stringify({service:'MatchU',project:runtimeConfig.project,status:'ok',revision:process.env.RENDER_GIT_COMMIT?.slice(0,12)??null,features:['birth-matches-v1','reports-v1','sprint2-social-admin-v1','sprint2-complete-v1','account-deletion-v1','sprint2-academic-v2','sprint2-user-search-v3','sprint3-media-insights-v1','social-persistence-match-v4','admin-user-filters-v5','stage1-academic-hobbies-v1','stage2-admin-v1','match-durable-celebration-v1']}));}
  if(req.method==='OPTIONS'){if(!allowed){res.writeHead(403);return res.end('{}');}res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Request-Id, X-Replace-Id, X-Match-Id, X-Media-Kind, X-File-Name');res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Private-Network','true');res.writeHead(204);return res.end();}
  let trustedIdentity;
  try {check(!origin||allowed,'Origen no permitido');check(req.method==='POST','Método no permitido',405);
@@ -151,6 +151,10 @@ const server=http.createServer(async(req,res)=>{
  }catch(e){if(e.status===403&&trustedIdentity){try{await db.collection('securityEvents').add({...audit(trustedIdentity.uid,'access_denied','protected_operation'),outcome:'denied',source:'backend_authorization'});}catch{/* Do not expose logging failures. */}}const error=classifyError(e);const operation=['/media/card','/media/card-bytes','/media/card-upload','/verifications/review','/verifications/list'].includes(req.url)?req.url:'other';console.warn(JSON.stringify({event:'request_failed',requestId,operation,status:error.status,code:error.code}));res.writeHead(error.status);res.end(JSON.stringify({error:error.message,requestId}));}
 });
 const deletionWorker=setInterval(()=>deletions.drain().catch(()=>{}),30000);deletionWorker.unref();
+if(runtimeConfig.mode==='production'&&process.env.MATCHU_MATCH_RECOVERY==='approved'){
+ const {createMatchRecovery,startMatchRecovery}=require('./match_recovery.cjs');
+ startMatchRecovery({db,F,recovery:createMatchRecovery({db,social}),onPage:()=>{stage2.invalidate();insights.invalidate();}});
+}
 server.listen(runtimeConfig.port,runtimeConfig.host,()=>console.log('MatchU backend: '+runtimeConfig.mode+' — '+runtimeConfig.project+' — puerto '+runtimeConfig.port));
 
 

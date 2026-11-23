@@ -12,6 +12,7 @@ typedef AdminRequest = Future<Map<String, dynamic>> Function(
 
 const adminPath = '/admin/stage2';
 const metricLabels = {
+  'moderation': 'Bloqueos y Matches eliminados',
   'general': 'Informe general de MatchU',
   'students': 'Estudiantes registrados',
   'universities': 'Universidades',

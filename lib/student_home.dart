@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'academic_preferences.dart';
+import 'backend.dart';
 
 import 'match_experience.dart';
 import 'social_pages.dart';
@@ -22,59 +23,73 @@ class StudentHome extends StatefulWidget {
 
 class _StudentHomeState extends State<StudentHome> {
   int tab = 0;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? matchNotices;
-  final visited = <String>{};
-  final opened = DateTime.now().subtract(const Duration(seconds: 60));
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? matchCelebrations;
+  final pendingCelebrations = <String>{};
+  Timer? celebrationRetry;
+  bool showingCelebrations = false;
+  late final String uid;
   @override
   void initState() {
     super.initState();
-    final uid = FirebaseAuth.instance.currentUser!.uid;
-    matchNotices = FirebaseFirestore.instance
-        .collection('notifications')
-        .where('recipientUid', isEqualTo: uid)
+    uid = FirebaseAuth.instance.currentUser!.uid;
+    matchCelebrations = FirebaseFirestore.instance
+        .collection('matchCelebrations/$uid/pending')
+        .limit(25)
         .snapshots()
-        .listen((snapshot) async {
-          for (final notice in snapshot.docs) {
-            final n = notice.data(), at = n['createdAt'];
-            if (n['type'] != 'match' ||
-                at is! Timestamp ||
-                at.toDate().isBefore(opened) ||
-                n['entityId'] is! String ||
-                !visited.add(n['entityId'])) {
-              continue;
-            }
-            try {
-              final id = n['entityId'] as String,
-                  match = await FirebaseFirestore.instance
-                      .doc('matches/$id')
-                      .get();
-              final m = match.data();
-              if (!mounted || m?['active'] != true) continue;
-              final other = (m!['members'] as List).firstWhere((v) => v != uid);
-              final name = m['names']?[other] ?? 'Match';
-              final chat = await showMatchExperience(
-                context,
-                uid: uid,
-                matchId: id,
-              );
-              if (chat && mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => SocialChat(matchId: id, name: name),
-                  ),
-                );
-              }
-            } catch (_) {
-              /* Match remains available in the persistent connections list. */
-            }
-          }
+        .listen((snapshot) {
+          pendingCelebrations
+            ..clear()
+            ..addAll(snapshot.docs.map((doc) => doc.id));
+          unawaited(showPendingCelebrations());
         }, onError: (Object e) {});
+  }
+
+  Future<void> showPendingCelebrations() async {
+    if (showingCelebrations || celebrationRetry?.isActive == true) return;
+    showingCelebrations = true;
+    try {
+      while (mounted && pendingCelebrations.isNotEmpty) {
+        final id = pendingCelebrations.first;
+        pendingCelebrations.remove(id);
+        Map<String, dynamic> claim;
+        try {
+          claim = await Backend.call('/social/match/celebrate', {
+            'matchId': id,
+          });
+        } catch (_) {
+          if (mounted) {
+            pendingCelebrations.add(id);
+            celebrationRetry = Timer(
+              const Duration(seconds: 10),
+              () => unawaited(showPendingCelebrations()),
+            );
+          }
+          return;
+        }
+        if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+        if (claim['show'] != true) continue;
+        final chat = await showMatchExperience(context, id);
+        if (chat && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => SocialChat(
+                matchId: id,
+                name: claim['name'] as String? ?? 'Match',
+              ),
+            ),
+          );
+        }
+      }
+    } finally {
+      showingCelebrations = false;
+    }
   }
 
   @override
   void dispose() {
-    matchNotices?.cancel();
+    matchCelebrations?.cancel();
+    celebrationRetry?.cancel();
     super.dispose();
   }
 
@@ -205,6 +220,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     final years = today.year - birthDate.year - (birthdayPending ? 1 : 0);
     return years < 0 ? null : years;
   }
+
   String gender = 'Prefiero no decirlo';
   int semester = 1;
   bool busy = true;
@@ -340,7 +356,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
     stream: academicStream,
     builder: (context, snapshot) {
       final rows = {
-        for (final doc in (snapshot.data ?? const <String, Map<String, dynamic>>{}).entries)
+        for (final doc
+            in (snapshot.data ?? const <String, Map<String, dynamic>>{})
+                .entries)
           if (doc.value['enabled'] == true) doc.key: doc.value,
       };
       final departments = <String, String>{

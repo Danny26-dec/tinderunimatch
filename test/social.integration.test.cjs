@@ -1,4 +1,4 @@
-﻿const {test,before,after}=require('node:test');const assert=require('node:assert/strict');
+const {test,before,after}=require('node:test');const assert=require('node:assert/strict');
 const {Firestore,FieldValue}=require('@google-cloud/firestore');const {createSocial,pairId,preferences,publicProfile}=require('../server/social.cjs');
 const db=new Firestore({projectId:'demo-matchu'});const social=createSocial({db,F:FieldValue,media:{readPhoto:async()=>Buffer.from('emulator-only')}});
 const call=(uid,path,body={})=>social.route('/social/'+path,body,{uid});
@@ -9,7 +9,18 @@ test('preferencias rechazan Otros, edades inválidas y eliminan duplicados',()=>
 test('preferencias propias persisten y no exponen datos privados',async()=>{await call('social-a','preferences/save',pref);assert.equal((await call('social-a','preferences/get')).preferences.minAge,18);assert.equal(publicProfile('a',{email:'private',dob:'private',photos:[]}).email,undefined);});
 test('descubrir excluye propio y ocultos; distingue vacío',async()=>{const result=await call('social-a','discover');assert.ok(result.items.some(p=>p.uid==='social-b'));assert.ok(!result.items.some(p=>['social-a','social-hidden'].includes(p.uid)));});
 test('votos concurrentes crean un solo Match y dos notificaciones',async()=>{await Promise.all([call('social-a','vote',{uid:'social-b',kind:'like'}),call('social-b','vote',{uid:'social-a',kind:'superlike'})]);const id=pairId('social-a','social-b');assert.equal((await db.doc('matches/'+id).get()).data().active,true);await call('social-a','vote',{uid:'social-b',kind:'like'});const notices=await db.collection('notifications').where('type','==','match').get();assert.equal(notices.size,2);});
-test('voto recíproco heredado repara Match ausente aunque el Like propio ya exista',async()=>{for(const uid of ['legacy-a','legacy-b']){await db.doc('users/'+uid).set({status:'active'});await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],displayName:uid});}for(const [from,to] of [['legacy-a','legacy-b'],['legacy-b','legacy-a']])await db.doc('votes/'+from+'/targets/'+to).set({uid:from,targetUid:to,kind:'like',createdAt:FieldValue.serverTimestamp()});const id=pairId('legacy-a','legacy-b');assert.equal((await db.doc('matches/'+id).get()).exists,false);const result=await call('legacy-a','vote',{uid:'legacy-b',kind:'like'});assert.deepEqual({matched:result.matched,repaired:result.repaired,existing:result.existing},{matched:true,repaired:true,existing:true});assert.deepEqual((await db.doc('matches/'+id).get()).data().members,['legacy-a','legacy-b']);assert.equal((await db.collection('notifications').where('entityId','==',id).where('type','==','match').get()).size,2);const repeated=await call('legacy-a','vote',{uid:'legacy-b',kind:'like'});assert.equal(repeated.matched,false);assert.equal((await db.collection('notifications').where('entityId','==',id).where('type','==','match').get()).size,2);});
+test('un reintento ordinario no aplica la recuperación histórica sin revisión',async()=>{
+ for(const uid of ['legacy-a','legacy-b']){
+  await db.doc('users/'+uid).set({status:'active'});
+  await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],displayName:uid});
+ }
+ for(const [from,to] of [['legacy-a','legacy-b'],['legacy-b','legacy-a']]){
+  await db.doc('votes/'+from+'/targets/'+to).set({uid:from,targetUid:to,kind:'like',createdAt:FieldValue.serverTimestamp()});
+ }
+ const result=await call('legacy-a','vote',{uid:'legacy-b',kind:'like'});
+ assert.deepEqual(result,{ok:true,matched:false,matchId:null,existing:true});
+ assert.equal((await db.doc('matches/'+pairId('legacy-a','legacy-b')).get()).exists,false);
+});
 test('chat idempotente solo para participantes; bloqueo detiene envío',async()=>{const matchId=pairId('social-a','social-b');const message={matchId,text:'Hola desde emulador',requestId:'emulator_message_0001'};await call('social-a','message',message);await call('social-a','message',message);assert.equal((await db.collection('matches/'+matchId+'/messages').get()).size,1);await assert.rejects(()=>call('social-c','message',{...message,requestId:'emulator_message_0002'}));await call('social-a','block',{uid:'social-b'});await assert.rejects(()=>call('social-b','message',{...message,requestId:'emulator_message_0003'}));assert.equal((await db.doc('matches/'+matchId).get()).data().active,false);await assert.rejects(()=>call('social-b','photo',{uid:'social-a',id:'a'.repeat(32)}));});
 test('PASS persiste una vez y excluye candidato; no crea Match',async()=>{await call('social-c','vote',{uid:'social-a',kind:'pass'});await call('social-c','vote',{uid:'social-a',kind:'like'});assert.equal((await db.doc('votes/social-c/targets/social-a').get()).data().kind,'pass');assert.ok(!(await call('social-c','discover')).items.some(p=>p.uid==='social-a'));});
 
@@ -30,6 +41,9 @@ test('privacidad academica: signo optativo, filtro consentido y edad vigente sin
 
 test('SUP-S2: carreras academicas filtran y puntuan sin cambiar carrera propia',async()=>{
  for(const [uid,career] of [['academic-own','Arquitectura'],['academic-med','Medicina'],['academic-ing','Ingenieria']]){await db.doc('users/'+uid).set({status:'active',dob:'2000-01-01'});await db.doc('profiles/'+uid).set({visible:true,eligible:true,complete:true,verificationStatus:'approved',photos:[{id:'a'.repeat(32)}],age:25,career,displayName:uid});}
- await call('academic-own','preferences/save',{...pref,careers:['Astronomia']});assert.equal((await call('academic-own','discover')).items.length,0);
+ await call('academic-own','preferences/save',{...pref,careers:['Astronomia']});
+ const optional=(await call('academic-own','discover')).items;
+ assert.ok(optional.some(p=>p.uid==='legacy-b'));
+ assert.ok(optional.every(p=>!p.career));
  await call('academic-own','preferences/save',{...pref,careers:['Medicina','Ingenieria']});const r=await call('academic-own','discover');assert.ok(r.items.some(p=>p.uid==='academic-med'));const ing=r.items.find(p=>p.uid==='academic-ing');assert.ok(ing);assert.equal(ing.compatibility.careerMatch,true);assert.equal((await db.doc('profiles/academic-own').get()).data().career,'Arquitectura');
 });

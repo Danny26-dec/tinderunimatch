@@ -110,7 +110,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
     final candidate = items.first;
     setState(() => busy = true);
     try {
-      final result = await Backend.call('/social/vote', {
+      await Backend.call('/social/vote', {
         'uid': candidate['uid'],
         'kind': kind,
       });
@@ -118,26 +118,6 @@ class _SocialDiscoverState extends State<SocialDiscover> {
       setState(() => items.removeWhere((p) => p['uid'] == candidate['uid']));
       if (items.isEmpty && cursor != null) {
         await load(next: true);
-      }
-      if (!mounted) return;
-      if (result['matched'] == true &&
-          (result['existing'] != true || result['repaired'] == true)) {
-        final openChat = await showMatchExperience(
-          context,
-          uid: FirebaseAuth.instance.currentUser!.uid,
-          matchId: result['matchId'],
-        );
-        if (openChat && mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => SocialChat(
-                matchId: result['matchId'],
-                name: candidate['displayName'] ?? 'Match',
-              ),
-            ),
-          );
-        }
       }
     } catch (e) {
       if (mounted) {

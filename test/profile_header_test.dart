@@ -62,11 +62,11 @@ void main() {
           expect(avatar.width, 96);
           expect(avatar.top, lessThan(cover.bottom));
           expect(avatar.bottom, greaterThan(cover.bottom));
-          expect(find.text('Fixture, 25'), findsOneWidget);
+          expect(find.text('Fixture, 25 años'), findsOneWidget);
           expect(find.text('Medicina'), findsOneWidget);
           expect(find.text('Semestre 3'), findsOneWidget);
           expect(
-            tester.getRect(find.text('Fixture, 25')).top,
+            tester.getRect(find.text('Fixture, 25 años')).top,
             greaterThan(avatar.bottom),
           );
           expect(find.textContaining('PRIVATE_'), findsNothing);

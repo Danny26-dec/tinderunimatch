@@ -36,6 +36,7 @@ String adminAction(dynamic key) =>
       'report_exported_pdf': 'PDF exportado',
       'student_history_viewed': 'Historial consultado',
       'report_evidence_access': 'Evidencia consultada',
+      'match_recovered': 'Match recuperado',
       'private_card_access_authorized': 'Documentación consultada',
       'profile_content_viewed': 'Fotografía consultada',
       'access_denied': 'Acceso denegado',
@@ -56,12 +57,20 @@ String adminRowSummary(Map<String, dynamic> r) => [
   if (r['career'] != null) itemValue(r['career']),
   if (r['status'] != null) adminState(r['status']),
   if (r['kind'] == 'superlike') 'Superlike',
+  if (const {'block', 'unblock', 'unmatch'}.contains(r['kind']))
+    moderationLabel(r['kind']),
   if (r['action'] != null) adminAction(r['action']),
   if (r['reason'] != null && r['reason'] != '') itemValue(r['reason']),
   if (r['messages'] != null) "${r['messages']} mensajes",
   if (r['count'] != null) "${r['count']}",
   if (r['date'] != null) adminDate(r['date']),
 ].join(' · ');
+
+String moderationLabel(Object? kind) => switch (kind) {
+  'block' => 'Bloqueo',
+  'unblock' => 'Desbloqueo',
+  _ => 'Eliminación de Match',
+};
 
 List<Widget> conversationDetails(Map<String, dynamic> row) => [
   for (final student in adminRows(row['members']))
@@ -469,11 +478,12 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           : chats
           ? conversationDetails(row)
           : [
-              Text(
-                widget.kind == 'like'
-                    ? "${row['kind'] == 'superlike' ? 'Superlike' : 'Like'} enviado por → recibido por"
-                    : 'Pass realizado por → perfil descartado',
-              ),
+              Text(switch (widget.kind) {
+                'like' =>
+                  "${row['kind'] == 'superlike' ? 'Superlike' : 'Like'} enviado por → recibido por",
+                'moderation' => moderationLabel(row['kind']),
+                _ => 'Pass realizado por → perfil descartado',
+              }),
               for (final student in adminRows(row['members']))
                 ListTile(
                   dense: true,

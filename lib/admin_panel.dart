@@ -45,6 +45,7 @@ const _interactions = {
   'pass': 'Pass',
   'matches': 'Match',
   'conversations': 'Mensajes',
+  'moderation': 'Bloqueos y Matches eliminados',
   'interest': 'Intereses',
   'zodiac': 'Signos zodiacales',
   'hobbies': 'Hobbies',
