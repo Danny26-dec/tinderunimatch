@@ -301,6 +301,7 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
         ),
       if (!busy && error == null && rows.isEmpty)
         AdminSurface(
+          accent: 1,
           child: ListTile(
             leading: Icon(
               widget.verifications
@@ -317,8 +318,9 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
             ),
           ),
         ),
-      for (final row in rows)
+      for (final (index, row) in rows.indexed)
         Card(
+          color: adminTint(context, index),
           child: ListTile(
             title: Text(
               widget.verifications

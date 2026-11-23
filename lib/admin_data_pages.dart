@@ -150,6 +150,55 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
+          const Text(
+            'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
+          ),
+          AdminGrid([
+            for (final (index, key) in const [
+              'matchRanking',
+              'likeRanking',
+              'messageRanking',
+              'sentLikeRanking',
+              'universities',
+              'careers',
+              'departments',
+              'interests',
+            ].indexed)
+              AdminSurface(
+                accent: index,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(switch (key) {
+                      'universities' => 'Estudiantes por universidad',
+                      'careers' => 'Estudiantes por carrera',
+                      'departments' => 'Estudiantes por departamento',
+                      _ => metricLabels[key]!,
+                    }, style: Theme.of(context).textTheme.titleSmall),
+                    AdminBars(
+                      (adminRows(charts[key])..sort(
+                            (a, b) => (b['count'] as num).compareTo(
+                              a['count'] as num,
+                            ),
+                          ))
+                          .take(5)
+                          .toList(),
+                    ),
+                    TextButton(
+                      onPressed: () => showMetric(key),
+                      child: const Text('Ver estadísticas'),
+                    ),
+                  ],
+                ),
+              ),
+          ]),
+          const SizedBox(height: 24),
+          Text(
+            'Análisis general',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
           AdminGrid([
             indicator('students', Icons.people_outline),
             indicator('universities', Icons.school_outlined),
@@ -172,53 +221,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             indicator('complaints', Icons.flag_outlined),
             indicator('sanctions', Icons.person_off_outlined),
           ], minimumWidth: 168),
-          const SizedBox(height: 16),
-          Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
-          const Text(
-            'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
-          ),
-          AdminGrid([
-            for (final key in [
-              'matchRanking',
-              'likeRanking',
-              'messageRanking',
-              'universities',
-              'careers',
-              'departments',
-              'interests',
-              'matches',
-            ])
-              SizedBox(
-                width: 310,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(switch (key) {
-                          'universities' => 'Estudiantes por universidad',
-                          'careers' => 'Estudiantes por carrera',
-                          'departments' => 'Estudiantes por departamento',
-                          _ => metricLabels[key]!,
-                        }, style: Theme.of(context).textTheme.titleSmall),
-                        AdminBars(adminRows(charts[key]).take(5).toList()),
-                        TextButton(
-                          onPressed: () => showMetric(key),
-                          child: const Text('Ver estadísticas'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 16),
-          Text(
-            'Análisis de MatchU',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           AdminGrid([
             for (final (index, key) in const [
               'accountStates',
@@ -260,7 +263,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           if (adminRows(data['activity']).isEmpty)
             const Text('Sin actividades registradas.'),
           for (final row in adminRows(data['activity']))
-            Card(
+            AdminSurface(
+              accent: 4,
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.history),
@@ -622,8 +626,9 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           ),
         if (!busy && error == null && rows.isEmpty)
           const Text('Sin coincidencias.'),
-        for (final row in rows)
+        for (final (index, row) in rows.indexed)
           Card(
+            color: adminTint(context, index),
             child: ListTile(
               title: Text(adminRowTitle(row)),
               subtitle: Text(adminRowSummary(row)),
@@ -699,6 +704,9 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
           previewBytes ??
           await privateDownload('$adminPath/detailPdf', {
             'uid': widget.id,
+            'theme': Theme.of(context).brightness == Brightness.dark
+                ? 'dark'
+                : 'light',
             if (preview) 'preview': true,
           });
       if (preview) {
@@ -853,10 +861,10 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
                     AdminSurface(
                       child: Row(
                         children: [
-                          if (student['photoId'] != null)
-                            _AdminPhotoThumb(
-                              photo: Map<String, dynamic>.from(student),
-                            ),
+                          _AdminPhotoThumb(
+                            photo: Map<String, dynamic>.from(student),
+                            size: 76,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -869,15 +877,18 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
                                       .headlineSmall,
                                 ),
                                 Text(
-                                  [student['university'], student['career']]
-                                      .whereType<String>()
-                                      .where((v) => v.isNotEmpty)
-                                      .join(' · '),
+                                  "${itemValue(student['university'])} · ${itemValue(student['career'])}",
                                 ),
                                 const SizedBox(height: 6),
                                 Chip(
-                                  label: Text(adminState(student['status'])),
+                                  label: Text(
+                                    adminState(
+                                      student['accountStatus'] ??
+                                          student['status'],
+                                    ),
+                                  ),
                                 ),
+                                Text('Reporte del ${adminDate(data['date'])}'),
                               ],
                             ),
                           ),
@@ -915,30 +926,33 @@ class _AdminStudentDialogState extends State<AdminStudentDialog> {
 }
 
 class _AdminPhotoThumb extends StatefulWidget {
-  const _AdminPhotoThumb({required this.photo});
+  const _AdminPhotoThumb({required this.photo, this.size = 40});
   final Map<String, dynamic> photo;
+  final double size;
   @override
   State<_AdminPhotoThumb> createState() => _AdminPhotoThumbState();
 }
 
 class _AdminPhotoThumbState extends State<_AdminPhotoThumb> {
-  late final picture = Backend.image('/admin/users/photo', {
-    'uid': widget.photo['id'],
-    'id': widget.photo['photoId'],
-  });
+  late final picture = widget.photo['photoId'] == null
+      ? null
+      : Backend.image('/admin/users/photo', {
+          'uid': widget.photo['id'],
+          'id': widget.photo['photoId'],
+        });
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
     future: picture,
-    builder: (context, result) => SizedBox(
-      width: 40,
-      height: 40,
-      child: result.hasData
-          ? ClipOval(child: Image.memory(result.data!, fit: BoxFit.cover))
-          : Icon(
-              result.hasError
-                  ? Icons.hide_image_outlined
-                  : Icons.person_outline,
-            ),
+    builder: (context, result) => CircleAvatar(
+      radius: widget.size / 2,
+      backgroundColor: adminTint(context, 1),
+      foregroundImage: result.hasData ? MemoryImage(result.data!) : null,
+      child: Icon(
+        result.hasError ? Icons.hide_image_outlined : Icons.person_outline,
+        semanticLabel: result.hasError
+            ? 'Fotografía temporalmente no disponible'
+            : 'Fotografía de perfil',
+      ),
     ),
   );
 }
@@ -995,7 +1009,12 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     });
     try {
       if (download) {
-        final bytes = await privateDownload('$adminPath/pdf', input);
+        final bytes = await privateDownload('$adminPath/pdf', {
+          ...input,
+          'theme': Theme.of(context).brightness == Brightness.dark
+              ? 'dark'
+              : 'light',
+        });
         await downloadAttachment(
           bytes,
           'application/pdf',
@@ -1028,9 +1047,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [
             TableRow(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-              ),
+              decoration: BoxDecoration(color: adminTint(context, 0)),
               children: const [
                 Padding(padding: EdgeInsets.all(12), child: Text('Registro')),
                 Padding(padding: EdgeInsets.all(12), child: Text('Detalle')),
@@ -1041,7 +1058,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                 decoration: BoxDecoration(
                   color: index.isEven
                       ? Theme.of(context).colorScheme.surface
-                      : Theme.of(context).colorScheme.surfaceContainerLow,
+                      : adminTint(context, 2),
                 ),
                 children: [
                   Padding(

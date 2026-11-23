@@ -170,9 +170,7 @@ class _AccountViewsState extends State<AccountViews> {
                 ? StudentHome(key: ValueKey(widget.user.uid))
                 : AdminPanel(
                     key: ValueKey(current),
-                    superadmin:
-                        s.data!['fullAdministration'] == true ||
-                        s.data!['role'] == 'superadministrador',
+                    fullAdministration: s.data!['fullAdministration'] == true,
                     adminName:
                         s.data!['adminName'] as String? ??
                         widget.user.displayName,

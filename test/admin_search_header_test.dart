@@ -18,7 +18,7 @@ void main() {
               home: Scaffold(
                 body: SingleChildScrollView(
                   child: AdminPanel(
-                    superadmin: root,
+                    fullAdministration: root,
                     permissions: const {'users'},
                     request: (path, body) async {
                       if (path == '/admin/stage2/dashboard') {
@@ -120,7 +120,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: AdminPanel(
-            superadmin: true,
+            fullAdministration: true,
             logout: () async => signOuts++,
             request: (path, body) async => {
               'counts': <String, dynamic>{},

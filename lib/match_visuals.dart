@@ -537,11 +537,13 @@ class CompactDropdown<T> extends StatelessWidget {
     this.decoration,
     this.items,
     this.onChanged,
+    this.backgroundColor,
   });
   final T? initialValue;
   final InputDecoration? decoration;
   final List<DropdownMenuItem<T>>? items;
   final ValueChanged<T?>? onChanged;
+  final Color? backgroundColor;
   @override
   Widget build(BuildContext context) {
     final options = items ?? [];
@@ -549,6 +551,7 @@ class CompactDropdown<T> extends StatelessWidget {
         .where((item) => item.value == initialValue)
         .firstOrNull;
     final colors = Theme.of(context).colorScheme;
+    final highlighted = selected != null && backgroundColor == null;
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
@@ -605,9 +608,9 @@ class CompactDropdown<T> extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: selected != null
-                      ? MatchColors.selected
-                      : colors.surface,
+                  color:
+                      backgroundColor ??
+                      (highlighted ? MatchColors.selected : colors.surface),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: colors.primary.withValues(alpha: 0.3),
@@ -619,7 +622,7 @@ class CompactDropdown<T> extends StatelessWidget {
                     Flexible(
                       child: DefaultTextStyle.merge(
                         style: TextStyle(
-                          color: selected != null
+                          color: highlighted
                               ? MatchColors.onSelected
                               : colors.onSurface,
                         ),
@@ -630,7 +633,7 @@ class CompactDropdown<T> extends StatelessWidget {
                     Icon(
                       Icons.expand_more,
                       size: 21,
-                      color: selected != null
+                      color: highlighted
                           ? MatchColors.onSelected
                           : colors.onSurface,
                     ),

@@ -1,7 +1,7 @@
 const PDFDocument = require('pdfkit');
 const {randomUUID}=require('node:crypto');
 const {check,can,staffRole} = require('./policy.cjs');
-const {auditLabel,safeAuditDetail} = require('./admin_audit.cjs');
+const {auditLabel,safeAuditDetail,auditText} = require('./admin_audit.cjs');
 const {normalize} = require('./administration.cjs');
 const {ageFromDob,zodiac,signs} = require('./birth_matches.cjs');
 const {readCatalog,saveCatalog} = require('./admin_catalog.cjs');
@@ -66,7 +66,8 @@ const rowStatus = (u,p) => {
  if (u.status === 'suspended' && (!u.sanction?.until || +new Date(iso(u.sanction.until)) > Date.now())) return 'suspended';
  return p.verificationStatus === 'approved' ? 'active' : p.verificationStatus === 'rejected' ? 'rejected' : 'pending';
 };
-const actorLabel = i => i.account?.displayName || i.staff.displayName || i.user.displayName || i.user.email || 'Administrador sin nombre registrado';
+const actorLabel = i => auditText(i.account?.displayName) || auditText(i.staff?.displayName) ||
+ auditText(i.user?.displayName) || auditText(i.user?.email) || 'Administrador sin nombre registrado';
 
 const statScopes={
  students:['students','gender','ages','universities','careers','departments','interests','hobbies','zodiac'],
@@ -99,8 +100,8 @@ function createAdminStage2({db,F,media}) {
    read(db,'messageEvents',['uid','matchId','createdAt']),
    read(db,'verificationRequests',['uid','status','createdAt','reviewedAt','reason','reviewerUid']),
    read(db,'reports',['reporterUid','targetUid','reason','reasonId','status','createdAt','resolvedAt','details','decision','reviewerName','history']),
-   read(db,'auditLogs',['actorUid','actorLabel','action','reason','timestamp','targetId']),
-   read(db,'securityEvents',['actorUid','action','timestamp']),
+   read(db,'auditLogs',['actorUid','actorLabel','action','reason','timestamp','targetId','added']),
+   read(db,'securityEvents',['actorUid','actorLabel','action','timestamp','targetId']),
    read(db,'staff',['displayName','email']),
    read(db,'socialBlocks',['members','blockedBy','blockedByUids','active','createdAt','updatedAt']),
    read(db,'accountActions',['uid','action','reason','at','until','actorName']),
@@ -168,13 +169,17 @@ function createAdminStage2({db,F,media}) {
     messages:events.length,participation:m.members.map(id=>({id,name:member(id).name,count:events.filter(e=>e.uid===id).length}))};
   });
   const isInterest = vote => ['like','superlike'].includes(vote.kind);
-  const latestVotes = new Map();
+  const latestVotes = new Map(), latestInterests = new Map();
   for(const vote of votes.filter(v=>isInterest(v)||v.kind==='pass')){
-   const key=JSON.stringify([vote.uid,vote.targetUid]), previous=latestVotes.get(key);
-   if(!previous||String(iso(previous.createdAt)??'')<=String(iso(vote.createdAt)??''))latestVotes.set(key,vote);
+   const key=JSON.stringify([vote.uid,vote.targetUid]);
+   for(const index of isInterest(vote)?[latestVotes,latestInterests]:[latestVotes]){
+    const previous=index.get(key);
+    if(!previous||String(iso(previous.createdAt)??'')<=String(iso(vote.createdAt)??''))index.set(key,vote);
+   }
   }
   const blockedPairs=new Set(blocks.filter(b=>b.active!==false&&b.members?.length===2).map(b=>pairKey(b.members)));
-  const interactions=votes.map(v=>{
+  const interactions=votes.filter(v=>!isInterest(v)||
+   latestInterests.get(JSON.stringify([v.uid,v.targetUid]))===v).map(v=>{
    const pair=pairKey([v.uid,v.targetUid]);
    const interest=isInterest(v);
    const pending=interest&&!canonical.has(pair)&&!blockedPairs.has(pair)&&
@@ -188,11 +193,23 @@ function createAdminStage2({db,F,media}) {
   const reports=complaints.map(v=>({id:v.id,members:[member(v.reporterUid),member(v.targetUid)],reason:v.reason,
    reasonId:v.reasonId,status:v.status,date:iso(v.createdAt),resolvedAt:iso(v.resolvedAt),details:v.details,
    decision:v.decision??'',reviewerName:v.reviewerName??'',history:v.history??[]}));
-  const activity=[...audit,...security]
-   .filter(a=>staffIndex.has(a.actorUid)).map(a=>({id:a.id,actor:a.actorLabel||staffIndex.get(a.actorUid).displayName||staffIndex.get(a.actorUid).email||indexUser.get(a.actorUid)?.displayName||'Administrador sin nombre registrado',
-    action:auditLabel(a.action),reason:safeAuditDetail(a.action,a.reason),date:iso(a.timestamp)})).sort(sortDate);
+  const auditActor=a=>[a.actorLabel,staffIndex.get(a.actorUid)?.displayName,
+   byId.get(a.actorUid)?.name,indexUser.get(a.actorUid)?.displayName,staffIndex.get(a.actorUid)?.email]
+   .map(auditText).find(Boolean)??'Cuenta sin nombre disponible';
+  const auditEvent=a=>{
+   const verification=verificationsById.get(a.targetId);
+   const complaint=reportsById.get(a.targetId);
+   const target=byId.get(verification?.uid??complaint?.targetUid??a.targetId)?.name??catalogNames.get(a.targetId);
+   return {id:a.id,actor:auditActor(a),action:auditLabel(a.action),date:iso(a.timestamp),
+    reason:[safeAuditDetail(a.action,a.reason),target&&a.targetId!==a.actorUid?'Cuenta o registro: '+target:'',
+     Number.isSafeInteger(a.added)?a.added+' categorías agregadas':''].filter(Boolean).join(' · ')};
+  };
+  const verificationsById=index(verifications),reportsById=index(complaints);
+  const catalogNames=new Map(['departments','universities','categories','interests'].flatMap(key=>
+   catalog[key].map(row=>[row.id,row.label])));
+  const activity=[...audit,...security].filter(a=>staffIndex.has(a.actorUid)).map(auditEvent).sort(sortDate);
   return {catalog,students,byId,member,connections,interactions,reviews,reports,activity,messages,pIndex,prefsIndex,
-   userIndex:indexUser,blocks,actions,searches,audit,security,
+   userIndex:indexUser,blocks,actions,searches,audit,security,auditEvent,
    logins:security.filter(e=>e.action==='login_verified').map(e=>({uid:e.actorUid,date:iso(e.timestamp)})).sort(sortDate)};
  }
  function filtered(source,b) {
@@ -240,6 +257,7 @@ function createAdminStage2({db,F,media}) {
    pendingInterests:group(pendingInterests,r=>r.members[0].name),
    registrationTimeline:monthly(students),activityTimeline:monthly(interactions),matchTimeline:monthly(connections),
    interactionComparison:[{label:'PASS',count:pass.length},{label:'Intereses enviados',count:like.length},
+    {label:'Intereses pendientes',count:pendingInterests.length},
     {label:'Matches confirmados',count:connections.length}],
    moderation:group(moderation,r=>({block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]),
    matches:group(connections,m=>m.messages?'Con conversación':'Sin conversación'),
@@ -247,10 +265,10 @@ function createAdminStage2({db,F,media}) {
    matchRanking:group(connections,r=>r.members.map(m=>m.id)).map(x=>({...x,label:source.member(x.label).name})),
    likeRanking:group(like,r=>r.members[1].id).map(x=>({...x,label:source.member(x.label).name})),
    sentLikeRanking:group(like,r=>r.members[0].id).map(x=>({...x,label:source.member(x.label).name})),
-   passTimeline:group(pass,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
-   verificationTimeline:group(reviews,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
+   passTimeline:monthly(pass),
+   verificationTimeline:monthly(reviews),
    rejectionReasons:group(reviews.filter(r=>r.status==='rejected'),r=>r.reason),
-   complaintTimeline:group(reports,r=>r.date?.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),
+   complaintTimeline:monthly(reports),
    complaintReasons:group(reports,r=>r.reason),
    complaintActions:group(reports.flatMap(r=>r.history).filter(h=>period(iso(h.at))),h=>({warn:'Advertencia',temporary:'Suspensión temporal',permanent:'Suspensión permanente'}[h.action]?[{warn:'Advertencia',temporary:'Suspensión temporal',permanent:'Suspensión permanente'}[h.action]]:[])),
    conversationParticipation:conversations.flatMap(c=>c.participation.map(p=>({label:p.name+' · '+c.members.map(m=>m.name).join(' / '),count:p.count,percent:100*p.count/c.messages}))),
@@ -307,30 +325,41 @@ function createAdminStage2({db,F,media}) {
    const complaints=related(data.reports);
    const logins=data.logins.filter(e=>e.uid===student.id);
    const p=data.pIndex.get(student.id)??{}, u=data.userIndex.get(student.id), pref=data.prefsIndex.get(student.id);
-   const full={student:{...student,photoId:data.member(student.id).photoId},votes,matches,complaints,logins};
+   const full={student:{...student,photoId:data.member(student.id).photoId},date:new Date().toISOString(),votes,matches,complaints,logins};
    full.sections=require('./admin_student_detail.cjs').studentSections(data,full,u,p,pref);
    const dated=full.sections.at(-1).rows.filter(r=>r.label.startsWith('Actividad del ')).sort((a,b)=>a.label.slice(14).split('/').reverse().join('-').localeCompare(b.label.slice(14).split('/').reverse().join('-')));
    const activityTotal=dated.reduce((sum,r)=>sum+Number(r.value),0);
    full.timeline=dated.map(r=>({label:r.label.slice(14),count:Number(r.value),percent:100*Number(r.value)/activityTotal}));
    const exporting=endpoint!=='detail', action=endpoint==='detail'?'student_history_viewed':
     b.preview===true?'report_generated':'report_exported_pdf';
-   await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:actorLabel(i),action,
-    targetId:student.id,...(exporting?{reason:'Detalle de estudiante'}:{}),timestamp:F.serverTimestamp(),outcome:'success'});
-   invalidate();
-   if(!exporting)return full;
-   if(endpoint==='detailExport')return {ok:true};
+   async function logDetail(){
+    await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:actorLabel(i),action,
+     targetId:student.id,...(exporting?{reason:'Detalle de estudiante'}:{}),timestamp:F.serverTimestamp(),outcome:'success'});
+    invalidate();
+   }
+   if(endpoint!=='detailPdf'){
+    await logDetail();
+    return exporting?{ok:true}:full;
+   }
+   let subjectImage;
    if(media){
     const rows=full.sections.flatMap(section=>section.rows).filter(row=>row.photo);
     const key=photo=>photo.id+'/'+photo.photoId;
     const accounts=[...new Map(rows.map(row=>[key(row.photo),row.photo])).values()];
     const pictures=new Map();
     for(let offset=0;offset<accounts.length;offset+=6)await Promise.all(accounts.slice(offset,offset+6).map(async photo=>{
-     pictures.set(key(photo),await media.readPhoto(photo.id,photo.photoId).catch(()=>null));
+     try {
+      pictures.set(key(photo),await media.readPhoto(photo.id,photo.photoId));
+     } catch(error){
+      if(photo.id===student.id&&error.status!==404)throw error;
+     }
     }));
     for(const row of rows)row.image=pictures.get(key(row.photo));
+    subjectImage=pictures.get(key(full.student));
    }
-   const bytes=await pdf({title:'Detalle de estudiante',actor:actorLabel(i),date:new Date().toISOString(),filters:['Estudiante seleccionado'],
-    subject:student,counts:{like:votes.filter(r=>r.kind==='like'&&r.members[0].id===student.id).length,matches:matches.length,conversations:matches.filter(r=>r.messages>0).length},charts:{individualTimeline:full.timeline},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))});
+   const bytes=await pdf({title:'Detalle de estudiante',actor:actorLabel(i),date:full.date,filters:['Estudiante seleccionado'],
+    subject:full.student,subjectImage,counts:{like:votes.filter(r=>r.kind==='like'&&r.members[0].id===student.id).length,matches:matches.length,conversations:matches.filter(r=>r.messages>0).length},charts:{individualTimeline:full.timeline},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))},b.theme);
+   await logDetail();
    return {bytes,contentType:'application/pdf',filename:'MatchU_detalle_estudiante.pdf'};
   }
   const result=filtered(data,endpoint==='interactions'&&['zodiac','hobbies'].includes(b.type)?{...b,query:''}:b);
@@ -348,7 +377,7 @@ function createAdminStage2({db,F,media}) {
    return {...page(rows,b),exactId:exact.length===1?exact[0].id:query&&rows.length===1?rows[0].id:null};
   }
   if(endpoint==='dashboard'){
-   const rankingTotals=Object.fromEntries(['matchRanking','likeRanking','messageRanking'].map(key=>[key,result.charts[key].reduce((total,row)=>total+row.count,0)]));
+   const rankingTotals=Object.fromEntries(['matchRanking','likeRanking','sentLikeRanking','messageRanking'].map(key=>[key,result.charts[key].reduce((total,row)=>total+row.count,0)]));
    return {counts:{...result.counts,...rankingTotals},charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
   }
   if(endpoint==='interactions'){
@@ -413,14 +442,15 @@ function createAdminStage2({db,F,media}) {
    check(saved&&saved.uid===i.uid&&saved.until>Date.now(),'Vista previa vencida. Pulsa Buscar de nuevo.',409);
    report=saved.report;
   }
-  const bytes=await pdf(report);
+  const bytes=await pdf(report,b.theme);
   await log('report_exported_pdf');invalidate();
   return {bytes,contentType:'application/pdf',filename:'MatchU_'+b.type+'.pdf'};
  }
  return {route,invalidate};
 }
 
-const time=value=>value?new Date(value).toLocaleString('es-BO',{timeZone:'America/La_Paz'}):'—';
+const time=value=>value&&Number.isFinite(+new Date(value))
+ ?new Date(value).toLocaleString('es-BO',{timeZone:'America/La_Paz'}):'—';
 function description(row) {
  if(row.email!==undefined)return [row.name,row.email,row.age===null?'':row.age+' años',row.gender,row.department,row.university,row.career,
   ...(row.categories??[]),...(row.interests??[]),time(row.date),human(row.status)].filter(Boolean).join(' | ');
@@ -430,23 +460,58 @@ function description(row) {
  if(row.actor)return [row.actor,row.action,row.reason,time(row.date)].filter(Boolean).join(' | ');
  return row.label+' | '+row.count+(row.percent===undefined?'':' | '+row.percent.toFixed(1)+' %');
 }
-function pdf(report) {
+function pdf(report, theme) {
  return new Promise((resolve,reject)=>{
   const doc=new PDFDocument({size:'A4',margin:42,bufferPages:true,info:{Title:report.title,Author:report.actor}});
   const chunks=[];doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);
-  const ink='#3e243c', accent='#78356f', left=42, bottom=756;
+  // MatchColors from lib/match_theme.dart, including the contrast colors.
+  const dark=theme==='dark';
+  const ink=dark?'#fcecf8':'#3e243c', accent=dark?'#f68cc3':'#78356f';
+  const paper=dark?'#181024':'#ffffff', surface=dark?'#251b36':'#ffffff';
+  const edge=dark?'#78265c':'#e8daf5';
+  const panels=dark?['#38214f','#78265c','#251b36']:['#e8daf5','#f5dce9','#ffded1'];
+  const colors=dark?['#f68cc3','#963ab5','#ffded1','#c52c79','#e8daf5']:
+   ['#a13baa','#b94e40','#c33278','#78356f','#3e243c'];
+  const left=42, bottom=756;
   const width=doc.page.width-2*left;
+  function pageBackground(){
+   doc.rect(0,0,doc.page.width,doc.page.height).fill(paper);
+   panels.forEach((color,index)=>doc.rect(left+index*width/3,31,width/3,3).fill(color));
+   doc.font('Helvetica-Bold').fontSize(9).fillColor(accent).text('MatchU',left,18,{lineBreak:false});
+   doc.font('Helvetica').fontSize(9).fillColor(ink).text(report.title,left,18,{width,align:'right',lineBreak:false});
+   doc.x=left;doc.y=46;
+  }
+  pageBackground();
+  doc.on('pageAdded',pageBackground);
   const ensure=height=>{if(doc.y+height>bottom)doc.addPage();};
   const line=(text,size=10)=>{ensure(size+7);doc.fontSize(size).fillColor(ink).text(String(text??'No disponible'),left,doc.y,{width});};
   const heading=label=>{ensure(62);doc.moveDown(.75);doc.font('Helvetica-Bold');line(label,14);doc.font('Helvetica').moveDown(.35);};
-  doc.save().translate(42,43).scale(1.1).path('M12 22 C10 20 0 13 0 7 C0 0 8 -2 12 4 C16 -2 24 0 24 7 C24 13 14 20 12 22 Z').fill('#e95d36').restore();
-  doc.fontSize(23).fillColor('#e95d36').text('MatchU',76,43);
-  doc.x=42;
   doc.font('Helvetica-Bold');line(report.title,21);doc.font('Helvetica');
   line('Emitido el '+time(report.date)+' · '+report.actor);
   if(report.subject){
-   heading(report.subject.name);
-   line([report.subject.university,report.subject.career,human(report.subject.accountStatus??report.subject.status)].filter(Boolean).join(' · '));
+   const subject=report.subject, textX=left+94, textWidth=width-108;
+   const details=[subject.university,subject.career].filter(Boolean).join(' · ')||'Datos académicos no registrados';
+   const status='Cuenta '+(human(subject.accountStatus??subject.status)??'sin estado registrado').toLowerCase();
+   const namedHeight=doc.font('Helvetica-Bold').fontSize(17).heightOfString(subject.name,{width:textWidth});
+   const detailsHeight=doc.font('Helvetica').fontSize(10).heightOfString(details,{width:textWidth});
+   const height=Math.max(90,namedHeight+detailsHeight+58);
+   doc.moveDown(.5);ensure(height+12);
+   const y=doc.y, cx=left+45, cy=y+45;
+   doc.roundedRect(left,y,width,height,12).fill(panels[0]);
+   doc.circle(cx,cy,30).fill(panels[1]);
+   doc.circle(cx,cy-8,8).fill(accent);
+   doc.ellipse(cx,cy+11,13,8).fill(accent);
+   if(report.subjectImage){
+    doc.save().circle(cx,cy,30).clip();
+    try {doc.image(report.subjectImage,cx-30,cy-30,{cover:[60,60],align:'center',valign:'center'});}
+    catch { /* Keep the profile placeholder if the source image is unreadable. */ }
+    doc.restore();
+   }
+   doc.font('Helvetica-Bold').fontSize(17).fillColor(ink).text(subject.name,textX,y+11,{width:textWidth});
+   doc.font('Helvetica').fontSize(10).text(details,textX,doc.y+4,{width:textWidth});
+   doc.fillColor(accent).text(status,textX,doc.y+4,{width:textWidth});
+   doc.fillColor(ink).text('Reporte del '+time(report.date),textX,doc.y+3,{width:textWidth});
+   doc.x=left;doc.y=y+height+11;
   }
   line('Filtros: '+(report.filters.join(' · ')||'Todos'));doc.moveDown();
   const cards=Object.entries(report.counts).filter(([key])=>titles[key]);
@@ -457,7 +522,7 @@ function pdf(report) {
    const y=doc.y;
    cards.slice(i,i+3).forEach(([key,count],index)=>{
     const x=left+index*(cardWidth+8);
-    doc.roundedRect(x,y,cardWidth,48,7).fill(['#e8daf5','#f5dce9','#ffded1'][index]);
+    doc.roundedRect(x,y,cardWidth,48,7).fill(panels[Math.floor(i/3+index)%panels.length]);
     doc.font('Helvetica-Bold').fontSize(15).fillColor(accent).text(String(count),x+9,y+6,{width:cardWidth-18});
     doc.font('Helvetica').fontSize(8.5).fillColor(ink).text(titles[key],x+9,y+25,{width:cardWidth-18});
    });
@@ -467,42 +532,54 @@ function pdf(report) {
    line(label+': '+Number(report.overview[key]).toLocaleString('es-BO',{maximumFractionDigits:1})+(key==='percentage'?' %':''));
   for (const [key,rows] of Object.entries(report.charts)) {
    if(!rows?.some(r=>r.count>0))continue;
-   ensure(155);heading(titles[key]);
-   const colors=['#087e8b','#a42462','#a85b12','#435bbb','#417047','#8344a2'];
+   const temporal=key.endsWith('Timeline');
+   const circular=rows.length<=12&&['students','accountStates','gender','zodiac','verifications','complaints','matches'].includes(key);
+   ensure(circular?225:155);heading(titles[key]??'Distribución');
+   if(key==='interactionComparison')line('Los intereses pendientes están incluidos en los intereses enviados.',9);
    const total=rows.reduce((sum,r)=>sum+r.count,0);
    const maxCount=rows.reduce((max,r)=>Math.max(max,r.count),1);
-   if(total>0&&(key.endsWith('Timeline')||['students','accountStates','gender','zodiac','verifications','complaints','matches'].includes(key))){
-    ensure(110);
+   if(temporal){
+    ensure(90);
     const y=doc.y;
-    if(key.endsWith('Timeline')){
-     const max=maxCount;
-     const points=rows.map((r,i)=>[52+320*(rows.length===1 ? 0.5 : i/(rows.length-1)),y+68-60*r.count/max]);
-     doc.moveTo(...points[0]);
-     for(const point of points.slice(1))doc.lineTo(...point);
-     doc.strokeColor(colors[0]).lineWidth(1.5).stroke();
-     for(const point of points)doc.circle(...point,2.5).fill(colors[0]);
-    }else{
-     let angle=-Math.PI/2;
-     rows.forEach((r,i)=>{
-      if(r.count===0)return;
-      const next=angle+2*Math.PI*r.count/total;
-      doc.moveTo(86,y+35);
-      for(let n=0;n<=24;n++){
-       const a=angle+(next-angle)*n/24;
-       doc.lineTo(86+32*Math.cos(a),y+35+32*Math.sin(a));
-      }
-      doc.closePath().fill(colors[i%colors.length]);angle=next;
-     });
-     doc.circle(86,y+35,20).fill('#ffffff');
+    const points=rows.map((r,i)=>[left+10+(width-20)*(rows.length===1?0.5:i/(rows.length-1)),y+65-55*r.count/maxCount]);
+    doc.moveTo(...points[0]);
+    for(const point of points.slice(1))doc.lineTo(...point);
+    doc.strokeColor(colors[0]).lineWidth(1.5).stroke();
+    for(const point of points)doc.circle(...point,2.5).fill(colors[0]);
+    doc.y=y+75;doc.x=left;
+   }
+   if(circular){
+    const y=doc.y, centerX=left+36, centerY=y+41;
+    let angle=-Math.PI/2;
+    rows.forEach((row,index)=>{
+     if(row.count===0)return;
+     const next=angle+2*Math.PI*row.count/total;
+     doc.moveTo(centerX,centerY);
+     for(let step=0;step<=32;step++){
+      const a=angle+(next-angle)*step/32;
+      doc.lineTo(centerX+32*Math.cos(a),centerY+32*Math.sin(a));
+     }
+     doc.closePath().fill(colors[index%colors.length]);angle=next;
+    });
+    doc.circle(centerX,centerY,20).fill(paper);
+    let legendY=y+5;
+    for(const [index,row] of rows.entries()){
+     doc.circle(left+91,legendY+4,3).fill(colors[index%colors.length]);
+     doc.fontSize(9).fillColor(ink).text(description(row),left+102,legendY,{width:width-102});
+     legendY=doc.y+4;
     }
-    doc.y=y+78;doc.x=42;
+    doc.x=left;doc.y=Math.max(y+82,legendY);
+    continue;
    }
    for (const [index,row] of rows.entries()) {
     if(doc.y>730)doc.addPage();
     line(description(row));
     const fraction=row.percent===undefined?row.count/maxCount:row.percent/100;
-    if(fraction>0)doc.fillColor(colors[index%colors.length]).rect(left,doc.y+2,Math.min(1,fraction)*width,3).fill();
-    doc.y+=8;
+    if(!temporal){
+     doc.save().fillOpacity(.13).rect(left,doc.y+2,width,3).fill(ink).restore();
+     if(fraction>0)doc.rect(left,doc.y+2,Math.min(1,fraction)*width,3).fill(colors[index%colors.length]);
+     doc.y+=8;
+    }
    }
   }
   const tables={...(report.items?.length?{result:report.items}:{}),...report.sections};
@@ -519,10 +596,10 @@ function pdf(report) {
     let x=42;
     for(let n=0;n<columns.length;n++){
      const {width}=columns[n];
-     doc.rect(x,y,width,height).fillAndStroke(header?'#e8daf5':rowIndex%2===0?'#ffffff':'#fcf7fa','#e0d1df');
+     doc.rect(x,y,width,height).fillAndStroke(header?panels[0]:rowIndex%2===0?surface:paper,edge);
      if(n===0&&picture){try{doc.image(picture,x+6,y+6,{fit:[34,34]});}catch{}}
      const inset=n===0&&picture?38:0;
-     doc.fillColor('#3e243c').text(values[n],x+6+inset,y+6,{width:width-12-inset});
+     doc.fillColor(ink).text(values[n],x+6+inset,y+6,{width:width-12-inset});
      x+=width;
     }
     doc.x=42;doc.y=y+height;doc.font('Helvetica');
@@ -586,7 +663,7 @@ function pdf(report) {
   const {count}=doc.bufferedPageRange();
   for(let page=0;page<count;page++){
    doc.switchToPage(page);
-   doc.moveTo(left,774).lineTo(left+width,774).strokeColor('#e0d1df').lineWidth(1).stroke();
+   doc.moveTo(left,774).lineTo(left+width,774).strokeColor(edge).lineWidth(1).stroke();
    doc.fontSize(9).fillColor(ink).text('MatchU',left,782,{lineBreak:false});
    doc.text('Página '+(page+1)+' de '+count,left,782,{width,align:'right',lineBreak:false});
   }

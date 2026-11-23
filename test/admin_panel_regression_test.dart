@@ -1,11 +1,87 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinderunimatch/admin_moderation_pages.dart';
+import 'package:tinderunimatch/admin_panel.dart';
 import 'package:tinderunimatch/admin_stage2_widgets.dart';
 import 'package:tinderunimatch/match_theme.dart';
 
 void main() {
   for (final dark in [false, true]) {
+    for (final width in [380.0, 1260.0]) {
+      testWidgets('Los siete módulos se renderizan ($dark, $width)', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(Size(width, 850));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: matchTheme(dark),
+            home: Scaffold(
+              body: AdminPanel(
+                fullAdministration: true,
+                adminName: 'Cuenta de prueba',
+                request: (path, input) async => switch (path.split('/').last) {
+                  'dashboard' => {
+                    'counts': {'students': 10},
+                    'charts': {
+                      'likeRanking': [
+                        {'label': 'Estudiante A', 'count': 8, 'percent': 80},
+                        {'label': 'Estudiante B', 'count': 2, 'percent': 20},
+                      ],
+                    },
+                  },
+                  'catalog' => {
+                    'universities': [
+                      {
+                        'id': 'u',
+                        'label': 'Universidad de prueba',
+                        'acronym': 'UP',
+                        'locations': {
+                          'lp': ['La Paz'],
+                        },
+                      },
+                    ],
+                    'departments': [
+                      {'id': 'lp', 'label': 'La Paz'},
+                    ],
+                  },
+                  _ => {'items': [], 'total': 0},
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Administrador'), findsOneWidget);
+        final bars = tester
+            .widgetList<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .toList();
+        expect(bars.map((bar) => bar.value), [0.8, 0.2]);
+        expect(bars.every((bar) => bar.color != bar.backgroundColor), isTrue);
+        for (final (index, module) in adminModules.indexed.skip(1)) {
+          if (width >= 805) {
+            await tester.tap(find.widgetWithText(ListTile, module));
+          } else {
+            final dropdown = tester.widget<PopupMenuButton<int>>(
+              find.byType(PopupMenuButton<int>),
+            );
+            dropdown.onSelected!(index);
+          }
+          await tester.pumpAndSettle();
+          final label = switch (index) {
+            1 || 4 => 'Sin coincidencias.',
+            2 => 'Universidad de prueba',
+            3 => 'Sin solicitudes pendientes',
+            5 => 'Sin denuncias en este período',
+            _ => 'Tipo de reporte',
+          };
+          expect(find.text(label), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
     for (final width in [380.0, 760.0, 1260.0]) {
       testWidgets('Verificaciones renderiza sus estados ($dark, $width)', (
         tester,

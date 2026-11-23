@@ -8,7 +8,7 @@ const date = v => {
 const states={active:'Activa',pending:'Pendiente',rejected:'Rechazada',suspended:'Suspendida',approved:'Aprobada',
  blocked:'Bloqueada',in_review:'En revisión',resolved:'Resuelta',not_submitted:'Sin solicitud'};
 const state=v=>states[v]??value(v);
-const {auditLabel:action,safeAuditDetail}=require('./admin_audit.cjs');
+const {auditLabel:action}=require('./admin_audit.cjs');
 const row=(label,v,photo)=>({label,value:value(v),...(photo?{photo}:{})});
 const entries=values=>Object.entries(values).map(([label,v])=>row(label,v));
 const ordered=rows=>rows.sort((a,b)=>String(b.date??'').localeCompare(String(a.date??'')));
@@ -38,10 +38,9 @@ function studentSections(source,detail,u,p,pref){
  }));
  const report=r=>row(value(other(r).name),`${value(other(r).email)} · ${date(r.date)} · ${state(r.status)}\nMotivo: ${value(r.reason)}\nDescripción: ${value(r.details)}\nResolución: ${value(r.decision)} · ${date(r.resolvedAt??(['resolved','rejected'].includes(r.status)?r.history.at(-1)?.at:null))}\nAdministrador: ${value(r.reviewerName)}`);
  const activities=ordered([
-  ...source.audit.filter(a=>a.actorUid===id||a.targetId===id).map(a=>({title:action(a.action),date:a.timestamp?.toDate?.().toISOString(),reason:safeAuditDetail(a.action,a.reason)})),
-  ...source.security.filter(a=>a.actorUid===id&&a.action!=='login_verified').map(a=>({title:action(a.action),date:a.timestamp?.toDate?.().toISOString()})),
+  ...[...source.audit,...source.security].filter(a=>a.actorUid===id||a.targetId===id)
+   .map(source.auditEvent).map(a=>({...a,title:a.action})),
   ...source.searches.filter(a=>a.uid===id).map(a=>({title:'Búsqueda',date:a.createdAt?.toDate?.().toISOString(),reason:`${a.candidateCount??'No disponible'} resultados`})),
-  ...logins.map(l=>({title:'Inicio de sesión',date:l.date})),
   ...votes.map(r=>({title:({pass:'PASS',like:r.interestStatus==='pending'?'Interés pendiente':'Interés enviado',block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]??'Interacción registrada',date:r.date,reason:value(other(r).name)})),
   ...matches.map(r=>({title:'Match confirmado',date:r.date,reason:value(other(r).name)})),
   ...(pref?.updatedAt?[{title:'Última actualización de preferencias guardada',date:pref.updatedAt.toDate?.().toISOString()}]:[]),
@@ -101,7 +100,7 @@ function studentSections(source,detail,u,p,pref){
   section('VERIFICACIÓN',[row('Estado actual',state(p.verificationStatus)),...(verification.length?verification:[row('Historial','No disponible')])]),
   section('HISTORIAL DE ACCESOS Y ACTIVIDAD',[
    row('Registro',date(s.date)),row('Último acceso',date(logins[0]?.date)),
-   ...activities.map(a=>row(a.title,[date(a.date),a.reason].filter(Boolean).join(' · '))),
+   ...activities.map(a=>row(a.title,[a.actor??s.name,date(a.date),a.reason].filter(Boolean).join(' · '))),
   ]),
   section('SANCIONES',sanctions,'No tiene sanciones registradas.'),
   section('ESTADÍSTICAS INDIVIDUALES',[

@@ -94,12 +94,12 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
 
   String summary(Map<String, dynamic> row) => switch (type) {
     'university' =>
-      "${row['acronym']} · ${departments[row['departmentId']]} · ${usage('universityDepartments', "${row['id']}--${row['departmentId']}")} estudiantes",
+      "${itemValue(row['acronym'])} · ${itemValue(departments[row['departmentId']])} · ${usage('universityDepartments', "${row['id']}--${row['departmentId']}")} estudiantes",
     'career' =>
-      "${universities[row['universityId']]} · ${departments[row['departmentId']]} · ${usage('careers', row['usageId'])} estudiantes",
+      "${itemValue(universities[row['universityId']])} · ${itemValue(departments[row['departmentId']])} · ${usage('careers', row['usageId'])} estudiantes",
     'category' => "${usage('categories', row['id'])} estudiantes",
     'interest' =>
-      "${categories[row['categoryId']]} · ${usage('interests', row['id'])} estudiantes",
+      "${itemValue(categories[row['categoryId']])} · ${usage('interests', row['id'])} estudiantes",
     _ => "${usage('departments', row['id'])} estudiantes",
   };
   Future<void> detail(Map<String, dynamic> row) =>
@@ -316,8 +316,9 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
         if (error != null) Text(error!),
         if (rows.isEmpty)
           const Text('Sin registros para los filtros seleccionados.'),
-        for (final row in rows)
+        for (final (index, row) in rows.indexed)
           Card(
+            color: adminTint(context, index),
             child: ListTile(
               title: Text(row['label']),
               subtitle: Text(summary(row)),
@@ -334,11 +335,7 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
                       widget.editable)
                     IconButton(
                       tooltip: 'Editar',
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        size: 17,
-                        color: Colors.grey,
-                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 17),
                       onPressed: () => edit(row),
                     ),
                 ],

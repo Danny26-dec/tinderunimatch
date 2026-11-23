@@ -72,25 +72,54 @@ const adminReportTypes = {
   'complaints': 'Denuncias',
   'sanctions': 'Suspendidos',
 };
-const adminChartColors = [
-  Color(0xff087e8b),
-  Color(0xffa42462),
-  Color(0xffa85b12),
-  Color(0xff435bbb),
-  Color(0xff417047),
-  Color(0xff8344a2),
-];
 List<Color> adminGraphColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? const [
         MatchColors.luminous,
-        MatchColors.lilac,
+        MatchColors.nightPurple,
         MatchColors.peach,
-        Color(0xff7fddd0),
-        Color(0xffb7d0ff),
-        Color(0xffe4b5ff),
+        MatchColors.nightRose,
+        MatchColors.lilac,
       ]
-    : adminChartColors;
+    : const [
+        MatchColors.purple,
+        MatchColors.coral,
+        MatchColors.rose,
+        MatchColors.selected,
+        MatchColors.lightText,
+      ];
+
+Color adminTint(BuildContext context, int index) {
+  final theme = Theme.of(context);
+  final dark = theme.brightness == Brightness.dark;
+  final colors = dark
+      ? const [
+          MatchColors.nightPurple,
+          MatchColors.nightRose,
+          MatchColors.plum,
+          MatchColors.nightCard,
+          MatchColors.luminous,
+          MatchColors.peach,
+        ]
+      : const [
+          MatchColors.lilac,
+          MatchColors.peach,
+          MatchColors.pink,
+          MatchColors.purple,
+          MatchColors.coral,
+          MatchColors.rose,
+        ];
+  return Color.alphaBlend(
+    colors[index % colors.length].withValues(
+      alpha: dark
+          ? .22
+          : index % colors.length < 3
+          ? .72
+          : .13,
+    ),
+    theme.colorScheme.surface,
+  );
+}
 
 const studentStates = {
   'blocked': 'Bloqueada',
@@ -116,7 +145,7 @@ Map<String, String> adminOptions(dynamic value) => {
   for (final row in adminRows(value)) '${row['id']}': '${row['label']}',
 };
 String itemValue(dynamic value) => switch (value) {
-  null || '' => '—',
+  null || '' || 'null' || 'undefined' => '—',
   List list => list.isEmpty ? '—' : list.join(', '),
   _ => '$value',
 };
@@ -145,8 +174,9 @@ class AdminTabs extends StatelessWidget {
     spacing: 8,
     runSpacing: 6,
     children: [
-      for (final option in options.entries)
+      for (final (index, option) in options.entries.indexed)
         ChoiceChip(
+          backgroundColor: adminTint(context, index),
           label: Text(option.value),
           selected: option.key == value,
           onSelected: (_) => onChanged(option.key),
@@ -176,6 +206,7 @@ class AdminSelect extends StatelessWidget {
       key: ValueKey('$label:$value:${options.keys.join('|')}'),
       initialValue: options.containsKey(value) ? value : '',
       decoration: InputDecoration(labelText: label),
+      backgroundColor: adminTint(context, value.isEmpty ? 2 : 4),
       items: [
         DropdownMenuItem(value: '', child: Text(emptyLabel)),
         for (final option in options.entries)
@@ -382,25 +413,12 @@ class AdminSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final colors = dark
-        ? [
-            MatchColors.nightCard,
-            MatchColors.plum,
-            MatchColors.nightPurple,
-            MatchColors.nightRose,
-          ]
-        : [MatchColors.lilac, MatchColors.pink, MatchColors.peach];
     final surface = theme.colorScheme.surface;
-    final tint = Color.alphaBlend(
-      colors[accent % colors.length].withValues(alpha: dark ? .22 : .56),
-      surface,
-    );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [tint, surface],
+          colors: [adminTint(context, accent), surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -452,6 +470,7 @@ class AdminBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = adminGraphColors(context);
+    final scheme = Theme.of(context).colorScheme;
     final max = rows.fold<num>(
       1,
       (max, row) => math.max(max, row['count'] as num? ?? 0),
@@ -480,6 +499,11 @@ class AdminBars extends StatelessWidget {
                       const SizedBox(height: 4),
                       LinearProgressIndicator(
                         color: colors[index % colors.length],
+                        backgroundColor: Color.alphaBlend(
+                          scheme.onSurface.withValues(alpha: .10),
+                          scheme.surface,
+                        ),
+                        stopIndicatorColor: Colors.transparent,
                         value:
                             (row['percent'] is num
                                     ? (row['percent'] as num) / 100
@@ -524,24 +548,54 @@ class AdminChart extends StatelessWidget {
     final counts = rows
         .map((r) => (r['count'] as num? ?? 0).toDouble())
         .toList();
+    if (!temporal && !circular) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (metric == 'interactionComparison')
+            const Text(
+              'Los intereses pendientes están incluidos en los intereses enviados.',
+            ),
+          AdminBars(rows),
+        ],
+      );
+    }
+    final colors = adminGraphColors(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if ((temporal || circular) && counts.any((n) => n > 0))
-          Center(
-            child: SizedBox(
-              width: temporal ? 340 : 120,
-              height: 100,
-              child: CustomPaint(
-                painter: _DistributionPainter(
-                  counts,
-                  temporal,
-                  adminGraphColors(context),
-                ),
-              ),
+        Center(
+          child: SizedBox(
+            width: temporal ? 340 : 120,
+            height: 100,
+            child: CustomPaint(
+              painter: _DistributionPainter(counts, temporal, colors),
             ),
           ),
-        AdminBars(rows),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            for (final (index, row) in rows.indexed)
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '● ',
+                      style: TextStyle(
+                        color: colors[temporal ? 0 : index % colors.length],
+                      ),
+                    ),
+                    TextSpan(
+                      text: "${itemValue(row['label'])} · ${row['count']}",
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }

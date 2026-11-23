@@ -1,4 +1,31 @@
 const {check,can,staffRole}=require('./policy.cjs');
+const {ageFromDob}=require('./birth_matches.cjs');
+const {auditText}=require('./admin_audit.cjs');
+
+async function listVerifications(db, {status, cursor}, staff) {
+ check(can(staff, 'verifications'), 'Permiso de verificación requerido.', 403);
+ check(['pending','approved','rejected'].includes(status),'Estado inválido',400);
+ let query=db.collection('verificationRequests').where('status','==',status).orderBy('__name__').limit(25);
+ if(cursor){
+  check(typeof cursor==='string'&&!cursor.includes('/'),'Cursor inválido',400);
+  query=query.startAfter(cursor);
+ }
+ const rows=await query.get();
+ const ids=[...new Set(rows.docs.map(doc=>doc.get('uid')).filter(id=>typeof id==='string'&&id&&!id.includes('/')))];
+ const refs=ids.flatMap(id=>[db.doc('profiles/'+id),db.doc('users/'+id)]);
+ const accounts=new Map(refs.length?(await db.getAll(...refs)).map(doc=>[doc.ref.path,doc.data()]):[]);
+ return {items:rows.docs.map(doc=>{
+  const request=doc.data();
+  const profile=accounts.get('profiles/'+request.uid)??{}, user=accounts.get('users/'+request.uid)??{};
+  const displayName=[profile.firstName??user.firstName,profile.lastName??user.lastName].map(auditText).filter(Boolean).join(' ')||
+   auditText(profile.displayName)||auditText(user.displayName)||'Estudiante';
+  return {id:doc.id,status:request.status,reason:auditText(request.reason),
+   createdAt:request.createdAt,reviewedAt:request.reviewedAt,
+   student:{displayName,age:ageFromDob(user.dob)??profile.age,
+    career:profile.careerLabel??profile.career,semester:profile.semester,email:user.email,
+    university:profile.university,department:profile.department,gender:profile.gender}};
+ }),cursor:rows.size===25?rows.docs.at(-1).id:null};
+}
 async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmailVerified,proofId,reviewerToken,validateOnly=false}){
  check(['approved','rejected'].includes(status),'Estado inválido',400);check(status!=='rejected'||reason.trim().length>=3,'Indica el motivo',400);
  return db.runTransaction(async tx=>{
@@ -19,6 +46,6 @@ async function reviewVerification(db,F,{actorUid,id,status,reason='',targetEmail
   return {ok:true};
  });
 }
-module.exports={reviewVerification};
+module.exports={reviewVerification,listVerifications};
 
 

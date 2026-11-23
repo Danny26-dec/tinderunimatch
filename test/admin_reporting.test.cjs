@@ -1,6 +1,7 @@
 ﻿const test = require('node:test');
 const assert = require('node:assert/strict');
-const {PDFDocument} = require('pdf-lib');
+const {PDFDocument, PDFName} = require('pdf-lib');
+const sharp = require('sharp');
 const {dateFilter, pdf} = require('../server/admin_stage2.cjs');
 const {auditLabel, safeAuditDetail} = require('../server/admin_audit.cjs');
 
@@ -25,7 +26,7 @@ test('La auditoría presenta descripciones en español y descarta detalles de ev
     assert.equal(auditLabel(action), label);
   }
   for (const action of ['legacy_internal_action', 'constructor', null, undefined]) {
-    assert.equal(auditLabel(action), 'Actividad registrada');
+    assert.equal(auditLabel(action), 'Actividad histórica sin descripción');
     assert.equal(safeAuditDetail(action, 'clave_privada'), '');
   }
 });
@@ -46,4 +47,28 @@ test('Un informe A4 conserva las filas largas en varias páginas', async () => {
     assert.ok(Math.abs(page.getWidth() - 595.28) < 0.1);
     assert.ok(Math.abs(page.getHeight() - 841.89) < 0.1);
   }
+});
+
+test('La primera página del informe individual contiene la foto en ambos temas', async () => {
+  const subjectImage = await sharp({
+    create: {width: 80, height: 100, channels: 3, background: '#78356f'},
+  }).jpeg().toBuffer();
+  const report = {
+    title: 'Detalle de estudiante',
+    actor: 'Administrador de prueba',
+    date: '2026-11-22T16:30:00Z',
+    filters: [],
+    subject: {name: 'Estudiante de prueba', university: 'Universidad', career: 'Arte', accountStatus: 'active'},
+    subjectImage,
+    counts: {},
+    charts: {},
+    sections: {},
+  };
+  for (const theme of ['light', 'dark']) {
+    const document = await PDFDocument.load(await pdf(report, theme));
+    assert.equal(document.getPageCount(), 1);
+    assert.equal(document.getPage(0).node.Resources().lookup(PDFName.of('XObject')).keys().length, 1);
+  }
+  const placeholder = await PDFDocument.load(await pdf({...report, subjectImage: null}));
+  assert.equal(placeholder.getPage(0).node.Resources().lookup(PDFName.of('XObject'))?.keys().length ?? 0, 0);
 });

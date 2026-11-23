@@ -5,6 +5,8 @@ const labels = {
   category_created: 'Agregó una categoría', category_updated: 'Actualizó una categoría',
   interest_created: 'Agregó un interés', interest_updated: 'Actualizó un interés',
   categories_seeded: 'Inicializó el catálogo de categorías', category_saved: 'Guardó una categoría',
+  official_categories_seeded: 'Incorporó las categorías oficiales al catálogo',
+  sprint2_categories_seeded: 'Incorporó intereses y hobbies al catálogo',
   verification_approved: 'Aprobó una solicitud de verificación',
   verification_rejected: 'Rechazó una solicitud de verificación',
   account_suspend: 'Suspendió una cuenta', account_suspended: 'Suspendió una cuenta',
@@ -28,8 +30,9 @@ const labels = {
   permanent: 'Suspensión permanente', warn: 'Advertencia', block: 'Bloqueo administrativo',
   unblock: 'Retiro de bloqueo',
 };
-const auditLabel = key => Object.hasOwn(labels,key) ? labels[key] : 'Actividad registrada';
+const auditLabel = key => Object.hasOwn(labels,key) ? labels[key] : 'Actividad histórica sin descripción';
+const auditText = value => typeof value==='string' && !/^(null|undefined)$/i.test(value.trim())
+  ? value.trim() : '';
 const safeAuditDetail = (key, reason) =>
-  Object.hasOwn(labels,key) && typeof reason==='string' && !['null','undefined'].includes(reason.trim())
-    ? reason.trim() : '';
-module.exports = {auditLabel,safeAuditDetail};
+  Object.hasOwn(labels,key) ? auditText(reason) : '';
+module.exports = {auditLabel,safeAuditDetail,auditText};

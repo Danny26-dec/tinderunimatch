@@ -115,19 +115,7 @@ async function route(path,b,i){
   const key=categoryId(b.type,label);await db.runTransaction(async tx=>{const ref=db.doc('categories/'+id),unique=db.doc('categoryKeys/'+key);const [old,collision]=await tx.getAll(ref,unique);const duplicates=await tx.get(db.collection('categories').where('type','==',b.type).where('normalized','==',label.toLocaleLowerCase('es')).limit(2));check(!duplicates.docs.some(d=>d.id!==id),'Categoría duplicada',400);check(b.id||!old.exists,'Categoría duplicada',400);check(!old.data()?.protected,'Otros está protegido');check(!collision.exists||collision.data().id===id,'Categoría duplicada',400);check(!old.exists||old.data().type===b.type,'No se puede cambiar el tipo',400);tx.set(unique,{id});tx.set(ref,{type:b.type,label,normalized:label.toLocaleLowerCase('es'),enabled:b.enabled!==false,order:old.data()?.order??100,protected:false,updatedAt:time()},{merge:true});tx.create(db.collection('auditLogs').doc(),audit(uid,'category_saved',id));});return {ok:true};
  }
  if(path==='/verifications/list'){
-  need('verifications');check(['pending','approved','rejected'].includes(b.status),'Estado inválido',400);
-  let q=db.collection('verificationRequests').where('status','==',b.status).orderBy('__name__').limit(25);
-  if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);q=q.startAfter(b.cursor);}
-  const rows=await q.get();
-  const ids=[...new Set(rows.docs.map(d=>d.get('uid')).filter(id=>typeof id==='string'&&id&&!id.includes('/')))];
-  const refs=ids.flatMap(id=>[db.doc('profiles/'+id),db.doc('users/'+id)]);
-  const accounts=new Map(refs.length?(await db.getAll(...refs)).map(doc=>[doc.ref.path,doc.data()]):[]);
-  return {items:rows.docs.map(d=>{
-   const v=d.data(),p=accounts.get('profiles/'+v.uid)??{},u=accounts.get('users/'+v.uid)??{};
-   return {id:d.id,status:v.status,reason:v.reason,createdAt:v.createdAt,reviewedAt:v.reviewedAt,
-    student:{displayName:p.displayName??u.displayName??'Estudiante',age:require('./birth_matches.cjs').ageFromDob(u.dob)??p.age,
-     career:p.careerLabel??p.career,semester:p.semester,email:u.email,university:p.university,department:p.department,gender:p.gender}};
-  }),cursor:rows.size===25?rows.docs.at(-1).id:null};
+  return require('./verifications.cjs').listVerifications(db,b,staff);
  }
  if(path==='/verifications/review'){return media.review(i,b,auth);}
  if(path==='/audit/list'){need('audit');return page('auditLogs',b);}

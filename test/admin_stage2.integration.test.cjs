@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const {createAdminStage2} = require('../server/admin_stage2.cjs');
 const {createReports} = require('../server/reports.cjs');
 const {academicSelection} = require('../server/academic.cjs');
+const {listVerifications} = require('../server/verifications.cjs');
 
 process.env.MATCHU_ENV='emulator';
 const {db,FieldValue:F} = require('../server/firebase.cjs').services();
@@ -105,6 +106,7 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
  assert.equal((await call('interactions',{type:'pendingInterests'})).total,0);
  const batch=db.batch();
  batch.set(db.doc('interactionEvents/stage2-qa-historical'),{uid:c.uid,targetUid:b.uid,kind:'superlike',createdAt:date});
+ batch.set(db.doc('interactionEvents/stage2-qa-duplicate-like'),{uid:c.uid,targetUid:b.uid,kind:'like',createdAt:new Date(+date+1000)});
  batch.set(db.doc('matches/stage2-qa-duplicate'),{members:[b.uid,a.uid],createdAt:date});
  await batch.commit();stage.invalidate();
  try{
@@ -112,12 +114,31 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
   assert.equal(pending.total,1);
   assert.equal(pending.items[0].kind,'like');
   assert.equal(pending.items[0].interestStatus,'pending');
+  assert.equal((await call('interactions',{type:'like'})).total,2);
   assert.equal((await call('interactions',{type:'matches'})).total,2);
  }finally{
   const cleanup=db.batch();
   cleanup.delete(db.doc('interactionEvents/stage2-qa-historical'));
+  cleanup.delete(db.doc('interactionEvents/stage2-qa-duplicate-like'));
   cleanup.delete(db.doc('matches/stage2-qa-duplicate'));
   await cleanup.commit();stage.invalidate();
+ }
+});
+
+test('Verificaciones conserva los tres estados y exige permiso de administrador', async()=>{
+ const states=['pending','approved','rejected'];
+ const refs=states.map(status=>db.doc('verificationRequests/stage2-qa-'+status));
+ try{
+  await Promise.all(refs.map((ref,index)=>ref.set({uid:a.uid,status:states[index],createdAt:date})));
+  for(const status of states){
+   const response=await listVerifications(db,{status},staff);
+   const request=response.items.find(item=>item.id==='stage2-qa-'+status);
+   assert.equal(request.student.displayName,'Ana Flores');
+   assert.equal(request.status,status);
+  }
+  await assert.rejects(listVerifications(db,{status:'pending'},null),{status:403});
+ }finally{
+  await Promise.all(refs.map(ref=>ref.delete()));
  }
 });
 

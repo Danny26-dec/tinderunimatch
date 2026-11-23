@@ -57,7 +57,7 @@ const _interactions = {
 class AdminPanel extends StatefulWidget {
   const AdminPanel({
     super.key,
-    required this.superadmin,
+    required this.fullAdministration,
     this.permissions = const {},
     this.request = Backend.call,
     this.logout,
@@ -67,7 +67,7 @@ class AdminPanel extends StatefulWidget {
   final String? adminName;
   final Future<Uint8List?>? adminPhoto;
   final AdminRequest request;
-  final bool superadmin;
+  final bool fullAdministration;
   final Set<String> permissions;
   final Future<void> Function()? logout;
   @override
@@ -81,7 +81,8 @@ class _AdminPanelState extends State<AdminPanel> {
   String? catalogError;
   bool catalogBusy = false;
 
-  bool has(String p) => widget.superadmin || widget.permissions.contains(p);
+  bool has(String p) =>
+      widget.fullAdministration || widget.permissions.contains(p);
   bool allowed(int n) =>
       n == 4 ? has('dashboard') || has('categories') : has(_permissions[n]);
 
@@ -154,9 +155,23 @@ class _AdminPanelState extends State<AdminPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          adminModules[selected],
-          style: Theme.of(context).textTheme.headlineSmall,
+        AdminSurface(
+          accent: selected,
+          child: Row(
+            children: [
+              Icon(
+                _icons[selected],
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  adminModules[selected],
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         if (hasCatalogError) ...[
@@ -245,45 +260,51 @@ class _AdminPanelState extends State<AdminPanel> {
     );
   }
 
-  Widget menu() => Material(
-    color: Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(16),
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          identity(),
-          const Divider(height: 24),
-          for (var n = 0; n < adminModules.length; n++)
-            ListTile(
-              selected: n == selected,
-              enabled: allowed(n),
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              selectedTileColor: Theme.of(context).colorScheme.primary
-                  .withValues(alpha: .10),
-              selectedColor: Theme.of(context).colorScheme.primary,
-              iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-              textColor: Theme.of(context).colorScheme.onSurface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(9),
+  Widget menu() {
+    final colors = adminGraphColors(context);
+    return Material(
+      color: adminTint(context, 0),
+      borderRadius: BorderRadius.circular(16),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            identity(),
+            const Divider(height: 24),
+            for (var n = 0; n < adminModules.length; n++)
+              ListTile(
+                selected: n == selected,
+                enabled: allowed(n),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                selectedTileColor: adminTint(context, n + 1),
+                selectedColor: Theme.of(context).colorScheme.onSurface,
+                iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                textColor: Theme.of(context).colorScheme.onSurface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                leading: Icon(
+                  _icons[n],
+                  size: 19,
+                  color: allowed(n) ? colors[n % colors.length] : null,
+                ),
+                title: Text(adminModules[n]),
+                onTap: () => setState(() => selected = n),
               ),
-              leading: Icon(_icons[n], size: 19),
-              title: Text(adminModules[n]),
-              onTap: () => setState(() => selected = n),
+            const Divider(),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.logout, size: 19),
+              title: const Text('Cerrar sesión'),
+              onTap: logout,
             ),
-          const Divider(),
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.logout, size: 19),
-            title: const Text('Cerrar sesión'),
-            onTap: logout,
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget identity({bool compact = false}) {
     final name = widget.adminName?.trim();
@@ -315,6 +336,7 @@ class _AdminPanelState extends State<AdminPanel> {
       ],
     );
     return AdminSurface(
+      accent: 2,
       child: compact
           ? Row(
               children: [
@@ -332,6 +354,7 @@ class _AdminPanelState extends State<AdminPanel> {
       Expanded(
         child: CompactDropdown<int>(
           initialValue: selected,
+          backgroundColor: adminTint(context, selected),
           key: ValueKey(selected),
           items: [
             for (var n = 0; n < adminModules.length; n++)
