@@ -86,6 +86,11 @@ class _StudentHomeState extends State<StudentHome> {
     }
   }
 
+  void celebrateMatch(String id) {
+    pendingCelebrations.add(id);
+    unawaited(showPendingCelebrations());
+  }
+
   @override
   void dispose() {
     matchCelebrations?.cancel();
@@ -116,7 +121,7 @@ class _StudentHomeState extends State<StudentHome> {
                     onDiscover: () => setState(() => tab = 1),
                     onEdit: () => setState(() => tab = 4),
                   ),
-                if (tab == 1) const SocialDiscover(),
+                if (tab == 1) SocialDiscover(onMatch: celebrateMatch),
                 if (tab == 2) const SocialConnections(),
                 if (tab == 3) const SocialConnections(chats: true),
                 if (tab == 4) const ConstrainedProfileEditor(),

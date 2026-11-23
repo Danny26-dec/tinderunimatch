@@ -140,7 +140,7 @@ void main() {
     await mouse.moveBy(const Offset(45, 0));
     await mouse.moveBy(const Offset(120, 0));
     await t.pump();
-    expect(find.text('LIKE ♡'), findsOneWidget);
+    expect(find.text('MATCH ♡'), findsOneWidget);
     expect(votes, isEmpty);
     await mouse.up();
     await t.pumpAndSettle();

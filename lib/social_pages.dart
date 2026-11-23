@@ -21,7 +21,8 @@ import 'profile_preview.dart';
 import 'match_visuals.dart';
 
 class SocialDiscover extends StatefulWidget {
-  const SocialDiscover({super.key});
+  const SocialDiscover({super.key, required this.onMatch});
+  final ValueChanged<String> onMatch;
   @override
   State<SocialDiscover> createState() => _SocialDiscoverState();
 }
@@ -110,11 +111,15 @@ class _SocialDiscoverState extends State<SocialDiscover> {
     final candidate = items.first;
     setState(() => busy = true);
     try {
-      await Backend.call('/social/vote', {
+      final result = await Backend.call('/social/vote', {
         'uid': candidate['uid'],
         'kind': kind,
       });
       if (!mounted) return;
+      final matchId = result['matchId'];
+      if (result['matched'] == true && matchId is String) {
+        widget.onMatch(matchId);
+      }
       setState(() => items.removeWhere((p) => p['uid'] == candidate['uid']));
       if (items.isEmpty && cursor != null) {
         await load(next: true);
@@ -239,7 +244,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
               ),
               const Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('← Pass · Desliza la tarjeta · Like →'),
+                child: Text('← PASS · Desliza la tarjeta · MATCH →'),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -250,17 +255,12 @@ class _SocialDiscoverState extends State<SocialDiscover> {
                   OutlinedButton.icon(
                     onPressed: busy ? null : () => vote('pass'),
                     icon: const Icon(Icons.close),
-                    label: const Text('Pass'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : () => vote('superlike'),
-                    icon: const Icon(Icons.star),
-                    label: const Text('Superlike'),
+                    label: const Text('PASS'),
                   ),
                   FilledButton.icon(
                     onPressed: busy ? null : () => vote('like'),
                     icon: const Icon(Icons.favorite),
-                    label: const Text('Like'),
+                    label: const Text('MATCH'),
                   ),
                 ],
               ),

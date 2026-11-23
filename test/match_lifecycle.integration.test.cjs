@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 const {after,before,test}=require('node:test');
 const {initializeApp,deleteApp}=require('firebase/app');
 const {getAuth,connectAuthEmulator,signInWithEmailAndPassword,signOut}=require('firebase/auth');
-const {getFirestore,connectFirestoreEmulator,collection,query,limit,getDocs}=require('firebase/firestore');
+const {getFirestore,connectFirestoreEmulator,collection,query,where,limit,getDocs}=require('firebase/firestore');
 const {createSocial,pairId}=require('../server/social.cjs');
 const {createMatchRecovery}=require('../server/match_recovery.cjs');
 const {createAdminStage2}=require('../server/admin_stage2.cjs');
@@ -149,4 +149,48 @@ test('chat, denuncia, bloqueo, desbloqueo y cierre conservan métricas sin dupli
  const dashboard=await admin.route('/admin/stage2/dashboard',{},identity);
  assert.equal(dashboard.counts.moderation,3);
  assert.equal(dashboard.counts.complaints,1);
+});
+
+test('interés recibido supera filtros opcionales sin revelar datos privados ni anular seguridad',async()=>{
+ const viewer=17;
+ const prefs={interests:[],hobbies:[],intentions:[],careers:['Derecho'],minAge:40,maxAge:50,
+  gender:'Hombre',filterCity:true,city:'La Paz',zodiacSigns:['Tauro'],
+  locationConsent:true,location:{latitude:-16.5,longitude:-68.15},radiusKm:25};
+ await call(viewer,'preferences/save',prefs);
+ await call(5,'preferences/save',{...prefs,showBirthday:false,showZodiac:false,
+  location:{latitude:-17.4,longitude:-66.15}});
+ assert.ok(!(await call(viewer,'discover',{})).items.some(p=>p.uid===uid(5)));
+ assert.equal((await vote(5,viewer,'superlike')).matched,false);
+ await vote(4,viewer,'pass');
+ await vote(6,viewer,'like');
+ await call(viewer,'block',{uid:uid(6)});
+ await vote(11,viewer,'like');
+ await db.doc('users/'+uid(11)).update({status:'suspended'});
+ await vote(13,viewer,'like');
+ await db.doc('profiles/'+uid(13)).update({verificationStatus:'pending'});
+ await vote(15,viewer,'like');
+ await db.doc('users/'+uid(15)).update({dob:F.delete()});
+ await db.doc('profiles/'+uid(15)).update({age:17});
+ const {items}=await call(viewer,'discover',{});
+ assert.equal(items[0]?.uid,uid(5));
+ for(const excluded of [4,6,11,13,15])assert.ok(!items.some(p=>p.uid===uid(excluded)));
+ for(const field of ['zodiac','birthdayDayMonth','dob','distanceKmApprox','incomingInterest'])assert.equal(items[0][field],undefined);
+ assert.equal((await pairDocs(viewer,5)).length,0);
+ await assert.rejects(call(viewer,'message',{matchId:id(viewer,5),text:'Pendiente',requestId:randomUUID()}),{status:403});
+ for(const excluded of [6,11,13,15])await assert.rejects(vote(viewer,excluded,'like'),{status:403});
+ const result=await vote(viewer,5,'like');
+ assert.equal(result.matchId,id(viewer,5));
+ assert.ok((await pairDocs(viewer,5))[0].get('active'));
+ assert.equal((await pending(viewer,result.matchId).get()).exists,true);
+ assert.equal((await pending(5,result.matchId).get()).exists,true);
+ const app=initializeApp({projectId:'demo-matchu',apiKey:'demo-key'},randomUUID());
+ try{
+  const session=getAuth(app);
+  connectAuthEmulator(session,'http://127.0.0.1:9099',{disableWarnings:true});
+  await signInWithEmailAndPassword(session,students[viewer].email,students[viewer].password);
+  const store=getFirestore(app);
+  connectFirestoreEmulator(store,'127.0.0.1',8080);
+  const matches=await getDocs(query(collection(store,'matches'),where('members','array-contains',uid(viewer)),limit(50)));
+  assert.equal(matches.docs.filter(doc=>doc.id===result.matchId&&doc.get('active')===true).length,1);
+ }finally{await deleteApp(app);}
 });

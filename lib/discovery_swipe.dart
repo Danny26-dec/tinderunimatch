@@ -56,7 +56,7 @@ class _DiscoverySwipeState extends State<DiscoverySwipe> {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       label:
-          'Tarjeta: desliza a la derecha para Like o a la izquierda para Pass',
+          'Tarjeta: desliza a la derecha para MATCH o a la izquierda para PASS',
       child: GestureDetector(
         onHorizontalDragStart: !widget.enabled || sending
             ? null
@@ -100,7 +100,7 @@ class _DiscoverySwipeState extends State<DiscoverySwipe> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        offset > 0 ? 'LIKE ♡' : 'PASS',
+                        offset > 0 ? 'MATCH ♡' : 'PASS',
                         style: TextStyle(
                           color: colors.onPrimary,
                           fontWeight: FontWeight.w800,
