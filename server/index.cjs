@@ -43,7 +43,7 @@ async function identity(req){
  }else check(!account?.status||account.status==='active','Cuenta restringida');
  let staff=(await db.doc('staff/'+user.uid).get()).data();
  if(staff && (staffRole(token.role)!==staffRole(staff.role) || (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
- return {uid:user.uid,user,token,staff};
+ return {uid:user.uid,user,token,staff,account};
 }
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
 async function route(path,b,i){
@@ -70,7 +70,7 @@ async function route(path,b,i){
   const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
   const ref=db.doc('securityEvents/login_'+session);
   await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
-  return {role:staff?.active ? staffRole(staff.role):'estudiante',owner:staff?.owner===true,fullAdministration:fullAdministration(staff),permissions:fullAdministration(staff)?permissions:staff?.permissions??[]};
+  return {adminName:staff?.active?i.account?.displayName??user.displayName??staff.displayName??null:null,role:staff?.active ? staffRole(staff.role):'estudiante',owner:staff?.owner===true,fullAdministration:fullAdministration(staff),permissions:fullAdministration(staff)?permissions:staff?.permissions??[]};
  }
  if(path==='/logout'){await db.collection('securityEvents').add(audit(uid,'logout_requested',uid));return {ok:true};}
  if(path==='/profile/save'){
@@ -116,12 +116,14 @@ async function route(path,b,i){
  }
  if(path==='/verifications/list'){
   need('verifications');check(['pending','approved','rejected'].includes(b.status),'Estado inválido',400);
-  let q=db.collection('verificationRequests').where('status','==',b.status).limit(25);
-  if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc('verificationRequests/'+b.cursor).get();check(cursor.exists&&cursor.get('status')===b.status,'Cursor inválido',400);q=q.startAfter(cursor);}
-  const rows=await q.get(), refs=rows.docs.flatMap(d=>[db.doc('profiles/'+d.get('uid')),db.doc('users/'+d.get('uid'))]);
-  const accounts=refs.length?await db.getAll(...refs):[];
-  return {items:rows.docs.map((d,index)=>{
-   const p=accounts[2*index]?.data()??{},u=accounts[2*index+1]?.data()??{},v=d.data();
+  let q=db.collection('verificationRequests').where('status','==',b.status).orderBy('__name__').limit(25);
+  if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);q=q.startAfter(b.cursor);}
+  const rows=await q.get();
+  const ids=[...new Set(rows.docs.map(d=>d.get('uid')).filter(id=>typeof id==='string'&&id&&!id.includes('/')))];
+  const refs=ids.flatMap(id=>[db.doc('profiles/'+id),db.doc('users/'+id)]);
+  const accounts=new Map(refs.length?(await db.getAll(...refs)).map(doc=>[doc.ref.path,doc.data()]):[]);
+  return {items:rows.docs.map(d=>{
+   const v=d.data(),p=accounts.get('profiles/'+v.uid)??{},u=accounts.get('users/'+v.uid)??{};
    return {id:d.id,status:v.status,reason:v.reason,createdAt:v.createdAt,reviewedAt:v.reviewedAt,
     student:{displayName:p.displayName??u.displayName??'Estudiante',age:require('./birth_matches.cjs').ageFromDob(u.dob)??p.age,
      career:p.careerLabel??p.career,semester:p.semester,email:u.email,university:p.university,department:p.department,gender:p.gender}};

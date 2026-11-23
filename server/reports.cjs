@@ -1,4 +1,4 @@
-﻿const crypto=require('node:crypto');const {check,can,staffRole}=require('./policy.cjs');const {pairId}=require('./social.cjs');const {validateImage,MAX_BYTES,cloudProvider}=require('./media.cjs');
+const crypto=require('node:crypto');const {check,can,staffRole}=require('./policy.cjs');const {pairId}=require('./social.cjs');const {validateImage,MAX_BYTES,cloudProvider}=require('./media.cjs');
 const nonce=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);const uid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);const evidenceId=v=>typeof v==='string'&&/^[a-f0-9]{64}_[a-f0-9]{32}$/.test(v);const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
 const states=['pending','in_review','resolved','rejected'];
 function createReports({db,F,provider=cloudProvider()}){
@@ -52,7 +52,7 @@ function createReports({db,F,provider=cloudProvider()}){
   const offset=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;
   const categories=await db.collection('categories').where('type','==','reportReason').get();
   return {items:rows.slice(offset,offset+25).map(r=>({id:r.id,reporterName:r.reporterName,targetName:r.targetName,
-   reason:r.reason,details:r.details,status:r.status,hasEvidence:!!r.evidenceId,date:r.createdAt?.toDate(),history:r.history??[],
+   reason:r.reason,details:r.details,status:r.status,hasEvidence:!!r.evidenceId,date:r.createdAt?.toDate(),history:(r.history??[]).map(h=>({...h,label:require('./admin_audit.cjs').auditLabel('report_'+h.action)})),
    decision:r.decision,reviewerName:r.reviewerName})),total:rows.length,next:offset+25<rows.length?offset+25:null,
    reasons:categories.docs.filter(d=>d.get('enabled')).map(d=>({id:d.id,label:d.get('label')}))};
  }

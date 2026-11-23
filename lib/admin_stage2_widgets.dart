@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'event_time.dart';
 import 'match_visuals.dart';
+import 'match_theme.dart';
 
 typedef AdminRequest = Future<Map<String, dynamic>> Function(
   String,
@@ -15,6 +16,7 @@ const metricLabels = {
   'moderation': 'Bloqueos y Matches eliminados',
   'general': 'Informe general de MatchU',
   'students': 'Estudiantes registrados',
+  'accountStates': 'Estado de las cuentas',
   'universities': 'Universidades',
   'careers': 'Carreras',
   'departments': 'Departamentos',
@@ -24,9 +26,14 @@ const metricLabels = {
   'interests': 'Intereses',
   'zodiac': 'Signos zodiacales',
   'hobbies': 'Hobbies',
-  'likeRanking': 'Estudiantes con más Likes',
-  'sentLikeRanking': 'Estudiantes con más Likes enviados',
-  'superlike': 'Superlikes',
+  'likeRanking': 'Estudiantes con más intereses recibidos',
+  'sentLikeRanking': 'Estudiantes con más intereses enviados',
+  'pendingInterests': 'Intereses pendientes',
+  'registrationTimeline': 'Registros por mes',
+  'activityTimeline': 'Actividad de Descubrir y moderación por mes',
+  'matchTimeline': 'Matches confirmados por mes',
+  'interactionComparison': 'Interacciones registradas',
+  'individualTimeline': 'Actividad por fecha',
   'passTimeline': 'Pass por mes',
   'verificationTimeline': 'Solicitudes por mes',
   'rejectionReasons': 'Motivos de rechazo',
@@ -35,9 +42,9 @@ const metricLabels = {
   'complaintActions': 'Medidas aplicadas',
   'conversationParticipation': 'Mensajes por participante',
   'verifications': 'Verificaciones',
-  'like': 'Likes',
-  'pass': 'Pass',
-  'matches': 'Matches',
+  'like': 'Intereses enviados',
+  'pass': 'PASS',
+  'matches': 'Matches confirmados',
   'conversations': 'Conversaciones',
   'messages': 'Mensajes',
   'matchRanking': 'Estudiantes con más Matches',
@@ -47,6 +54,7 @@ const metricLabels = {
   'activity': 'Actividad del equipo',
 };
 const adminReportTypes = {
+  'pendingInterests': 'Intereses pendientes',
   'general': 'Informe general de MatchU',
   'students': 'Estudiantes registrados',
   'universities': 'Universidades',
@@ -57,9 +65,9 @@ const adminReportTypes = {
   'zodiac': 'Signos zodiacales',
   'hobbies': 'Hobbies',
   'verifications': 'Verificaciones',
-  'like': 'Likes',
-  'pass': 'Pass',
-  'matches': 'Matches',
+  'like': 'Intereses enviados',
+  'pass': 'PASS',
+  'matches': 'Matches confirmados',
   'messages': 'Mensajes',
   'complaints': 'Denuncias',
   'sanctions': 'Suspendidos',
@@ -72,7 +80,20 @@ const adminChartColors = [
   Color(0xff417047),
   Color(0xff8344a2),
 ];
+List<Color> adminGraphColors(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const [
+        MatchColors.luminous,
+        MatchColors.lilac,
+        MatchColors.peach,
+        Color(0xff7fddd0),
+        Color(0xffb7d0ff),
+        Color(0xffe4b5ff),
+      ]
+    : adminChartColors;
+
 const studentStates = {
+  'blocked': 'Bloqueada',
   'active': 'Activa',
   'pending': 'Pendiente',
   'rejected': 'Rechazada',
@@ -85,7 +106,7 @@ const otherStates = {
   'blocked': 'Bloqueada',
 };
 String adminState(dynamic value) =>
-    studentStates[value] ?? otherStates[value] ?? '${value ?? '—'}';
+    studentStates[value] ?? otherStates[value] ?? 'No disponible';
 
 List<Map<String, dynamic>> adminRows(dynamic value) => (value as List? ?? [])
     .whereType<Map>()
@@ -99,7 +120,9 @@ String itemValue(dynamic value) => switch (value) {
   List list => list.isEmpty ? '—' : list.join(', '),
   _ => '$value',
 };
-String adminDate(dynamic value) => value == null ? '—' : laPazTime(value);
+String adminDate(dynamic value) => value == null
+    ? '—'
+    : laPazTime(value).replaceFirst('America/La_Paz', 'hora de Bolivia');
 String adminActivityDate(dynamic value) {
   final date = DateTime.tryParse(value?.toString() ?? '')
       ?.toUtc()
@@ -118,16 +141,17 @@ class AdminTabs extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: SegmentedButton<String>(
-      segments: [
-        for (final option in options.entries)
-          ButtonSegment(value: option.key, label: Text(option.value)),
-      ],
-      selected: {value},
-      onSelectionChanged: (selection) => onChanged(selection.first),
-    ),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    children: [
+      for (final option in options.entries)
+        ChoiceChip(
+          label: Text(option.value),
+          selected: option.key == value,
+          onSelected: (_) => onChanged(option.key),
+        ),
+    ],
   );
 }
 
@@ -275,11 +299,13 @@ class AdminFilters extends StatelessWidget {
             'Desde',
             current('from'),
             (value) => change('from', value),
+            maximum: DateTime.tryParse(current('to')),
           ),
           AdminDateFilter(
             'Hasta',
             current('to'),
             (value) => change('to', value),
+            minimum: DateTime.tryParse(current('from')),
           ),
         ],
       ],
@@ -287,22 +313,135 @@ class AdminFilters extends StatelessWidget {
   }
 }
 
+DateTime adminToday() {
+  final now = DateTime.now().toUtc().subtract(const Duration(hours: 4));
+  return DateTime(now.year, now.month, now.day);
+}
+
+String adminDateInput(DateTime day) => day.toIso8601String().substring(0, 10);
+
+String? adminPeriodError(String from, String to) {
+  final today = adminDateInput(adminToday());
+  if (from.compareTo(today) > 0 || to.compareTo(today) > 0) {
+    return 'La fecha no puede ser posterior a hoy.';
+  }
+  if (from.isNotEmpty && to.isNotEmpty && from.compareTo(to) > 0) {
+    return 'La fecha Desde debe ser anterior o igual a Hasta.';
+  }
+  return null;
+}
+
 class AdminDateFilter extends StatelessWidget {
-  const AdminDateFilter(this.label, this.value, this.change, {super.key});
+  const AdminDateFilter(
+    this.label,
+    this.value,
+    this.change, {
+    super.key,
+    this.minimum,
+    this.maximum,
+  });
   final String label, value;
+  final DateTime? minimum, maximum;
   final ValueChanged<String> change;
+
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
     icon: const Icon(Icons.calendar_today_outlined, size: 16),
     label: Text(value.isEmpty ? label : '$label $value'),
     onPressed: () async {
+      final today = adminToday();
+      final end = maximum == null || maximum!.isAfter(today) ? today : maximum!;
+      final start = minimum == null || minimum!.isAfter(end)
+          ? DateTime(2020)
+          : minimum!;
+      final selected = DateTime.tryParse(value) ?? end;
       final result = await showDatePicker(
         context: context,
-        initialDate: DateTime.tryParse(value) ?? DateTime.now(),
-        firstDate: DateTime(2020),
-        lastDate: DateTime(DateTime.now().year + 5),
+        currentDate: today,
+        initialDate: selected.isBefore(start)
+            ? start
+            : selected.isAfter(end)
+            ? end
+            : selected,
+        firstDate: start,
+        lastDate: end,
+        helpText: 'Seleccionar fecha',
+        cancelText: 'Cancelar',
+        confirmText: 'Aceptar',
       );
-      if (result != null) change(result.toIso8601String().substring(0, 10));
+      if (result != null && context.mounted) change(adminDateInput(result));
+    },
+  );
+}
+
+class AdminSurface extends StatelessWidget {
+  const AdminSurface({super.key, required this.child, this.accent = 0});
+  final Widget child;
+  final int accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final colors = dark
+        ? [
+            MatchColors.nightCard,
+            MatchColors.plum,
+            MatchColors.nightPurple,
+            MatchColors.nightRose,
+          ]
+        : [MatchColors.lilac, MatchColors.pink, MatchColors.peach];
+    final surface = theme.colorScheme.surface;
+    final tint = Color.alphaBlend(
+      colors[accent % colors.length].withValues(alpha: dark ? .22 : .56),
+      surface,
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [tint, surface],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: .45),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: MatchColors.selected.withValues(alpha: .09),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class AdminGrid extends StatelessWidget {
+  const AdminGrid(this.children, {super.key, this.minimumWidth = 285});
+  final List<Widget> children;
+  final double minimumWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 12.0;
+      final columns = math.min(
+        math.max(1, children.length),
+        math.max(1, ((box.maxWidth + gap) / (minimumWidth + gap)).floor()),
+      );
+      final width = (box.maxWidth - (columns - 1) * gap) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
     },
   );
 }
@@ -311,39 +450,53 @@ class AdminBars extends StatelessWidget {
   const AdminBars(this.rows, {super.key});
   final List<Map<String, dynamic>> rows;
   @override
-  Widget build(BuildContext context) => rows.isEmpty
-      ? const Text('Sin registros para los filtros seleccionados.')
-      : Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, row) in rows.indexed)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(itemValue(row['label']))),
-                        Text(
-                          '${row['count']} · ${(row['percent'] as num? ?? 0).toStringAsFixed(1)} %',
+  Widget build(BuildContext context) {
+    final colors = adminGraphColors(context);
+    final max = rows.fold<num>(
+      1,
+      (max, row) => math.max(max, row['count'] as num? ?? 0),
+    );
+    return rows.isEmpty
+        ? const Text('Sin registros para los filtros seleccionados.')
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, row) in rows.indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(itemValue(row['label']))),
+                          Text(
+                            row['percent'] is num
+                                ? '${row['count']} · ${(row['percent'] as num).toStringAsFixed(1)} %'
+                                : '${row['count']}',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        color: colors[index % colors.length],
+                        value:
+                            (row['percent'] is num
+                                    ? (row['percent'] as num) / 100
+                                    : (row['count'] as num? ?? 0) / max)
+                                .clamp(0.0, 1.0)
+                                .toDouble(),
+                        minHeight: 6,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(4),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      color: adminChartColors[index % adminChartColors.length],
-                      value: ((row['percent'] as num? ?? 0) / 100)
-                          .clamp(0.0, 1.0)
-                          .toDouble(),
-                      minHeight: 6,
-                      borderRadius: const BorderRadius.all(Radius.circular(4)),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        );
+            ],
+          );
+  }
 }
 
 class AdminChart extends StatelessWidget {
@@ -352,9 +505,16 @@ class AdminChart extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
   @override
   Widget build(BuildContext context) {
+    if (!rows.any((row) => (row['count'] as num? ?? 0) > 0)) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Text('Sin registros en este período.'),
+      );
+    }
     final temporal = metric.endsWith('Timeline');
     final circular = [
       'students',
+      'accountStates',
       'gender',
       'zodiac',
       'verifications',
@@ -373,7 +533,11 @@ class AdminChart extends StatelessWidget {
               width: temporal ? 340 : 120,
               height: 100,
               child: CustomPaint(
-                painter: _DistributionPainter(counts, temporal),
+                painter: _DistributionPainter(
+                  counts,
+                  temporal,
+                  adminGraphColors(context),
+                ),
               ),
             ),
           ),
@@ -384,7 +548,8 @@ class AdminChart extends StatelessWidget {
 }
 
 class _DistributionPainter extends CustomPainter {
-  const _DistributionPainter(this.counts, this.temporal);
+  const _DistributionPainter(this.counts, this.temporal, this.colors);
+  final List<Color> colors;
   final List<double> counts;
   final bool temporal;
   @override
@@ -405,7 +570,7 @@ class _DistributionPainter extends CustomPainter {
         path.lineTo(p.dx, p.dy);
       }
       final paint = Paint()
-        ..color = adminChartColors.first
+        ..color = colors.first
         ..strokeWidth = 2
         ..style = PaintingStyle.stroke;
       canvas.drawPath(path, paint);
@@ -423,8 +588,11 @@ class _DistributionPainter extends CustomPainter {
         rect,
         angle,
         sweep,
-        true,
-        Paint()..color = adminChartColors[i % adminChartColors.length],
+        false,
+        Paint()
+          ..color = colors[i % colors.length]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8,
       );
       angle += sweep;
     }
@@ -432,7 +600,7 @@ class _DistributionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DistributionPainter old) =>
-      old.counts != counts || old.temporal != temporal;
+      old.counts != counts || old.temporal != temporal || old.colors != colors;
 }
 
 Future<T?> adminDialog<T>(
@@ -527,10 +695,6 @@ class AdminStatsButton extends StatelessWidget {
                   Text("Estudiantes en el filtro: ${result['studentTotal']}"),
                 if (!['universities', 'careers', 'departments'].contains(type))
                   Text("Total: ${result['counts']?[type] ?? 0}"),
-                if (type == 'like')
-                  Text(
-                    "Likes enviados: ${result['counts']?[type] ?? 0} · Recibidos: ${result['counts']?[type] ?? 0}",
-                  ),
                 if (type == 'conversations')
                   if (result['overview'] case Map overview)
                     Text(

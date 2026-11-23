@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'admin_stage2_widgets.dart';
-import 'admin_data_pages.dart' show adminAction;
 import 'backend.dart';
 import 'card_review_dialog.dart';
 import 'chat_attachments.dart' show attachmentNonce;
@@ -41,7 +40,14 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
   @override
   void initState() {
     super.initState();
+    if (!widget.verifications) resetPeriod();
     load();
+  }
+
+  void resetPeriod() {
+    final today = adminToday();
+    from = adminDateInput(DateTime(today.year, today.month));
+    to = adminDateInput(today);
   }
 
   @override
@@ -52,6 +58,13 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
 
   Future<void> load({bool more = false}) async {
     if (busy) return;
+    if (!more && !widget.verifications) {
+      final invalid = adminPeriodError(from, to);
+      if (invalid != null) {
+        setState(() => error = invalid);
+        return;
+      }
+    }
     final input = more
         ? {
             ...applied,
@@ -162,10 +175,10 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
                   ListTile(
                     dense: true,
                     title: Text(
-                      "${adminAction('report_${item['action']}')} · ${item['actorName']}",
+                      "${item['label'] ?? 'Actividad registrada'} · ${itemValue(item['actorName'])}",
                     ),
                     subtitle: Text(
-                      "${item['reason']} · ${adminDate(item['at'])}${item['until'] == null ? '' : ' · hasta ${adminDate(item['until'])}'}",
+                      "${itemValue(item['reason'])} · ${adminDate(item['at'])}${item['until'] == null ? '' : ' · hasta ${adminDate(item['until'])}'}",
                     ),
                   ),
               ],
@@ -207,8 +220,9 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
         child: AdminStatsButton(
           type: widget.verifications ? 'verifications' : 'complaints',
           request: widget.request,
-          filters: widget.verifications ? const {} : {...applied}
-            ..remove('status'),
+          filters: widget.verifications
+              ? const {}
+              : ({...applied}..remove('status')),
         ),
       ),
       AdminTabs(widget.verifications ? verificationTabs : complaintTabs, tab, (
@@ -242,16 +256,25 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
               reasons,
               (v) => setState(() => reason = v),
             ),
-            AdminDateFilter('Desde', from, (v) => setState(() => from = v)),
-            AdminDateFilter('Hasta', to, (v) => setState(() => to = v)),
+            AdminDateFilter(
+              'Desde',
+              from,
+              (v) => setState(() => from = v),
+              maximum: DateTime.tryParse(to),
+            ),
+            AdminDateFilter(
+              'Hasta',
+              to,
+              (v) => setState(() => to = v),
+              minimum: DateTime.tryParse(from),
+            ),
             OutlinedButton(
               onPressed: busy
                   ? null
                   : () {
                       search.clear();
                       reason = '';
-                      from = '';
-                      to = '';
+                      resetPeriod();
                       setState(() => tab = 'pending');
                       load();
                     },
@@ -266,9 +289,34 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
       ],
       const SizedBox(height: 12),
       if (busy) const LinearProgressIndicator(),
-      if (error != null) Text(error!),
+      if (error != null)
+        AdminSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(error!),
+              TextButton(onPressed: load, child: const Text('Reintentar')),
+            ],
+          ),
+        ),
       if (!busy && error == null && rows.isEmpty)
-        const Text('Sin registros en esta pestaña.'),
+        AdminSurface(
+          child: ListTile(
+            leading: Icon(
+              widget.verifications
+                  ? Icons.verified_user_outlined
+                  : Icons.flag_outlined,
+            ),
+            title: Text(
+              widget.verifications
+                  ? 'Sin solicitudes ${verificationTabs[tab]!.toLowerCase()}'
+                  : 'Sin denuncias en este período',
+            ),
+            subtitle: const Text(
+              'Consulta otra pestaña o modifica los filtros disponibles.',
+            ),
+          ),
+        ),
       for (final row in rows)
         Card(
           child: ListTile(
@@ -282,7 +330,10 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
                   ? [
                       itemValue(row['student']?['university']),
                       itemValue(row['student']?['career']),
-                      adminDate(row['createdAt']),
+                      adminState(row['status']),
+                      'Solicitud ${adminDate(row['createdAt'])}',
+                      if (row['reviewedAt'] != null)
+                        'Revisión ${adminDate(row['reviewedAt'])}',
                       if (row['reason'] != null && row['reason'] != '')
                         row['reason'],
                     ].join(' · ')
@@ -413,7 +464,13 @@ class _ComplaintDecisionState extends State<_ComplaintDecision> {
                   labelText: 'Motivo obligatorio',
                 ),
               ),
-              if (error != null) Text(error!),
+              if (error != null)
+                AdminSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(error!)],
+                  ),
+                ),
               if (busy) const LinearProgressIndicator(),
             ],
           ),

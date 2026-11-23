@@ -1,6 +1,7 @@
 const PDFDocument = require('pdfkit');
 const {randomUUID}=require('node:crypto');
 const {check,can,staffRole} = require('./policy.cjs');
+const {auditLabel,safeAuditDetail} = require('./admin_audit.cjs');
 const {normalize} = require('./administration.cjs');
 const {ageFromDob,zodiac,signs} = require('./birth_matches.cjs');
 const {readCatalog,saveCatalog} = require('./admin_catalog.cjs');
@@ -8,14 +9,14 @@ const {readCatalog,saveCatalog} = require('./admin_catalog.cjs');
 const titles = {
  general:'Informe general de MatchU',students:'Estudiantes registrados',universities:'Universidades',
  careers:'Carreras',departments:'Departamentos',gender:'Género',ages:'Edades',categories:'Categorías',
- interests:'Intereses',verifications:'Verificaciones',like:'Likes',pass:'Pass',matches:'Matches',
+ interests:'Intereses',verifications:'Verificaciones',like:'Intereses enviados',pendingInterests:'Intereses pendientes',pass:'PASS',matches:'Matches confirmados',
  conversations:'Conversaciones',messages:'Mensajes',matchRanking:'Ranking de Matches',
  messageRanking:'Ranking de mensajes',complaints:'Denuncias',sanctions:'Suspendidos o bloqueados',
- activity:'Actividad del equipo',zodiac:'Signos zodiacales',hobbies:'Hobbies',likeRanking:'Estudiantes con más Likes recibidos',
- sentLikeRanking:'Estudiantes con más Likes enviados',superlike:'Superlikes',passTimeline:'Pass por mes',verificationTimeline:'Solicitudes por mes',
+ activity:'Actividad del equipo',zodiac:'Signos zodiacales',hobbies:'Hobbies',likeRanking:'Estudiantes con más intereses recibidos',
+ sentLikeRanking:'Estudiantes con más intereses enviados',registrationTimeline:'Registros por mes',activityTimeline:'Actividad de Descubrir y moderación por mes',matchTimeline:'Matches confirmados por mes',interactionComparison:'Interacciones registradas',passTimeline:'Pass por mes',verificationTimeline:'Solicitudes por mes',
  rejectionReasons:'Motivos de rechazo',complaintTimeline:'Denuncias por mes',complaintReasons:'Motivos de denuncia',
  complaintActions:'Medidas aplicadas',conversationParticipation:'Mensajes por participante',
- individualTimeline:'Actividad por fecha',
+ individualTimeline:'Actividad por fecha',accountStates:'Estado de las cuentas',
 };
 const states = {active:'Activa',pending:'Pendiente',rejected:'Rechazada',suspended:'Suspendida',
  approved:'Aprobada',in_review:'En revisión',resolved:'Resuelta',blocked:'Bloqueada'};
@@ -44,13 +45,18 @@ async function read(db,collection,fields) {
   cursor=page.docs.at(-1);
  }
 }
-function dateFilter(b) {
- for (const key of ['from','to']) if (b[key]) {
+const month = value => Number.isFinite(+new Date(value)) && value ? new Date(+new Date(value)-14400000).toISOString().slice(0,7) : null;
+const monthly = rows => group(rows.filter(r=>month(r.date)),r=>month(r.date))
+ .sort((a,b)=>a.label.localeCompare(b.label));
+function dateFilter(b, now = new Date()) {
+ const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/La_Paz'}).format(now);
+ for (const key of ['from','to']) if (b[key] !== undefined && b[key] !== '') {
   check(typeof b[key]==='string' && /^\d{4}-\d{2}-\d{2}$/.test(b[key]),'Fecha inválida.',400);
   const value = new Date(b[key]+'T04:00:00Z');
   check(Number.isFinite(+value) && value.toISOString().slice(0,10)===b[key],'Fecha inválida.',400);
+  check(b[key]<=today,'La fecha no puede ser posterior a hoy.',400);
  }
- check(!b.from || !b.to || b.from<=b.to,'Rango de fechas inválido.',400);
+ check(!b.from || !b.to || b.from<=b.to,'La fecha Desde debe ser anterior o igual a Hasta.',400);
  const start=b.from ? +new Date(b.from+'T04:00:00Z') : -Infinity;
  const end=b.to ? +new Date(b.to+'T04:00:00Z')+86400000 : Infinity;
  return value => (!b.from&&!b.to) || (!!value && +new Date(value)>=start && +new Date(value)<end);
@@ -60,14 +66,14 @@ const rowStatus = (u,p) => {
  if (u.status === 'suspended' && (!u.sanction?.until || +new Date(iso(u.sanction.until)) > Date.now())) return 'suspended';
  return p.verificationStatus === 'approved' ? 'active' : p.verificationStatus === 'rejected' ? 'rejected' : 'pending';
 };
-const actorLabel = i => i.staff.displayName || i.user.displayName || i.user.email || i.uid;
+const actorLabel = i => i.account?.displayName || i.staff.displayName || i.user.displayName || i.user.email || 'Administrador sin nombre registrado';
 
 const statScopes={
  students:['students','gender','ages','universities','careers','departments','interests','hobbies','zodiac'],
  universities:['universities'],careers:['careers'],departments:['departments'],
  verifications:['verifications','rejectionReasons','verificationTimeline'],
  complaints:['complaints','complaintReasons','complaintActions','complaintTimeline'],
- like:['like','superlike','sentLikeRanking','likeRanking'],pass:['pass','passTimeline'],matches:['matches','matchRanking'],
+ like:['sentLikeRanking','likeRanking'],pendingInterests:['pendingInterests'],pass:['pass','passTimeline'],matches:['matches','matchRanking'],
  conversations:['conversations','messages','messageRanking','conversationParticipation'],
  interests:['interests'],hobbies:['hobbies'],zodiac:['zodiac'],
 };
@@ -103,6 +109,7 @@ function createAdminStage2({db,F,media}) {
   const index = rows=>new Map(rows.map(r=>[r.id,r]));
   const pIndex=index(profiles), prefsIndex=index(prefs), universities=index(catalog.universities),
    departments=index(catalog.departments), offerings=index(catalog.offerings), categories=index(catalog.categories), staffIndex=index(staff);
+  const indexUser=index(users);
   const interestLookup=new Map(catalog.interests.flatMap(x=>[x.label,...(x.previousLabels??[])].map(l=>[normalize(l),x])));
   const students=users.filter(u=>!['deleted','deleting'].includes(u.status)).map(u=>{
    const p=pIndex.get(u.id)??{},pref=prefsIndex.get(u.id)??{},selected=(pref.interests??[]).map(l=>interestLookup.get(normalize(l)));
@@ -114,6 +121,7 @@ function createAdminStage2({db,F,media}) {
     unique(Object.keys(university?.locations??{}).map(id=>({id})));
    const offering=offerings.get(universityId+'--'+departmentId);
    const careerId=p.careerId||unique(Object.entries(offering?.careers??{}).filter(([,label])=>normalize(label)===normalize(p.career??p.careerLabel)).map(([id])=>({id})));
+   const status=rowStatus(u,p);
    return {id:u.id,name:[firstName,lastName].filter(Boolean).join(' ')||p.displayName||u.displayName||'Estudiante',
     firstName,lastName,email:u.email??'',age:ageFromDob(u.dob)??p.age??null,gender:p.gender??'',
     departmentId,universityId,careerId,zodiac:zodiac(u.dob),hobbies:pref.hobbies??[],
@@ -125,19 +133,33 @@ function createAdminStage2({db,F,media}) {
     preferences:{hobbies:pref.hobbies??[],intentions:pref.intentions??[],careers:pref.careers??[],gender:pref.gender??'',
      minAge:pref.minAge??null,maxAge:pref.maxAge??null,zodiacSigns:pref.zodiacSigns??[],city:pref.city??null,
      radiusKm:pref.radiusKm??null,locationConsent:pref.locationConsent??null,showBirthday:pref.showBirthday??null,showZodiac:pref.showZodiac??null},
-    status:rowStatus(u,p),date:iso(u.createdAt)};
+    status,accountStatus:['blocked','suspended'].includes(status)?status:'active',date:iso(u.createdAt)};
   });
   const byId=index(students), member=id=>{
    const u=byId.get(id);
    return u ? {id,name:u.name,email:u.email,age:u.age,university:u.university,career:u.career,
     photoId:pIndex.get(id)?.mainPhotoId??pIndex.get(id)?.photos?.[0]?.id??null} : {id,name:'Estudiante no disponible'};
   };
-  const byMatch=new Map();
+  const byMatch=new Map(), messagesByMatch=new Map();
   for(const m of messages) {
    if(!byMatch.has(m.matchId))byMatch.set(m.matchId,[]);
+   if(!messagesByMatch.has(m.matchId))messagesByMatch.set(m.matchId,[]);
+   messagesByMatch.get(m.matchId).push(m);
    byMatch.get(m.matchId).push({uid:m.uid,date:iso(m.createdAt)});
   }
-  const connections=matches.filter(m=>m.members?.length===2).map(m=>{
+  const pairKey = members => JSON.stringify([...members].sort());
+  const canonical = new Map();
+  for (const match of matches.filter(m=>m.members?.length===2 && m.members[0]!==m.members[1])
+   .sort((a,b)=>String(iso(a.createdAt)??'').localeCompare(String(iso(b.createdAt)??'')))){
+   const key=pairKey(match.members), existing=canonical.get(key);
+   if(!existing){canonical.set(key,match);continue;}
+   const previous=byMatch.get(existing.id)??[];
+   previous.push(...(byMatch.get(match.id)??[]));
+   byMatch.set(existing.id,previous);
+   for(const message of messagesByMatch.get(match.id)??[]) message.matchId=existing.id;
+   if(match.active===true && existing.active!==true) canonical.set(key,{...match,id:existing.id,createdAt:existing.createdAt});
+  }
+  const connections=[...canonical.values()].map(m=>{
    const events=(byMatch.get(m.id)??[]).sort(sortDate);
    const first=events.at(-1), prior=events.at(-2);
    return {id:m.id,members:m.members.map(member),date:iso(m.createdAt),active:m.active??null,start:first?.date??null,last:events[0]?.date??iso(m.lastMessageAt),
@@ -145,23 +167,32 @@ function createAdminStage2({db,F,media}) {
     recoveredAt:iso(m.recoveredAt),
     messages:events.length,participation:m.members.map(id=>({id,name:member(id).name,count:events.filter(e=>e.uid===id).length}))};
   });
-  const likesSent=new Map(),likesReceived=new Map();
-  for(const v of votes.filter(v=>v.kind==='like')){
-   likesSent.set(v.uid,(likesSent.get(v.uid)??0)+1);
-   likesReceived.set(v.targetUid,(likesReceived.get(v.targetUid)??0)+1);
+  const isInterest = vote => ['like','superlike'].includes(vote.kind);
+  const latestVotes = new Map();
+  for(const vote of votes.filter(v=>isInterest(v)||v.kind==='pass')){
+   const key=JSON.stringify([vote.uid,vote.targetUid]), previous=latestVotes.get(key);
+   if(!previous||String(iso(previous.createdAt)??'')<=String(iso(vote.createdAt)??''))latestVotes.set(key,vote);
   }
-  const interactions=votes.map(v=>({id:v.id,kind:v.kind,members:[member(v.uid),member(v.targetUid)],date:iso(v.createdAt),
-   ...(v.kind==='like'?{sent:likesSent.get(v.uid),received:likesReceived.get(v.targetUid)}:{})}));
+  const blockedPairs=new Set(blocks.filter(b=>b.active!==false&&b.members?.length===2).map(b=>pairKey(b.members)));
+  const interactions=votes.map(v=>{
+   const pair=pairKey([v.uid,v.targetUid]);
+   const interest=isInterest(v);
+   const pending=interest&&!canonical.has(pair)&&!blockedPairs.has(pair)&&
+    latestVotes.get(JSON.stringify([v.uid,v.targetUid]))===v&&
+    !isInterest(latestVotes.get(JSON.stringify([v.targetUid,v.uid]))??{});
+   return {id:v.id,kind:interest?'like':v.kind,members:[member(v.uid),member(v.targetUid)],date:iso(v.createdAt),
+    ...(interest?{interestStatus:pending?'pending':'sent'}:{})};
+  });
   const reviews=verifications.map(v=>({id:v.id,student:member(v.uid),date:iso(v.createdAt),reviewedAt:iso(v.reviewedAt),status:v.status,reason:v.reason??'',
    reviewer:staffIndex.get(v.reviewerUid)?.displayName??staffIndex.get(v.reviewerUid)?.email??null}));
   const reports=complaints.map(v=>({id:v.id,members:[member(v.reporterUid),member(v.targetUid)],reason:v.reason,
    reasonId:v.reasonId,status:v.status,date:iso(v.createdAt),resolvedAt:iso(v.resolvedAt),details:v.details,
    decision:v.decision??'',reviewerName:v.reviewerName??'',history:v.history??[]}));
-  const activity=[...audit,...security.filter(a=>a.action!=='login_verified'&&a.action!=='logout_requested')]
-   .filter(a=>staffIndex.has(a.actorUid)).map(a=>({id:a.id,actor:a.actorLabel??staffIndex.get(a.actorUid).displayName??staffIndex.get(a.actorUid).email??a.actorUid,
-    action:a.action,reason:a.reason??'',date:iso(a.timestamp)})).sort(sortDate);
+  const activity=[...audit,...security]
+   .filter(a=>staffIndex.has(a.actorUid)).map(a=>({id:a.id,actor:a.actorLabel||staffIndex.get(a.actorUid).displayName||staffIndex.get(a.actorUid).email||indexUser.get(a.actorUid)?.displayName||'Administrador sin nombre registrado',
+    action:auditLabel(a.action),reason:safeAuditDetail(a.action,a.reason),date:iso(a.timestamp)})).sort(sortDate);
   return {catalog,students,byId,member,connections,interactions,reviews,reports,activity,messages,pIndex,prefsIndex,
-   userIndex:index(users),blocks,actions,searches,audit,security,
+   userIndex:indexUser,blocks,actions,searches,audit,security,
    logins:security.filter(e=>e.action==='login_verified').map(e=>({uid:e.actorUid,date:iso(e.timestamp)})).sort(sortDate)};
  }
  function filtered(source,b) {
@@ -175,43 +206,44 @@ function createAdminStage2({db,F,media}) {
   const matches = rows=>rows.filter(r=>period(r.date)&&r.members.some(m=>included.has(m.id))).sort(sortDate);
   const students=source.students.filter(s=>included.has(s.id)&&period(s.date));
   const connections=matches(source.connections), interactions=matches(source.interactions);
-  let conversations=connections.filter(x=>x.messages>0);
-  let messages=source.messages.filter(m=>included.has(m.uid)&&period(iso(m.createdAt)));
-  if(['messages','conversations'].includes(b.type)){
-   const byId=new Map(source.connections.filter(r=>r.members.some(m=>included.has(m.id))).map(r=>[r.id,r]));
-   messages=source.messages.filter(m=>byId.has(m.matchId)&&period(iso(m.createdAt)));
-   const byMatch=new Map();
-   for(const message of messages){
-    if(!byMatch.has(message.matchId))byMatch.set(message.matchId,[]);
-    byMatch.get(message.matchId).push(message);
-   }
-   conversations=[...byMatch].map(([id,events])=>{
-    const match=byId.get(id);
-    return {...match,messages:events.length,participation:match.participation.map(p=>({...p,count:events.filter(m=>m.uid===p.id).length}))};
-   }).sort(sortDate);
+  const relevant=new Map(source.connections.filter(r=>r.members.some(m=>included.has(m.id))).map(r=>[r.id,r]));
+  const messages=source.messages.filter(m=>relevant.has(m.matchId)&&period(iso(m.createdAt)));
+  const byMatch=new Map();
+  for(const message of messages){
+   if(!byMatch.has(message.matchId))byMatch.set(message.matchId,[]);
+   byMatch.get(message.matchId).push(message);
   }
+  const conversations=[...byMatch].map(([id,events])=>{
+   const match=relevant.get(id);
+   return {...match,messages:events.length,participation:match.participation.map(p=>({...p,count:events.filter(m=>m.uid===p.id).length}))};
+  }).sort(sortDate);
   const like=interactions.filter(x=>x.kind==='like'),pass=interactions.filter(x=>x.kind==='pass');
-  const superlikes=interactions.filter(x=>x.kind==='superlike');
+  const pendingInterests=like.filter(x=>x.interestStatus==='pending');
   const moderation=interactions.filter(x=>['block','unblock','unmatch'].includes(x.kind));
   const reviews=source.reviews.filter(r=>included.has(r.student.id)&&period(r.date)&&
    (b.type!=='verifications'||!b.status||r.status===b.status)).sort(sortDate);
   const reports=matches(source.reports).filter(r=>(!b.reasonId||r.reasonId===b.reasonId)&&(b.type!=='complaints'||!b.status||r.status===b.status));
   const sanctions=students.filter(s=>['suspended','blocked'].includes(s.status));
   const activity=source.activity.filter(a=>period(a.date));
-  const messageTotal=conversations.reduce((n,m)=>n+m.messages,0);
+  const messageTotal=messages.length;
+  const conversationMessages=conversations.reduce((n,m)=>n+m.messages,0);
   const cohort=connections.filter(m=>m.messages>0).length;
   const overview={matches:connections.length,withConversation:cohort,withoutConversation:connections.length-cohort,
-   messages:messageTotal,average:conversations.length?messageTotal/conversations.length:0,
+   messages:messageTotal,average:conversations.length?conversationMessages/conversations.length:0,
    percentage:connections.length?100*cohort/connections.length:0};
   const charts={
+   accountStates:group(students,s=>human(s.accountStatus)),
    students:group(students,s=>human(s.status)),universities:group(students,s=>s.university),careers:group(students,s=>s.career),
    departments:group(students,s=>s.department),gender:group(students,s=>s.gender),ages:group(students,s=>s.age),
    interests:group(students,s=>s.interests),zodiac:group(students,s=>s.zodiac),hobbies:group(students,s=>s.hobbies),verifications:group(reviews,r=>human(r.status)),
    like:group(like,r=>r.members[0].name),pass:group(pass,r=>r.members[0].name),
-   superlike:group(superlikes,r=>r.members[0].name),
+   pendingInterests:group(pendingInterests,r=>r.members[0].name),
+   registrationTimeline:monthly(students),activityTimeline:monthly(interactions),matchTimeline:monthly(connections),
+   interactionComparison:[{label:'PASS',count:pass.length},{label:'Intereses enviados',count:like.length},
+    {label:'Matches confirmados',count:connections.length}],
    moderation:group(moderation,r=>({block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]),
    matches:group(connections,m=>m.messages?'Con conversación':'Sin conversación'),
-   conversations:group(conversations,x=>x.date?.slice(0,7)),messages:group(messages,x=>iso(x.createdAt)?.slice(0,7)),
+   conversations:group(conversations,x=>month(x.start)),messages:group(messages,x=>month(iso(x.createdAt))),
    matchRanking:group(connections,r=>r.members.map(m=>m.id)).map(x=>({...x,label:source.member(x.label).name})),
    likeRanking:group(like,r=>r.members[1].id).map(x=>({...x,label:source.member(x.label).name})),
    sentLikeRanking:group(like,r=>r.members[0].id).map(x=>({...x,label:source.member(x.label).name})),
@@ -228,9 +260,9 @@ function createAdminStage2({db,F,media}) {
   for(const [key, choices] of [['verifications',['Pendiente','Aprobada','Rechazada']],['complaints',['Pendiente','En revisión','Resuelta','Rechazada']]]){
    for(const label of choices)if(!charts[key].some(row=>row.label===label))charts[key].push({label,count:0,percent:0});
   }
-  const rows={students,verifications:reviews,like,pass,matches:connections,conversations,moderation,
+  const rows={students,verifications:reviews,like,pendingInterests,pass,matches:connections,conversations,moderation,
    complaints:reports.map(({details,history,...report})=>report),sanctions,activity};
-  const counts=Object.fromEntries(Object.entries(charts).map(([key,chart])=>[key,rows[key]?.length??chart.reduce((n,x)=>n+x.count,0)]));
+  const counts=Object.fromEntries(Object.entries(charts).filter(([key])=>!key.endsWith('Timeline')&&!key.endsWith('Ranking')&&!['interactionComparison','accountStates'].includes(key)).map(([key,chart])=>[key,rows[key]?.length??chart.reduce((n,x)=>n+x.count,0)]));
   for(const key of ['universities','careers','departments','interests','zodiac','hobbies'])counts[key]=charts[key].filter(x=>x.label!=='No registrado').length;
   if(!['departmentId','universityId','careerId','gender','status','categoryId','interestId','from','to'].some(k=>b[k])){
    const {catalog}=source;
@@ -239,7 +271,7 @@ function createAdminStage2({db,F,media}) {
    counts.careers=new Set(catalog.offerings.flatMap(o=>Object.keys(o.careers??{}).map(id=>o.universityId+'--'+id))).size;
    counts.interests=catalog.interests.length;
   }
-  return {overview,counts,charts,rows,superlikes,totalStudents:students.length};
+  return {overview,counts,charts,rows,totalStudents:students.length};
  }
  const page=(rows,b)=>{const start=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;return {items:rows.slice(start,start+25),total:rows.length,next:start+25<rows.length?start+25:null};};
  async function route(path,b,i) {
@@ -248,7 +280,7 @@ function createAdminStage2({db,F,media}) {
   const permission={catalog:'categories',save:'categories',dashboard:'dashboard',interactions:'dashboard',
    detail:'users',detailPdf:'users',detailExport:'users',students:'users',preview:'operationalReports',pdf:'operationalReports',
    statistics:{students:'users',universities:'categories',careers:'categories',departments:'categories',verifications:'verifications',complaints:'reports'}[b.type]??
-    (['like','pass','matches','conversations','interests','hobbies','zodiac'].includes(b.type)?'dashboard':null)}[endpoint];
+    (['like','pendingInterests','pass','matches','conversations','interests','hobbies','zodiac'].includes(b.type)?'dashboard':null)}[endpoint];
   check(permission&&(can(i.staff,permission) || endpoint==='catalog' &&
    ['dashboard','users','operationalReports'].some(p=>can(i.staff,p))),'Permiso administrativo requerido.',403);
   if(endpoint==='save'){const result=await saveCatalog(db,F,i,b);invalidate();return result;}
@@ -275,11 +307,11 @@ function createAdminStage2({db,F,media}) {
    const complaints=related(data.reports);
    const logins=data.logins.filter(e=>e.uid===student.id);
    const p=data.pIndex.get(student.id)??{}, u=data.userIndex.get(student.id), pref=data.prefsIndex.get(student.id);
-   const full={student,votes,matches,complaints,logins};
+   const full={student:{...student,photoId:data.member(student.id).photoId},votes,matches,complaints,logins};
    full.sections=require('./admin_student_detail.cjs').studentSections(data,full,u,p,pref);
-   const dated=full.sections.at(-1).rows.filter(r=>r.label.startsWith('Actividad del '));
+   const dated=full.sections.at(-1).rows.filter(r=>r.label.startsWith('Actividad del ')).sort((a,b)=>a.label.slice(14).split('/').reverse().join('-').localeCompare(b.label.slice(14).split('/').reverse().join('-')));
    const activityTotal=dated.reduce((sum,r)=>sum+Number(r.value),0);
-   full.timeline=dated.map(r=>({label:r.label.slice(14),count:Number(r.value),percent:100*Number(r.value)/activityTotal})).reverse();
+   full.timeline=dated.map(r=>({label:r.label.slice(14),count:Number(r.value),percent:100*Number(r.value)/activityTotal}));
    const exporting=endpoint!=='detail', action=endpoint==='detail'?'student_history_viewed':
     b.preview===true?'report_generated':'report_exported_pdf';
    await db.collection('auditLogs').add({actorUid:i.uid,actorLabel:actorLabel(i),action,
@@ -297,8 +329,8 @@ function createAdminStage2({db,F,media}) {
     }));
     for(const row of rows)row.image=pictures.get(key(row.photo));
    }
-   const bytes=await pdf({title:'Detalle de estudiante',actor:actorLabel(i),date:new Date().toISOString(),filters:[],
-    counts:{},charts:{individualTimeline:full.timeline},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))});
+   const bytes=await pdf({title:'Detalle de estudiante',actor:actorLabel(i),date:new Date().toISOString(),filters:['Estudiante seleccionado'],
+    subject:student,counts:{like:votes.filter(r=>r.kind==='like'&&r.members[0].id===student.id).length,matches:matches.length,conversations:matches.filter(r=>r.messages>0).length},charts:{individualTimeline:full.timeline},sections:Object.fromEntries(full.sections.map(s=>[s.title,s.rows]))});
    return {bytes,contentType:'application/pdf',filename:'MatchU_detalle_estudiante.pdf'};
   }
   const result=filtered(data,endpoint==='interactions'&&['zodiac','hobbies'].includes(b.type)?{...b,query:''}:b);
@@ -315,9 +347,12 @@ function createAdminStage2({db,F,media}) {
    const exact=query?rows.filter(s=>[s.name,s.email,s.firstName,s.lastName].some(value=>normalize(value)===query)):[];
    return {...page(rows,b),exactId:exact.length===1?exact[0].id:query&&rows.length===1?rows[0].id:null};
   }
-  if(endpoint==='dashboard')return {counts:result.counts,charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
+  if(endpoint==='dashboard'){
+   const rankingTotals=Object.fromEntries(['matchRanking','likeRanking','messageRanking'].map(key=>[key,result.charts[key].reduce((total,row)=>total+row.count,0)]));
+   return {counts:{...result.counts,...rankingTotals},charts:result.charts,overview:result.overview,activity:result.rows.activity.slice(0,50)};
+  }
   if(endpoint==='interactions'){
-   check(['like','pass','matches','conversations','zodiac','hobbies','moderation'].includes(b.type),'Consulta inválida.',400);
+   check(['like','pendingInterests','pass','matches','conversations','zodiac','hobbies','moderation'].includes(b.type),'Consulta inválida.',400);
    if(['zodiac','hobbies'].includes(b.type)){
     const options=b.type==='zodiac'?signs:data.catalog.hobbies.map(r=>r.label);
     const query=normalize(b.query);
@@ -325,22 +360,43 @@ function createAdminStage2({db,F,media}) {
      result.charts[b.type].find(row=>row.label===label)??{label,count:0,percent:0});
     return page(rows,b);
    }
-   const rows=b.type==='like'?[...result.rows.like,...result.superlikes].sort(sortDate):result.rows[b.type];
-   return {...page(rows,b),overview:result.overview};
+   const rows=result.rows[b.type];
+   const response=page(rows,b);
+   if(b.type==='like'||b.type==='pendingInterests'){
+    const sent=new Map(), received=new Map();
+    for(const row of result.rows.like){
+     const [from,to]=row.members.map(m=>m.id);
+     sent.set(from,(sent.get(from)??0)+1);
+     received.set(to,(received.get(to)??0)+1);
+    }
+    response.items=response.items.map(row=>({...row,sent:sent.get(row.members[0].id),received:received.get(row.members[1].id)}));
+   }
+   return {...response,overview:result.overview};
   }
-  check(Object.hasOwn(titles,b.type),'Tipo de reporte inválido.',400);
+  check(Object.hasOwn(titles,b.type)&&(b.type==='general'||result.rows[b.type]||result.charts[b.type]),'Tipo de reporte inválido.',400);
+  const {departments,universities,offerings}=data.catalog;
+  const allowedStates={
+   verifications:['pending','approved','rejected'],
+   complaints:['pending','in_review','resolved','rejected'],
+   sanctions:['suspended','blocked'],
+  };
+  if(b.status)check((allowedStates[b.type]??['active','pending','rejected','suspended','blocked']).includes(b.status),'Estado inválido para el reporte seleccionado.',400);
+  if(b.departmentId)check(departments.some(d=>d.id===b.departmentId),'El departamento seleccionado no está disponible.',400);
+  if(b.universityId)check(universities.some(u=>u.id===b.universityId)&&(!b.departmentId||offerings.some(o=>o.universityId===b.universityId&&o.departmentId===b.departmentId)||
+   universities.some(u=>u.id===b.universityId&&Object.hasOwn(u.locations??{},b.departmentId))),'La universidad no está disponible para el departamento seleccionado.',400);
+  if(b.careerId)check(offerings.some(o=>o.universityId===b.universityId&&(!b.departmentId||o.departmentId===b.departmentId)&&Object.hasOwn(o.careers??{},b.careerId)),
+   'La carrera no pertenece a la universidad y el departamento seleccionados.',400);
   const all=b.type==='general', rows=result.rows[b.type]??result.charts[b.type];
   const extra=b.type==='messages'?statScopes.conversations:statScopes[b.type]??[];
   let report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
-   charts:all?result.charts:Object.fromEntries([b.type,...extra].map(key=>[key,result.charts[key]])),items:all?[]:rows,
+   charts:all?result.charts:Object.fromEntries([...new Set([b.type,...extra])].filter(key=>result.charts[key]).map(key=>[key,result.charts[key]])),items:all?[]:rows,
    overview:all||b.type==='messages'?result.overview:null,
-   sections:all?{...result.rows,superlike:result.superlikes}:b.type==='messages'?{conversations:result.rows.conversations}:
-    b.type==='like'?{superlike:result.superlikes}:{},actor:actorLabel(i),date:new Date().toISOString()};
+   sections:all?result.rows:b.type==='messages'?{conversations:result.rows.conversations}:{},actor:actorLabel(i),date:new Date().toISOString()};
   const option=(arr,id)=>arr.find(x=>x.id===id)?.label;
   const labels={departmentId:'Departamento',universityId:'Universidad',careerId:'Carrera',gender:'Género',status:'Estado',
    categoryId:'Categoría',interestId:'Interés',hobby:'Hobby',zodiac:'Signo zodiacal',from:'Desde',to:'Hasta'};
   const names={departmentId:option(data.catalog.departments,b.departmentId),universityId:option(data.catalog.universities,b.universityId),
-   careerId:data.catalog.offerings.find(x=>x.universityId===b.universityId&&x.departmentId===b.departmentId)?.careers?.[b.careerId],
+   careerId:offerings.find(x=>x.universityId===b.universityId&&(!b.departmentId||x.departmentId===b.departmentId)&&Object.hasOwn(x.careers??{},b.careerId))?.careers?.[b.careerId],
    categoryId:option(data.catalog.categories,b.categoryId),interestId:option(data.catalog.interests,b.interestId),status:human(b.status)};
   report.filters=Object.entries(labels).filter(([k])=>b[k]).map(([k,label])=>label+': '+(names[k]??b[k]));
   const log=action=>db.collection('auditLogs').add({actorUid:i.uid,actorLabel:report.actor,action,reason:report.title,
@@ -368,7 +424,7 @@ const time=value=>value?new Date(value).toLocaleString('es-BO',{timeZone:'Americ
 function description(row) {
  if(row.email!==undefined)return [row.name,row.email,row.age===null?'':row.age+' años',row.gender,row.department,row.university,row.career,
   ...(row.categories??[]),...(row.interests??[]),time(row.date),human(row.status)].filter(Boolean).join(' | ');
- if(row.members)return [row.members.map(m=>m.name).join(' / '),row.reason,human(row.status),row.decision,
+ if(row.members)return [row.members.map(m=>m.name).join(' / '),row.reason,human(row.status),row.kind==='like'?(row.interestStatus==='pending'?'Interés pendiente':'Interés enviado'):'',row.decision,
   row.messages===undefined?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' | ');
  if(row.student)return [row.student.name,human(row.status),row.reason,time(row.date)].filter(Boolean).join(' | ');
  if(row.actor)return [row.actor,row.action,row.reason,time(row.date)].filter(Boolean).join(' | ');
@@ -378,24 +434,48 @@ function pdf(report) {
  return new Promise((resolve,reject)=>{
   const doc=new PDFDocument({size:'A4',margin:42,bufferPages:true,info:{Title:report.title,Author:report.actor}});
   const chunks=[];doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);
-  const line=(text,size=10)=>{if(doc.y>746)doc.addPage();doc.fontSize(size).fillColor('#3e243c').text(text);};
+  const ink='#3e243c', accent='#78356f', left=42, bottom=756;
+  const width=doc.page.width-2*left;
+  const ensure=height=>{if(doc.y+height>bottom)doc.addPage();};
+  const line=(text,size=10)=>{ensure(size+7);doc.fontSize(size).fillColor(ink).text(String(text??'No disponible'),left,doc.y,{width});};
+  const heading=label=>{ensure(62);doc.moveDown(.75);doc.font('Helvetica-Bold');line(label,14);doc.font('Helvetica').moveDown(.35);};
   doc.save().translate(42,43).scale(1.1).path('M12 22 C10 20 0 13 0 7 C0 0 8 -2 12 4 C16 -2 24 0 24 7 C24 13 14 20 12 22 Z').fill('#e95d36').restore();
   doc.fontSize(23).fillColor('#e95d36').text('MatchU',76,43);
   doc.x=42;
-  line(report.title,18);line('Fecha y hora: '+time(report.date));line('Administrador: '+report.actor);
+  doc.font('Helvetica-Bold');line(report.title,21);doc.font('Helvetica');
+  line('Emitido el '+time(report.date)+' · '+report.actor);
+  if(report.subject){
+   heading(report.subject.name);
+   line([report.subject.university,report.subject.career,human(report.subject.accountStatus??report.subject.status)].filter(Boolean).join(' · '));
+  }
   line('Filtros: '+(report.filters.join(' · ')||'Todos'));doc.moveDown();
-  for (const [key,count] of Object.entries(report.counts))line(titles[key]+': '+count);
+  const cards=Object.entries(report.counts).filter(([key])=>titles[key]);
+  if(cards.length)heading('Resumen de resultados');
+  const cardWidth=(width-16)/3;
+  for(let i=0;i<cards.length;i+=3){
+   ensure(56);
+   const y=doc.y;
+   cards.slice(i,i+3).forEach(([key,count],index)=>{
+    const x=left+index*(cardWidth+8);
+    doc.roundedRect(x,y,cardWidth,48,7).fill(['#e8daf5','#f5dce9','#ffded1'][index]);
+    doc.font('Helvetica-Bold').fontSize(15).fillColor(accent).text(String(count),x+9,y+6,{width:cardWidth-18});
+    doc.font('Helvetica').fontSize(8.5).fillColor(ink).text(titles[key],x+9,y+25,{width:cardWidth-18});
+   });
+   doc.x=left;doc.y=y+56;
+  }
   if(report.overview)for(const [key,label] of Object.entries({matches:'Total de Matches',withConversation:'Con conversación',withoutConversation:'Sin conversación',messages:'Mensajes',average:'Promedio por conversación',percentage:'Porcentaje con conversación'}))
    line(label+': '+Number(report.overview[key]).toLocaleString('es-BO',{maximumFractionDigits:1})+(key==='percentage'?' %':''));
   for (const [key,rows] of Object.entries(report.charts)) {
-   doc.moveDown();line(titles[key],14);
+   if(!rows?.some(r=>r.count>0))continue;
+   ensure(155);heading(titles[key]);
    const colors=['#087e8b','#a42462','#a85b12','#435bbb','#417047','#8344a2'];
    const total=rows.reduce((sum,r)=>sum+r.count,0);
-   if(total>0&&(key.endsWith('Timeline')||['students','gender','zodiac','verifications','complaints','matches'].includes(key))){
-    if(doc.y>650)doc.addPage();
+   const maxCount=rows.reduce((max,r)=>Math.max(max,r.count),1);
+   if(total>0&&(key.endsWith('Timeline')||['students','accountStates','gender','zodiac','verifications','complaints','matches'].includes(key))){
+    ensure(110);
     const y=doc.y;
     if(key.endsWith('Timeline')){
-     const max=Math.max(...rows.map(r=>r.count));
+     const max=maxCount;
      const points=rows.map((r,i)=>[52+320*(rows.length===1 ? 0.5 : i/(rows.length-1)),y+68-60*r.count/max]);
      doc.moveTo(...points[0]);
      for(const point of points.slice(1))doc.lineTo(...point);
@@ -413,30 +493,33 @@ function pdf(report) {
       }
       doc.closePath().fill(colors[i%colors.length]);angle=next;
      });
+     doc.circle(86,y+35,20).fill('#ffffff');
     }
     doc.y=y+78;doc.x=42;
    }
    for (const [index,row] of rows.entries()) {
     if(doc.y>730)doc.addPage();
     line(description(row));
-    if(row.percent>0)doc.fillColor(colors[index%colors.length]).rect(42,doc.y+2,row.percent*4.5,5).fill();
-    doc.y+=11;
+    const fraction=row.percent===undefined?row.count/maxCount:row.percent/100;
+    if(fraction>0)doc.fillColor(colors[index%colors.length]).rect(left,doc.y+2,Math.min(1,fraction)*width,3).fill();
+    doc.y+=8;
    }
   }
   const tables={...(report.items?.length?{result:report.items}:{}),...report.sections};
   function table(rows, studentTable){
+   let rowIndex=0;
    const columns=studentTable
     ? [{label:'Estudiante',width:153},{label:'Datos académicos',width:165},{label:'Intereses y registro',width:192}]
     : [{label:'Registro',width:165},{label:'Detalle',width:345}];
    function cells(values, header=false, picture=null){
     doc.font(header?'Helvetica-Bold':'Helvetica').fontSize(9);
     const height=Math.max(...values.map((v,n)=>doc.heightOfString(v,{width:columns[n].width-12-(n===0&&picture?38:0)})),picture?34:0)+12;
-    if(doc.y+height>755){doc.addPage();if(!header)cells(columns.map(c=>c.label),true);}
+    if(doc.y+height>bottom){doc.addPage();if(!header)cells(columns.map(c=>c.label),true);}
     const y=doc.y;
     let x=42;
     for(let n=0;n<columns.length;n++){
      const {width}=columns[n];
-     doc.rect(x,y,width,height).fillAndStroke(header?'#f9e5df':'#ffffff','#e0d1df');
+     doc.rect(x,y,width,height).fillAndStroke(header?'#e8daf5':rowIndex%2===0?'#ffffff':'#fcf7fa','#e0d1df');
      if(n===0&&picture){try{doc.image(picture,x+6,y+6,{fit:[34,34]});}catch{}}
      const inset=n===0&&picture?38:0;
      doc.fillColor('#3e243c').text(values[n],x+6+inset,y+6,{width:width-12-inset});
@@ -452,22 +535,60 @@ function pdf(report) {
      [...[row.categories?.join(', '),row.interests?.join(', ')].filter(Boolean),human(row.status),time(row.date)].join('\n'),
     ]:[
      row.members?.map(m=>m.name).join(' / ')??row.student?.name??row.actor??row.label??row.name??'Registro',
-     row.value??(row.members?[human(row.status),row.reason,row.decision,row.messages==null?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' · '):
+     row.value??(row.members?[human(row.status),row.kind==='like'?(row.interestStatus==='pending'?'Interés pendiente':'Interés enviado'):'',row.reason,row.decision,row.messages==null?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' · '):
       row.student?[human(row.status),row.reason,time(row.date)].filter(Boolean).join(' · '):
        row.actor?[row.action,row.reason,time(row.date)].filter(Boolean).join(' · '):
         row.count==null?description(row):row.count+(row.percent===undefined?'':' · '+row.percent.toFixed(1)+' %')),
     ];
-    cells(values,false,row.image);
+    let remaining=values.map(value=>String(value??'No disponible'));
+    let picture=row.image;
+    do {
+     doc.font('Helvetica').fontSize(9);
+     const cellWidth=index=>columns[index].width-12-(index===0&&picture?38:0);
+     const height=Math.max(...remaining.map((value,index)=>doc.heightOfString(value,{width:cellWidth(index)})),picture?34:0);
+     const available=bottom-doc.y-12;
+     if(height<=available){
+      cells(remaining,false,picture);
+      break;
+     }
+     if((height<650 && doc.y>85) || available<90){
+      doc.addPage();
+      cells(columns.map(c=>c.label),true);
+      continue;
+     }
+     const ends=remaining.map((value,index)=>{
+      const width=cellWidth(index);
+      if(doc.heightOfString(value,{width})<=available)return value.length;
+      let low=1, high=value.length;
+      while(low+1<high){
+       const mid=Math.floor((low+high)/2);
+       if(doc.heightOfString(value.slice(0,mid),{width})<=available)low=mid;
+       else high=mid;
+      }
+      const space=value.lastIndexOf(' ',low);
+      return space>low*.8?space:low;
+     });
+     cells(remaining.map((value,index)=>value.slice(0,ends[index])),false,picture);
+     remaining=remaining.map((value,index)=>value.slice(ends[index]).trimStart());
+     picture=null;
+     doc.addPage();
+     cells(columns.map(c=>c.label),true);
+    }while(remaining.some(Boolean));
+    rowIndex++;
    }
   }
   for (const [key,rows] of Object.entries(tables)) {
    if(!rows.length)continue;
-   doc.moveDown();line(titles[key]??(key==='result'?'Resultados':key),14);
+   heading(titles[key]??(key==='result'?'Resultados':key));
    table(rows,rows.every(row=>row.email!==undefined));
   }
+  if(!Object.values(tables).some(rows=>rows.length)&&!Object.values(report.charts).some(rows=>rows?.some(r=>r.count>0)))line('No hay registros con estos filtros.');
   const {count}=doc.bufferedPageRange();
   for(let page=0;page<count;page++){
-   doc.switchToPage(page);doc.fontSize(9).fillColor('#3e243c').text('Página '+(page+1)+' de '+count,42,782,{width:511,align:'right',lineBreak:false});
+   doc.switchToPage(page);
+   doc.moveTo(left,774).lineTo(left+width,774).strokeColor('#e0d1df').lineWidth(1).stroke();
+   doc.fontSize(9).fillColor(ink).text('MatchU',left,782,{lineBreak:false});
+   doc.text('Página '+(page+1)+' de '+count,left,782,{width,align:'right',lineBreak:false});
   }
   doc.end();
  });

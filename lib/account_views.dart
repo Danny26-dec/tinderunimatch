@@ -2,6 +2,7 @@ import 'match_visuals.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -32,6 +33,19 @@ class _AccountViewsState extends State<AccountViews> {
   late Future<Map<String, dynamic>> session;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? staffChanges;
   String? staffSignature;
+  Future<Uint8List?>? adminPhoto;
+
+  Future<Uint8List?> loadAdminPhoto() async {
+    final photos = await Backend.call('/media/photos');
+    final items = (photos['items'] as List? ?? []).whereType<Map>();
+    if (items.isEmpty) return null;
+    final photo = items.firstWhere(
+      (item) => item['main'] == true,
+      orElse: () => items.first,
+    );
+    return Backend.image('/media/photo-bytes', {'id': photo['id']});
+  }
+
   Future<Map<String, dynamic>> monitoredRefresh() {
     final result = refresh();
     result.ignore();
@@ -159,6 +173,10 @@ class _AccountViewsState extends State<AccountViews> {
                     superadmin:
                         s.data!['fullAdministration'] == true ||
                         s.data!['role'] == 'superadministrador',
+                    adminName:
+                        s.data!['adminName'] as String? ??
+                        widget.user.displayName,
+                    adminPhoto: adminPhoto ??= loadAdminPhoto(),
                     permissions: Set<String>.from(s.data!['permissions'] ?? []),
                   ),
           ),

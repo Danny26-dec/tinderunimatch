@@ -63,12 +63,14 @@ test('Usuarios, Dashboard y Reportes combinan filtros sobre la misma fuente',asy
  assert.equal(pdf.contentType,'application/pdf');
  assert.equal(pdf.bytes.subarray(0,5).toString(),'%PDF-');
  const general=await call('preview',{type:'general'});
- assert.ok(general.sections.activity.some(row=>row.action==='report_exported_pdf'));
+ assert.ok(general.sections.activity.some(row=>row.action==='Exportó un reporte en PDF'));
  assert.equal(general.charts.matches.length,2);
 });
 
 test('Universidades e Interacciones conservan identificadores y hacen visible el nuevo catálogo',async()=>{
- const university=await call('save',{type:'university',label:'Universidad exclusiva QA',acronym:'UQA',departmentId:'cochabamba'});
+ const suffix=nonce().slice(0,8);
+ const categoryLabel='Categoría de QA '+suffix, interestLabel='Interés de QA '+suffix, updatedInterest='Interés corregido de QA '+suffix;
+ const university=await call('save',{type:'university',label:'Universidad exclusiva QA '+suffix,acronym:'U'+suffix,departmentId:'cochabamba'});
  const course=await call('save',{type:'career',label:'Computación de QA',departmentId:'cochabamba',universityId:university.id});
  await call('save',{type:'career',id:course.id,label:'Ingeniería de QA',departmentId:'cochabamba',universityId:university.id});
  const selection=await db.runTransaction(tx=>academicSelection(tx,db,{
@@ -77,16 +79,16 @@ test('Universidades e Interacciones conservan identificadores y hacen visible el
  assert.equal(selection.career,'Ingeniería de QA');
  assert.equal(selection.careerId,course.id);
  await assert.rejects(()=>call('save',{type:'career',label:'Ingeniería de QA',departmentId:'cochabamba',universityId:university.id}),{status:409});
- const category=await call('save',{type:'category',label:'Categoría de QA'});
- const interest=await call('save',{type:'interest',categoryId:category.id,label:'Interés de QA'});
- await db.doc('preferences/'+a.uid).set({interests:['Interés de QA']});
- await call('save',{type:'interest',id:interest.id,categoryId:category.id,label:'Interés corregido de QA'});
+ const category=await call('save',{type:'category',label:categoryLabel});
+ const interest=await call('save',{type:'interest',categoryId:category.id,label:interestLabel});
+ await db.doc('preferences/'+a.uid).set({interests:[interestLabel]});
+ await call('save',{type:'interest',id:interest.id,categoryId:category.id,label:updatedInterest});
  const catalog=await call('catalog');
  assert.ok(catalog.interests.find(row=>row.id===interest.id&&row.categoryId===category.id));
  assert.ok(catalog.universities.find(row=>row.id==='univalle'));
  const detail=await call('detail',{uid:a.uid});
- assert.deepEqual(detail.student.interests,['Interés corregido de QA']);
- assert.deepEqual(detail.student.categories,['Categoría de QA']);
+ assert.deepEqual(detail.student.interests,[updatedInterest]);
+ assert.deepEqual(detail.student.categories,[categoryLabel]);
 });
 
 test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido privado',async()=>{
@@ -100,6 +102,23 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
  assert.equal(chat.items[0].last,'2026-05-17T14:30:02.000Z');
  assert.ok(!JSON.stringify(chat).includes('CHAT PRIVADO QA'));
  assert.equal((await call('interactions',{type:'matches',from:'2026-05-18'})).total,0);
+ assert.equal((await call('interactions',{type:'pendingInterests'})).total,0);
+ const batch=db.batch();
+ batch.set(db.doc('interactionEvents/stage2-qa-historical'),{uid:c.uid,targetUid:b.uid,kind:'superlike',createdAt:date});
+ batch.set(db.doc('matches/stage2-qa-duplicate'),{members:[b.uid,a.uid],createdAt:date});
+ await batch.commit();stage.invalidate();
+ try{
+  const pending=await call('interactions',{type:'pendingInterests'});
+  assert.equal(pending.total,1);
+  assert.equal(pending.items[0].kind,'like');
+  assert.equal(pending.items[0].interestStatus,'pending');
+  assert.equal((await call('interactions',{type:'matches'})).total,2);
+ }finally{
+  const cleanup=db.batch();
+  cleanup.delete(db.doc('interactionEvents/stage2-qa-historical'));
+  cleanup.delete(db.doc('matches/stage2-qa-duplicate'));
+  await cleanup.commit();stage.invalidate();
+ }
 });
 
 test('Detalle y PDF de estudiante reúnen el historial real con secciones vacías explícitas',async()=>{
@@ -112,13 +131,13 @@ test('Detalle y PDF de estudiante reúnen el historial real con secciones vacía
  const sections=Object.fromEntries(detail.sections.map(section=>[section.title,section.rows]));
  assert.equal(Object.keys(sections).length,17);
  assert.ok(sections['DATOS PERSONALES'].some(r=>r.label==='Fecha de nacimiento'&&r.value==='01/01/2000'));
- assert.ok(sections['LIKES ENVIADOS'].some(r=>r.value.includes(b.uid+'@example.test')));
- assert.equal(sections['LIKES RECIBIDOS'][0].value,'No tiene Likes recibidos.');
+ assert.ok(sections['INTERESES ENVIADOS'].some(r=>r.value.includes(b.uid+'@example.test')));
+ assert.equal(sections['INTERESES RECIBIDOS'][0].value,'No tiene intereses recibidos.');
  assert.ok(!JSON.stringify(sections).includes('CHAT PRIVADO QA'));
- assert.ok(sections['MATCHES'].some(r=>r.value.includes('Like enviado')));
+ assert.ok(sections['MATCHES CONFIRMADOS'].some(r=>r.value.includes('Interés enviado')));
  assert.ok(sections['MENSAJES Y CONVERSACIONES'].some(r=>r.value.includes('50.0 %')));
  const inactive=await call('detail',{uid:admin.uid});
- assert.equal(inactive.sections.find(s=>s.title==='MATCHES').rows[0].value,'No tiene Matches.');
+ assert.equal(inactive.sections.find(s=>s.title==='MATCHES CONFIRMADOS').rows[0].value,'No tiene Matches.');
  const stats=await call('statistics',{type:'like'});
  assert.equal(stats.counts.like,1);
  assert.equal(stats.charts.sentLikeRanking[0].label,'Ana Flores');
@@ -144,4 +163,16 @@ test('Denuncias registran revisión y sanción temporal idempotente con historia
  assert.deepEqual(resolved.items[0].history.map(h=>h.action),['review','temporary']);
  stage.invalidate();
  assert.equal((await call('dashboard')).counts.sanctions,1);
+});
+
+test('Todos los tipos de informe disponibles generan una vista previa y un PDF',async()=>{
+ const types=['general','students','universities','careers','departments','gender','interests','zodiac','hobbies',
+  'verifications','like','pendingInterests','pass','matches','messages','complaints','sanctions'];
+ for(const type of types){
+  const preview=await call('preview',{type});
+  assert.ok(preview.title && preview.snapshotId,type);
+  const result=await call('pdf',{type,snapshotId:preview.snapshotId});
+  assert.equal(result.contentType,'application/pdf',type);
+  assert.equal(result.bytes.subarray(0,5).toString(),'%PDF-',type);
+ }
 });

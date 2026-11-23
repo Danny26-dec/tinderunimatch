@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'admin_catalog_page.dart';
@@ -41,9 +43,10 @@ const _academic = {
   'department': 'Departamentos',
 };
 const _interactions = {
-  'like': 'Like',
-  'pass': 'Pass',
-  'matches': 'Match',
+  'like': 'Intereses enviados',
+  'pendingInterests': 'Intereses pendientes',
+  'pass': 'PASS',
+  'matches': 'Matches confirmados',
   'conversations': 'Mensajes',
   'moderation': 'Bloqueos y Matches eliminados',
   'interest': 'Intereses',
@@ -58,7 +61,11 @@ class AdminPanel extends StatefulWidget {
     this.permissions = const {},
     this.request = Backend.call,
     this.logout,
+    this.adminName,
+    this.adminPhoto,
   });
+  final String? adminName;
+  final Future<Uint8List?>? adminPhoto;
   final AdminRequest request;
   final bool superadmin;
   final Set<String> permissions;
@@ -246,28 +253,8 @@ class _AdminPanelState extends State<AdminPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(8, 8, 4, 16),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.favorite,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'MatchU',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          identity(),
+          const Divider(height: 24),
           for (var n = 0; n < adminModules.length; n++)
             ListTile(
               selected: n == selected,
@@ -297,6 +284,48 @@ class _AdminPanelState extends State<AdminPanel> {
       ),
     ),
   );
+
+  Widget identity({bool compact = false}) {
+    final name = widget.adminName?.trim();
+    final avatar = FutureBuilder<Uint8List?>(
+      future: widget.adminPhoto,
+      builder: (context, snapshot) => CircleAvatar(
+        radius: compact ? 21 : 36,
+        foregroundImage: snapshot.data == null
+            ? null
+            : MemoryImage(snapshot.data!),
+        child: const Icon(
+          Icons.person_outline,
+          semanticLabel: 'Fotografía de perfil',
+        ),
+      ),
+    );
+    final label = Column(
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        if (name != null && name.isNotEmpty)
+          Text(
+            name,
+            textAlign: compact ? TextAlign.start : TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        const Text('Administrador'),
+      ],
+    );
+    return AdminSurface(
+      child: compact
+          ? Row(
+              children: [
+                avatar,
+                const SizedBox(width: 12),
+                Expanded(child: label),
+              ],
+            )
+          : Column(children: [avatar, const SizedBox(height: 10), label]),
+    );
+  }
 
   Widget compactNavigation() => Row(
     children: [
@@ -333,7 +362,11 @@ class _AdminPanelState extends State<AdminPanel> {
       final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!wide) ...[const SizedBox(height: 8), compactNavigation()],
+          if (!wide) ...[
+            identity(compact: true),
+            const SizedBox(height: 8),
+            compactNavigation(),
+          ],
           const SizedBox(height: 12),
           module(),
         ],
