@@ -118,8 +118,8 @@ List<Color> matchActionColors(BuildContext context) =>
     MatchColors.actions(Theme.of(context).brightness == Brightness.dark);
 
 class MatchBrand extends StatelessWidget {
-  const MatchBrand({super.key, this.compact = false, this.campus = false});
-  final bool compact, campus;
+  const MatchBrand({super.key, this.compact = false});
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final side = compact ? 38.0 : 46.0;
@@ -165,9 +165,7 @@ class MatchBrand extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                campus
-                    ? 'TU CAMPUS. TU GENTE. TU HISTORIA.'
-                    : 'CONEXIONES UNIVERSITARIAS',
+                'CONEXIONES UNIVERSITARIAS',
                 maxLines: 2,
                 style: TextStyle(
                   fontSize: compact ? 8 : 9,
@@ -255,211 +253,257 @@ class GradientAction extends StatelessWidget {
   );
 }
 
+class MatchWordmark extends StatelessWidget {
+  const MatchWordmark({super.key, this.size = 32, this.onDark = false});
+
+  final double size;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = onDark ? MatchColors.white : theme.colorScheme.onSurface;
+    final accent = onDark || theme.brightness == Brightness.dark
+        ? MatchColors.luminous
+        : MatchColors.rose;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.favorite_border_rounded, color: accent, size: size * 1.2),
+        SizedBox(width: size * .22),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Match',
+                  style: TextStyle(color: ink),
+                ),
+                TextSpan(
+                  text: 'U',
+                  style: TextStyle(color: accent),
+                ),
+              ],
+            ),
+            semanticsLabel: 'MatchU',
+            style: TextStyle(
+              fontSize: size,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -size * .045,
+              height: 1.05,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class MatchWaves extends StatelessWidget {
+  const MatchWaves({super.key, required this.child, this.intensity = .25});
+
+  final Widget child;
+  final double intensity;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _MatchWavesPainter(intensity), child: child);
+}
+
+class _MatchWavesPainter extends CustomPainter {
+  const _MatchWavesPainter(this.intensity);
+
+  final double intensity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final depth = math.min(h * .52, 132.0);
+    final wave = Path()
+      ..moveTo(0, h - depth)
+      ..cubicTo(
+        w * .31,
+        h - depth * .04,
+        w * .40,
+        h - depth * 1.08,
+        w * .72,
+        h - depth * .44,
+      )
+      ..quadraticBezierTo(w * .90, h, w, h - depth * .54)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      wave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            MatchColors.rose.withValues(alpha: intensity),
+            MatchColors.nightPurple.withValues(alpha: intensity * .66),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    final ribbon = Path()
+      ..moveTo(0, h - depth * .60)
+      ..cubicTo(
+        w * .33,
+        h - depth * .03,
+        w * .52,
+        h + depth * .13,
+        w,
+        h - depth * .64,
+      )
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      ribbon,
+      Paint()..color = MatchColors.nightRose.withValues(alpha: intensity * .54),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MatchWavesPainter oldDelegate) =>
+      oldDelegate.intensity != intensity;
+}
+
 class MatchAuthShell extends StatelessWidget {
   const MatchAuthShell({super.key, required this.child, this.showIntro = true});
   final Widget child;
   final bool showIntro;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final theme = Theme.of(context);
+      final dark = theme.brightness == Brightness.dark;
       final wide = showIntro && box.maxWidth >= 820;
-      final short = !wide && box.maxHeight < 650;
       final padding = EdgeInsets.symmetric(
-        horizontal: wide ? 32 : 16,
-        vertical: short ? 12 : 20,
+        horizontal: wide ? 36 : 14,
+        vertical: wide ? 28 : 16,
       );
-      final intro = Column(
-        crossAxisAlignment: wide
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          const MatchBrand(campus: true),
-          if (showIntro) ...[
-            SizedBox(
-              height: wide
-                  ? 25
-                  : short
-                  ? 10
-                  : 14,
-            ),
-            Text(
-              'Conecta con alguien\nque te entienda.',
-              textAlign: wide ? TextAlign.start : TextAlign.center,
-              style: theme.textTheme.headlineLarge?.copyWith(
-                fontSize: wide
-                    ? 44
-                    : short
-                    ? 25
-                    : 28,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
-              textAlign: wide ? TextAlign.start : TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-          if (wide) ...[
-            const SizedBox(height: 18),
-            const SizedBox(width: 254, child: CampusCards()),
-          ],
-        ],
+      final art = Image.asset(
+        'assets/matchu-campus.png',
+        height: wide ? 245 : 118,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
       );
-      final form = Card(
-        margin: EdgeInsets.zero,
-        elevation: 5,
-        shadowColor: theme.colorScheme.shadow.withValues(alpha: .16),
-        child: Padding(padding: EdgeInsets.all(wide ? 26 : 18), child: child),
-      );
-      return SingleChildScrollView(
-        padding: padding,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: box.hasBoundedHeight
-                ? math.max(0, box.maxHeight - padding.vertical)
-                : 0,
+      final form = Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(wide ? 30 : 20),
+        decoration: BoxDecoration(
+          color: dark ? MatchColors.nightSurface : MatchColors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: (dark ? MatchColors.luminous : MatchColors.selected)
+                .withValues(alpha: dark ? .34 : .15),
           ),
-          child: Center(
+          boxShadow: [
+            BoxShadow(
+              color: MatchColors.selected.withValues(alpha: dark ? .23 : .13),
+              blurRadius: 36,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: MatchWordmark(size: 36)),
+            const SizedBox(height: 22),
+            child,
+          ],
+        ),
+      );
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(-.85, -.65),
+            radius: 1.55,
+            colors: dark
+                ? const [
+                    MatchColors.nightCard,
+                    MatchColors.night,
+                    MatchColors.night,
+                  ]
+                : const [
+                    MatchColors.pink,
+                    MatchColors.white,
+                    MatchColors.lilac,
+                  ],
+          ),
+        ),
+        child: MatchWaves(
+          intensity: dark ? .45 : .26,
+          child: SingleChildScrollView(
+            padding: padding,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 904 : 440),
-              child: wide
-                  ? Row(
-                      children: [
-                        Expanded(child: intro),
-                        const SizedBox(width: 36),
-                        Expanded(child: form),
-                      ],
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        intro,
-                        SizedBox(height: short ? 12 : 18),
-                        form,
-                      ],
-                    ),
+              constraints: BoxConstraints(
+                minHeight: box.hasBoundedHeight
+                    ? math.max(0, box.maxHeight - padding.vertical)
+                    : 0,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: wide ? 1090 : 440),
+                  child: wide
+                      ? Row(
+                          children: [
+                            Expanded(
+                              flex: 11,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 18,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (!dark) ...[
+                                      const MatchWordmark(size: 46),
+                                      const SizedBox(height: 23),
+                                    ],
+                                    Text(
+                                      'Conecta con alguien\nque te entienda.',
+                                      style: theme.textTheme.headlineLarge
+                                          ?.copyWith(
+                                            fontSize: 48,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -1.7,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
+                                      style: theme.textTheme.bodyLarge,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Center(child: art),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 40),
+                            Expanded(flex: 10, child: form),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            form,
+                            if (showIntro) ...[const SizedBox(height: 10), art],
+                          ],
+                        ),
+                ),
+              ),
             ),
           ),
         ),
       );
     },
   );
-}
-
-class CampusCards extends StatelessWidget {
-  const CampusCards({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final base = dark ? MatchColors.nightSurface : MatchColors.white;
-    Widget card(IconData icon, {required bool front}) => Container(
-      width: 88,
-      height: 116,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: base,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                gradient: LinearGradient(
-                  colors: front
-                      ? matchActionColors(context)
-                      : dark
-                      ? const [MatchColors.nightCard, MatchColors.plum]
-                      : const [MatchColors.lilac, MatchColors.pink],
-                ),
-              ),
-              child: Center(
-                child: Icon(
-                  icon,
-                  size: front ? 43 : 37,
-                  color: front
-                      ? MatchColors.white
-                      : dark
-                      ? MatchColors.luminous
-                      : MatchColors.rose,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: 46,
-            height: 4,
-            decoration: BoxDecoration(
-              color: dark ? MatchColors.nightCard : MatchColors.pink,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            width: 31,
-            height: 4,
-            decoration: BoxDecoration(
-              color: dark ? MatchColors.nightCard : MatchColors.pink,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ],
-      ),
-    );
-    return SizedBox(
-      height: 140,
-      child: Center(
-        child: SizedBox(
-          width: 270,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 60,
-                top: 22,
-                child: Transform.rotate(
-                  angle: -0.22,
-                  child: card(Icons.school_outlined, front: false),
-                ),
-              ),
-              Positioned(
-                right: 60,
-                top: 7,
-                child: Transform.rotate(
-                  angle: 0.16,
-                  child: card(Icons.favorite_rounded, front: true),
-                ),
-              ),
-              Positioned(
-                left: 15,
-                top: 40,
-                child: Icon(
-                  Icons.auto_awesome,
-                  size: 21,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              Positioned(
-                right: 8,
-                bottom: 22,
-                child: Icon(
-                  Icons.favorite,
-                  size: 22,
-                  color: (dark ? MatchColors.luminous : MatchColors.rose)
-                      .withValues(alpha: 0.55),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Intrinsic-width option button; the arrow stays next to the selected label.

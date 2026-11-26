@@ -263,7 +263,15 @@ class _AreaPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         area,
-        Paint()..color = colors[index].withValues(alpha: .10),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              colors[index].withValues(alpha: .34),
+              colors[index].withValues(alpha: .03),
+            ],
+          ).createShader(Rect.fromLTRB(left, top, left + width, bottom)),
       );
     }
     for (final (index, series) in values.indexed) {

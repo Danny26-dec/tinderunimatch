@@ -86,9 +86,9 @@ void main() {
           );
           expect(
             find.text('Conecta con alguien\nque te entienda.'),
-            findsOneWidget,
+            width >= 820 ? findsOneWidget : findsNothing,
           );
-          expect(find.text('MatchU'), findsOneWidget);
+          expect(find.byType(MatchWordmark), findsWidgets);
           await tester.ensureVisible(find.text('Iniciar sesión'));
           await tester.tap(find.text('Iniciar sesión'));
           expect(submitted, true);

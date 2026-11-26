@@ -153,35 +153,71 @@ class _AdminPanelState extends State<AdminPanel> {
     }
     final hasCatalogError =
         [1, 2, 4, 6].contains(selected) && catalogError != null;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AdminSurface(
-          accent: selected,
-          child: Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: dark
+                    ? const [MatchColors.nightCard, MatchColors.plum]
+                    : const [
+                        MatchColors.white,
+                        MatchColors.pink,
+                        MatchColors.lilac,
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: MatchWaves(
+              intensity: dark ? .25 : .1,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 17,
+                  vertical: 14,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(
-                    _icons[selected],
-                    size: 19,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                child: Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: dark ? MatchColors.night : MatchColors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Icon(
+                          _icons[selected],
+                          size: 22,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            adminModules[selected],
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                          if (selected == 0)
+                            Text(
+                              'Panel de control y análisis de MatchU',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  adminModules[selected],
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -276,70 +312,122 @@ class _AdminPanelState extends State<AdminPanel> {
   }
 
   Widget menu() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            identity(),
-            const Divider(height: 20),
-            for (var n = 0; n < adminModules.length; n++)
-              ListTile(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final links = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: MatchWordmark(size: 28, onDark: true),
+            ),
+          ),
+          const SizedBox(height: 16),
+          identity(),
+          const Divider(color: Color(0x44FFFFFF), height: 23),
+          for (var n = 0; n < adminModules.length; n++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: ListTile(
                 selected: n == selected,
                 enabled: allowed(n),
                 dense: true,
-                visualDensity: VisualDensity.compact,
-                selectedTileColor: colors.primaryContainer,
-                selectedColor: colors.onPrimaryContainer,
-                iconColor: colors.onSurface,
-                textColor: colors.onSurface,
-                horizontalTitleGap: 8,
+                selectedTileColor: dark
+                    ? MatchColors.selected
+                    : MatchColors.rose,
+                selectedColor: MatchColors.white,
+                iconColor: MatchColors.darkText,
+                textColor: MatchColors.darkText,
+                horizontalTitleGap: 10,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
                 leading: Icon(_icons[n], size: 19),
-                title: Text(adminModules[n]),
+                title: Text(
+                  adminModules[n],
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 onTap: () => setState(() => selected = n),
               ),
-            const Divider(height: 22),
-            ListTile(
-              dense: true,
-              horizontalTitleGap: 8,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              tileColor: MatchColors.sessionExit(
-                theme.brightness == Brightness.dark,
-              ),
-              textColor: MatchColors.onSelected,
-              iconColor: MatchColors.onSelected,
-              leading: const Icon(Icons.logout_rounded, size: 18),
-              title: const Text('Cerrar sesión'),
-              onTap: logout,
             ),
-          ],
+        ],
+      ),
+    );
+    final exit = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+      child: ListTile(
+        dense: true,
+        horizontalTitleGap: 8,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: MatchColors.luminous.withValues(alpha: .45)),
+        ),
+        tileColor: MatchColors.sessionExit(dark),
+        textColor: MatchColors.onSelected,
+        iconColor: MatchColors.onSelected,
+        leading: const Icon(Icons.logout_rounded, size: 18),
+        title: const Text('Cerrar sesión'),
+        onTap: logout,
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(17),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: dark
+                ? const [
+                    MatchColors.night,
+                    MatchColors.nightCard,
+                    MatchColors.plum,
+                  ]
+                : const [
+                    MatchColors.plum,
+                    MatchColors.selected,
+                    MatchColors.rose,
+                  ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: MatchWaves(
+          intensity: .45,
+          child: Material(
+            color: Colors.transparent,
+            child: LayoutBuilder(
+              builder: (context, box) =>
+                  box.hasBoundedHeight && box.maxHeight >= 430
+                  ? Column(
+                      children: [
+                        Expanded(child: SingleChildScrollView(child: links)),
+                        exit,
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      child: Column(children: [links, exit]),
+                    ),
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget identity({bool compact = false}) {
+    final theme = Theme.of(context);
     final name = widget.adminName?.trim();
+    final ink = compact ? theme.colorScheme.onSurface : MatchColors.white;
     final avatar = FutureBuilder<Uint8List?>(
       future: widget.adminPhoto,
       builder: (context, snapshot) => CircleAvatar(
         radius: compact ? 21 : 24,
+        backgroundColor: MatchColors.selected,
+        foregroundColor: MatchColors.white,
         foregroundImage: snapshot.data == null
             ? null
             : MemoryImage(snapshot.data!),
@@ -349,24 +437,37 @@ class _AdminPanelState extends State<AdminPanel> {
         ),
       ),
     );
-    final label = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final row = Row(
       children: [
-        if (name != null && name.isNotEmpty)
-          Text(name, style: Theme.of(context).textTheme.titleSmall),
-        Text('Administrador', style: Theme.of(context).textTheme.bodySmall),
+        avatar,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (name != null && name.isNotEmpty)
+                Text(
+                  name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              Text(
+                'Administrador',
+                style: theme.textTheme.bodySmall?.copyWith(color: ink),
+              ),
+            ],
+          ),
+        ),
       ],
     );
-    return AdminSurface(
-      accent: 2,
-      child: Row(
-        children: [
-          avatar,
-          const SizedBox(width: 10),
-          Expanded(child: label),
-        ],
-      ),
-    );
+    return compact
+        ? AdminSurface(accent: 2, child: row)
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: row,
+          );
   }
 
   Widget compactNavigation() => Row(
@@ -430,7 +531,13 @@ class _AdminPanelState extends State<AdminPanel> {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: 212, child: menu()),
+                      SizedBox(
+                        width: 220,
+                        height: bounded
+                            ? (c.maxHeight - 18).clamp(0.0, double.infinity)
+                            : null,
+                        child: menu(),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: bounded

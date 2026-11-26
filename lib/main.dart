@@ -196,7 +196,11 @@ class _AccessPageState extends State<AccessPage> {
   );
   Widget button(String text, VoidCallback callback) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
-    child: GradientAction(text: text, onPressed: busy ? null : callback),
+    child: GradientAction(
+      text: text,
+      icon: text == 'Iniciar sesión' ? Icons.login_rounded : null,
+      onPressed: busy ? null : callback,
+    ),
   );
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -204,10 +208,9 @@ class _AccessPageState extends State<AccessPage> {
       toolbarHeight: 76,
       title: FirebaseAuth.instance.currentUser?.emailVerified == true
           ? const MatchBrand(compact: true)
-          : const Text(
-              'Bienvenido',
-              style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
-            ),
+          : MediaQuery.sizeOf(context).width >= 820
+          ? const MatchWordmark(size: 27)
+          : null,
       actions: [
         if (FirebaseAuth.instance.currentUser?.emailVerified == true)
           NotificationBell(
@@ -350,6 +353,7 @@ class _AccessPageState extends State<AccessPage> {
                         ? 'Recupera tu contraseña'
                         : 'Inicia sesión',
                     style: Theme.of(context).textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -361,6 +365,7 @@ class _AccessPageState extends State<AccessPage> {
                         ? 'Te enviaremos un enlace para volver a tu cuenta.'
                         : 'Qué bonito volver a encontrarte.',
                     style: Theme.of(context).textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 18),
                   if (signed) ...[
@@ -426,6 +431,11 @@ class _AccessPageState extends State<AccessPage> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .error,
+                          ),
                           onPressed: busy ? null : () => navigate('reset'),
                           child: const Text('¿Olvidaste tu contraseña?'),
                         ),
@@ -460,11 +470,16 @@ class _AccessPageState extends State<AccessPage> {
                         );
                       },
                     ),
-                    if (page == 'login')
+                    if (page == 'login') ...[
+                      const Divider(height: 19),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
                         onPressed: busy ? null : () => navigate('register'),
                         child: const Text('Crear una cuenta'),
                       ),
+                    ],
                     if (page != 'login')
                       TextButton(
                         onPressed: busy ? null : () => navigate('welcome'),

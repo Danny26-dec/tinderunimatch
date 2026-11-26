@@ -718,9 +718,10 @@ class AdminBars extends StatelessWidget {
 }
 
 class AdminChart extends StatelessWidget {
-  const AdminChart(this.metric, this.rows, {super.key});
+  const AdminChart(this.metric, this.rows, {super.key, this.showTotal = false});
   final String metric;
   final List<Map<String, dynamic>> rows;
+  final bool showTotal;
   @override
   Widget build(BuildContext context) {
     if (!rows.any((row) => (row['count'] as num? ?? 0) > 0)) {
@@ -760,10 +761,24 @@ class AdminChart extends StatelessWidget {
       children: [
         Center(
           child: SizedBox(
-            width: temporal ? 340 : 120,
-            height: 100,
+            width: temporal
+                ? 340
+                : showTotal
+                ? 158
+                : 120,
+            height: showTotal && !temporal ? 154 : 100,
             child: CustomPaint(
               painter: _DistributionPainter(counts, temporal, colors),
+              child: showTotal && !temporal
+                  ? Center(
+                      child: Text(
+                        counts
+                            .fold<double>(0, (sum, count) => sum + count)
+                            .toStringAsFixed(0),
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    )
+                  : null,
             ),
           ),
         ),
@@ -829,7 +844,11 @@ class _DistributionPainter extends CustomPainter {
     }
     final total = counts.fold<double>(0, (sum, n) => sum + n);
     var angle = -math.pi / 2;
-    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: 46);
+    final diameter = size.shortestSide;
+    final rect = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: diameter * .40,
+    );
     for (final (i, n) in counts.indexed) {
       final sweep = 2 * math.pi * n / total;
       canvas.drawArc(
@@ -840,7 +859,7 @@ class _DistributionPainter extends CustomPainter {
         Paint()
           ..color = colors[i % colors.length]
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 8,
+          ..strokeWidth = diameter * .14,
       );
       angle += sweep;
     }

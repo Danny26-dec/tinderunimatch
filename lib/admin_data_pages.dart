@@ -9,6 +9,7 @@ import 'admin_stage2_widgets.dart';
 import 'admin_evolution_chart.dart';
 import 'administration_pages.dart' show AdministrationProfilePhotos;
 import 'backend.dart';
+import 'match_theme.dart';
 import 'chat_attachments.dart' show attachmentNonce, privateDownload;
 import 'browser_media_stub.dart'
     if (dart.library.js_interop) 'browser_media_web.dart';
@@ -109,86 +110,142 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           counts = data['counts'] as Map,
           charts = data['charts'] as Map;
       final theme = Theme.of(context);
-      Widget indicator(String key, IconData icon) => AdminSurface(
-        accent: icon.codePoint,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      final colors = theme.colorScheme;
+      final dark = theme.brightness == Brightness.dark;
+      const primary = [
+        ('students', Icons.people_outline, MatchColors.rose),
+        ('universities', Icons.school_outlined, MatchColors.purple),
+        ('matches', Icons.favorite_rounded, MatchColors.nightRose),
+        (
+          'verifications',
+          Icons.verified_user_outlined,
+          MatchColors.nightPurple,
+        ),
+      ];
+      final detailed = [
+        'careers',
+        'departments',
+        'gender',
+        'ages',
+        'like',
+        if (counts.containsKey('pendingInterests')) 'pendingInterests',
+        if (counts.containsKey('conversations')) 'conversations',
+        'pass',
+        'messages',
+        'interests',
+        'zodiac',
+        'hobbies',
+        'complaints',
+        'sanctions',
+      ];
+      String label(String key) => switch (key) {
+        'universities' => 'Universidades registradas',
+        'careers' => 'Carreras registradas',
+        'departments' => 'Departamentos registrados',
+        _ => metricLabels[key]!,
+      };
+      Widget indicator(String key, IconData icon, Color accent) {
+        final tint = Color.alphaBlend(
+          accent.withValues(alpha: dark ? .20 : .13),
+          colors.surface,
+        );
+        final iconFill = Color.alphaBlend(
+          accent.withValues(alpha: .24),
+          colors.surface,
+        );
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [tint, colors.surface],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: accent.withValues(alpha: dark ? .5 : .24),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 13, 13, 3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(
-                      icon,
-                      size: 17,
-                      color: theme.colorScheme.primary,
+                Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: iconFill,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: Icon(
+                          icon,
+                          size: 21,
+                          color: dark ? MatchColors.darkText : MatchColors.plum,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        itemValue(counts[key]),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    itemValue(counts[key]),
-                    style: theme.textTheme.headlineSmall,
+                const SizedBox(height: 7),
+                Text(label(key), style: theme.textTheme.titleSmall),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    foregroundColor: colors.onSurface,
                   ),
+                  onPressed: () => showMetric(key),
+                  child: const Text('Ver estadísticas'),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 37),
-              child: Text(switch (key) {
-                'universities' => 'Universidades registradas',
-                'careers' => 'Carreras registradas',
-                'departments' => 'Departamentos registrados',
-                _ => metricLabels[key]!,
-              }, style: theme.textTheme.bodyMedium),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                foregroundColor: theme.colorScheme.primary,
-              ),
-              onPressed: () => showMetric(key),
-              child: const Text('Ver estadísticas'),
-            ),
-          ],
-        ),
-      );
+          ),
+        );
+      }
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Resumen general',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 10),
+          Text('Resumen general', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 9),
           AdminGrid([
-            indicator('students', Icons.people_outline),
-            indicator('universities', Icons.school_outlined),
-            indicator('careers', Icons.menu_book_outlined),
-            indicator('departments', Icons.place_outlined),
-            indicator('gender', Icons.group_outlined),
-            indicator('ages', Icons.cake_outlined),
-            indicator('like', Icons.favorite_outline),
-            if (counts.containsKey('pendingInterests'))
-              indicator('pendingInterests', Icons.hourglass_top),
-            if (counts.containsKey('conversations'))
-              indicator('conversations', Icons.forum_outlined),
-            indicator('pass', Icons.close),
-            indicator('matches', Icons.favorite),
-            indicator('messages', Icons.chat_bubble_outline),
-            indicator('interests', Icons.interests_outlined),
-            indicator('zodiac', Icons.auto_awesome_outlined),
-            indicator('hobbies', Icons.sports_esports_outlined),
-            indicator('verifications', Icons.verified_user_outlined),
-            indicator('complaints', Icons.flag_outlined),
-            indicator('sanctions', Icons.person_off_outlined),
+            for (final (key, icon, accent) in primary)
+              indicator(key, icon, accent),
+          ], minimumWidth: 142),
+          const SizedBox(height: 9),
+          AdminGrid([
+            for (final key in detailed)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 8,
+                  ),
+                ),
+                onPressed: () => showMetric(key),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(label(key), style: theme.textTheme.bodySmall),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      itemValue(counts[key]),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
           ], minimumWidth: 142),
           const SizedBox(height: 20),
           Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
@@ -235,7 +292,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   ],
                 ),
               ),
-          ]),
+          ], minimumWidth: 225),
           const SizedBox(height: 20),
           Text(
             'Análisis general',
@@ -247,19 +304,65 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Evolución en el tiempo',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Registros y actividad',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                AdminEvolutionChart(
-                  charts,
-                  daily: data['evolutionDaily'] as Map? ?? const {},
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final evolution = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Evolución en el tiempo',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Registros y actividad',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        AdminEvolutionChart(
+                          charts,
+                          daily: data['evolutionDaily'] as Map? ?? const {},
+                        ),
+                      ],
+                    );
+                    final distribution = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Distribución de usuarios',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Por estado de la cuenta',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 10),
+                        AdminChart(
+                          'accountStates',
+                          adminRows(charts['accountStates']),
+                          showTotal: true,
+                        ),
+                      ],
+                    );
+                    return box.maxWidth >= 640
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 7, child: evolution),
+                              const SizedBox(width: 25),
+                              Expanded(flex: 3, child: distribution),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              evolution,
+                              const SizedBox(height: 20),
+                              distribution,
+                            ],
+                          );
+                  },
                 ),
                 const SizedBox(height: 18),
                 const Divider(),
@@ -267,7 +370,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 for (final (index, group) in const [
                   (
                     'Estudiantes y oferta académica',
-                    ['accountStates', 'universities', 'careers'],
+                    ['universities', 'careers'],
                   ),
                   (
                     'Interacciones y conversaciones',
