@@ -134,7 +134,7 @@ class _StudentHomeState extends State<StudentHome> {
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
         padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -610,7 +610,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           'Tu información, tus fotos y tu forma de presentarte.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
         ProfileSection(
           title: 'Datos personales',
           icon: Icons.badge_outlined,
@@ -843,31 +843,49 @@ class NotificationsPage extends StatelessWidget {
               return const Center(child: Text('No tienes notificaciones.'));
             }
             return ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               children: s.data!.docs
                   .map(
-                    (d) => ListTile(
-                      title: Text(
-                        d.data()['title'] ?? 'Actualización de cuenta',
+                    (d) => Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: Card(
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            leading: const Icon(
+                              Icons.notifications_outlined,
+                              size: 20,
+                            ),
+                            title: Text(
+                              d.data()['title'] ?? 'Actualización de cuenta',
+                            ),
+                            subtitle: Text(d.data()['body'] ?? ''),
+                            trailing: d.data()['readAt'] == null
+                                ? const Icon(Icons.circle, size: 12)
+                                : null,
+                            onTap: () async {
+                              try {
+                                await d.reference.update({
+                                  'readAt': FieldValue.serverTimestamp(),
+                                });
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'No se pudo marcar como leída.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
                       ),
-                      subtitle: Text(d.data()['body'] ?? ''),
-                      trailing: d.data()['readAt'] == null
-                          ? const Icon(Icons.circle, size: 12)
-                          : null,
-                      onTap: () async {
-                        try {
-                          await d.reference.update({
-                            'readAt': FieldValue.serverTimestamp(),
-                          });
-                        } catch (_) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('No se pudo marcar como leída.'),
-                              ),
-                            );
-                          }
-                        }
-                      },
                     ),
                   )
                   .toList(),

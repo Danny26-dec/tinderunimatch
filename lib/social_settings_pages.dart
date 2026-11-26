@@ -72,27 +72,38 @@ class _NotificationPreferencesState extends State<NotificationPreferencesPage> {
               if (values == null && !busy)
                 TextButton(onPressed: load, child: const Text('Reintentar')),
               if (values != null) ...[
-                for (final entry in {
-                  'match': 'Nuevos matches',
-                  'message': 'Mensajes',
-                  'superlike': 'Superlikes',
-                }.entries)
-                  SwitchListTile(
-                    title: Text(entry.value),
-                    value: values![entry.key] == true,
-                    onChanged: busy
-                        ? null
-                        : (v) => setState(() => values![entry.key] = v),
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (final entry in {
+                        'match': 'Nuevos matches',
+                        'message': 'Mensajes',
+                        'superlike': 'Superlikes',
+                      }.entries)
+                        SwitchListTile(
+                          title: Text(entry.value),
+                          value: values![entry.key] == true,
+                          onChanged: busy
+                              ? null
+                              : (v) => setState(() => values![entry.key] = v),
+                        ),
+                    ],
                   ),
+                ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Text(
                     'Los avisos de verificación y seguridad permanecen activos. Consulta y marca tus avisos desde la campana.',
                   ),
                 ),
-                FilledButton(
-                  onPressed: busy ? null : save,
-                  child: const Text('Guardar preferencias'),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: busy ? null : save,
+                    child: const Text('Guardar preferencias'),
+                  ),
                 ),
               ],
             ],

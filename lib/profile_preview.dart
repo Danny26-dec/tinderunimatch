@@ -82,7 +82,7 @@ class ProfilePhotoHeader extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -394,12 +394,12 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
           swipePhotos: widget.swipePhotos,
         ),
         Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Sobre mí', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -465,7 +465,7 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                   if (p['gender'] != null) Chip(label: Text(p['gender'])),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               Text(p['bio'] ?? ''),
             ],
           ),

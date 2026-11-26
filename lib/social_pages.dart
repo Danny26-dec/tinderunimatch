@@ -149,40 +149,49 @@ class _SocialDiscoverState extends State<SocialDiscover> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              radar ? 'Radar' : 'Descubrir',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+      Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  radar ? 'Radar' : 'Descubrir',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: radar ? 'Ver perfiles' : 'Radar de afinidades',
+                onPressed: () => setState(() => radar = !radar),
+                icon: Icon(
+                  radar ? Icons.style_outlined : Icons.radar,
+                  size: 21,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Mis intereses y preferencias',
+                onPressed: busy
+                    ? null
+                    : () =>
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const PreferencesPage(),
+                            ),
+                          ).then((_) {
+                            if (mounted) load();
+                          }),
+                icon: const Icon(Icons.tune, size: 21),
+              ),
+              IconButton(
+                tooltip: 'Actualizar',
+                onPressed: busy ? null : () => load(),
+                icon: const Icon(Icons.refresh, size: 21),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: radar ? 'Ver perfiles' : 'Radar de afinidades',
-            onPressed: () => setState(() => radar = !radar),
-            icon: Icon(radar ? Icons.style_outlined : Icons.radar),
-          ),
-          IconButton(
-            tooltip: 'Mis intereses y preferencias',
-            onPressed: busy
-                ? null
-                : () =>
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const PreferencesPage(),
-                        ),
-                      ).then((_) {
-                        if (mounted) load();
-                      }),
-            icon: const Icon(Icons.tune),
-          ),
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: busy ? null : () => load(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+        ),
       ),
       if (searching) const SearchingStudentsRadar(),
       if (busy && !searching) const LinearProgressIndicator(),
@@ -200,36 +209,44 @@ class _SocialDiscoverState extends State<SocialDiscover> {
           ),
         ),
       if (!busy && error == null && items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Icon(Icons.favorite_border, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                cursor == null
-                    ? 'No hay perfiles disponibles con estos filtros.'
-                    : 'No hubo coincidencias en esta página; puedes buscar más perfiles.',
-              ),
-              if (activeFilters != null)
-                DiscoveryFiltersHint(
-                  filters: activeFilters!,
-                  onEdit: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const PreferencesPage(),
-                      ),
-                    );
-                    if (mounted) load();
-                  },
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.favorite_border,
+                  size: 28,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
-              if (cursor != null)
-                TextButton(
-                  onPressed: () => load(next: true),
-                  child: const Text('Buscar más perfiles'),
+                const SizedBox(height: 8),
+                Text(
+                  cursor == null
+                      ? 'No hay perfiles disponibles con estos filtros.'
+                      : 'No hubo coincidencias en esta página; puedes buscar más perfiles.',
+                  textAlign: TextAlign.center,
                 ),
-            ],
+                if (activeFilters != null)
+                  DiscoveryFiltersHint(
+                    filters: activeFilters!,
+                    onEdit: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PreferencesPage(),
+                        ),
+                      );
+                      if (mounted) load();
+                    },
+                  ),
+                if (cursor != null)
+                  TextButton(
+                    onPressed: () => load(next: true),
+                    child: const Text('Buscar más perfiles'),
+                  ),
+              ],
+            ),
           ),
         ),
       if (radar && error == null && !searching)
@@ -254,56 +271,76 @@ class _SocialDiscoverState extends State<SocialDiscover> {
                 onVote: vote,
                 child: DiscoveredCard(profile: items.first),
               ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('← PASS · Desliza la tarjeta · MATCH →'),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '← PASS · Desliza la tarjeta · MATCH →',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 12,
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(112, 44),
+                    ),
                     onPressed: busy ? null : () => vote('pass'),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close, size: 19),
                     label: const Text('PASS'),
                   ),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(112, 44),
+                    ),
                     onPressed: busy ? null : () => vote('like'),
-                    icon: const Icon(Icons.favorite),
+                    icon: const Icon(Icons.favorite, size: 19),
                     label: const Text('MATCH'),
                   ),
                 ],
               ),
-              TextButton.icon(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final target = items.first['uid'];
-                        try {
-                          await Backend.call('/social/block', {'uid': target});
-                          if (mounted) setState(() => items.removeAt(0));
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text('$e')));
-                          }
-                        }
-                      },
-                icon: const Icon(Icons.block, size: 16),
-                label: const Text('Bloquear perfil'),
-              ),
-              TextButton.icon(
-                onPressed: busy
-                    ? null
-                    : () => showReportDialog(
-                        context,
-                        targetUid: items.first['uid'],
-                        targetName: items.first['displayName'] ?? 'este perfil',
-                      ),
-                icon: const Icon(Icons.flag_outlined, size: 16),
-                label: const Text('Denunciar perfil'),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final target = items.first['uid'];
+                            try {
+                              await Backend.call('/social/block', {
+                                'uid': target,
+                              });
+                              if (mounted) setState(() => items.removeAt(0));
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text('$e')));
+                              }
+                            }
+                          },
+                    icon: const Icon(Icons.block, size: 16),
+                    label: const Text('Bloquear perfil'),
+                  ),
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => showReportDialog(
+                            context,
+                            targetUid: items.first['uid'],
+                            targetName:
+                                items.first['displayName'] ?? 'este perfil',
+                          ),
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: const Text('Denunciar perfil'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -996,17 +1033,28 @@ class _SocialConnectionsState extends State<SocialConnections> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.chats ? 'Chats' : 'Tus matches',
-              style: Theme.of(context).textTheme.headlineSmall,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                widget.chats ? 'Chats' : 'Tus matches',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
             ),
             if (rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  widget.chats
-                      ? 'No hay conversaciones iniciadas en esta página.'
-                      : 'No hay conexiones activas en esta página. Un Match aparece cuando ambos expresan interés.',
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(14),
+                  leading: Icon(
+                    widget.chats
+                        ? Icons.chat_bubble_outline
+                        : Icons.favorite_border,
+                  ),
+                  title: Text(
+                    widget.chats
+                        ? 'No hay conversaciones iniciadas en esta página.'
+                        : 'No hay conexiones activas en esta página. Un Match aparece cuando ambos expresan interés.',
+                  ),
                 ),
               ),
             if (s.data!.docs.length == 50 || previous.isNotEmpty)
@@ -1037,9 +1085,24 @@ class _SocialConnectionsState extends State<SocialConnections> {
               final other = (p['members'] as List).firstWhere((v) => v != uid);
               final name = (p['names'] as Map?)?[other] ?? 'Estudiante';
               final unread = widget.chats && hasUnreadChat(p, uid);
+              final colors = Theme.of(context).colorScheme;
               return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.favorite)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  leading: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    foregroundColor: colors.primary,
+                    child: Icon(
+                      widget.chats ? Icons.chat_bubble_outline : Icons.favorite,
+                      size: 18,
+                    ),
+                  ),
                   title: Row(
                     children: [
                       Expanded(
@@ -1068,7 +1131,10 @@ class _SocialConnectionsState extends State<SocialConnections> {
                       ? null
                       : IconButton(
                           tooltip: 'Finalizar conexión',
-                          icon: const Icon(Icons.person_remove_outlined),
+                          icon: const Icon(
+                            Icons.person_remove_outlined,
+                            size: 19,
+                          ),
                           onPressed: () async {
                             final yes = await showDialog<bool>(
                               context: context,
@@ -1293,87 +1359,116 @@ class _SocialChatState extends State<SocialChat> {
         ],
       ),
       body: MatchPageBackground(
-        child: ChatDock(
-          messages: ChatTimeline(
-            key: ValueKey(widget.matchId),
-            matchId: widget.matchId,
-            uid: uid,
-          ),
-          composer: widget.readOnly
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Cuenta eliminada · Historial de solo lectura.'),
-                )
-              : active
-              ? Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: ChatAttachmentComposer(
-                    matchId: widget.matchId,
-                    input: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Insertar emoji',
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  final emoji = await pickChatEmoji(context);
-                                  if (emoji == null || !mounted) return;
-                                  final selected = text.selection;
-                                  final start = selected.isValid
-                                          ? selected.start
-                                          : text.text.length,
-                                      end = selected.isValid
-                                          ? selected.end
-                                          : text.text.length;
-                                  final value = text.text.replaceRange(
-                                    start,
-                                    end,
-                                    emoji,
-                                  );
-                                  if (value.length > 2000) return;
-                                  text.value = TextEditingValue(
-                                    text: value,
-                                    selection: TextSelection.collapsed(
-                                      offset: start + emoji.length,
-                                    ),
-                                  );
-                                  pendingId = null;
-                                },
-                          icon: const Icon(Icons.emoji_emotions_outlined),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: ChatDock(
+              messages: ChatTimeline(
+                key: ValueKey(widget.matchId),
+                matchId: widget.matchId,
+                uid: uid,
+              ),
+              composer: widget.readOnly
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Cuenta eliminada · Historial de solo lectura.',
+                      ),
+                    )
+                  : active
+                  ? Material(
+                      color: Theme.of(context).colorScheme.surface,
+                      shape: Border(
+                        top: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
                         ),
-                        Expanded(
-                          child: TextField(
-                            controller: text,
-                            enabled: !busy,
-                            maxLength: 2000,
-                            minLines: 1,
-                            maxLines: 4,
-                            onChanged: (_) => pendingId = null,
-                            decoration: const InputDecoration(
-                              hintText: 'Escribe un mensaje…',
-                              counterText: '',
-                            ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+                        child: ChatAttachmentComposer(
+                          matchId: widget.matchId,
+                          input: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                tooltip: 'Insertar emoji',
+                                onPressed: busy
+                                    ? null
+                                    : () async {
+                                        final emoji = await pickChatEmoji(
+                                          context,
+                                        );
+                                        if (emoji == null || !mounted) return;
+                                        final selected = text.selection;
+                                        final start = selected.isValid
+                                                ? selected.start
+                                                : text.text.length,
+                                            end = selected.isValid
+                                                ? selected.end
+                                                : text.text.length;
+                                        final value = text.text.replaceRange(
+                                          start,
+                                          end,
+                                          emoji,
+                                        );
+                                        if (value.length > 2000) return;
+                                        text.value = TextEditingValue(
+                                          text: value,
+                                          selection: TextSelection.collapsed(
+                                            offset: start + emoji.length,
+                                          ),
+                                        );
+                                        pendingId = null;
+                                      },
+                                icon: const Icon(
+                                  Icons.emoji_emotions_outlined,
+                                  size: 21,
+                                ),
+                              ),
+                              Expanded(
+                                child: TextField(
+                                  controller: text,
+                                  enabled: !busy,
+                                  maxLength: 2000,
+                                  minLines: 1,
+                                  maxLines: 4,
+                                  onChanged: (_) => pendingId = null,
+                                  decoration: const InputDecoration(
+                                    hintText: 'Escribe un mensaje…',
+                                    counterText: '',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              IconButton.filled(
+                                tooltip: 'Enviar mensaje',
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                ),
+                                onPressed: busy ? null : send,
+                                icon: busy
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.send, size: 19),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: 'Enviar mensaje',
-                          onPressed: busy ? null : send,
-                          icon: busy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.send),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : null,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
         ),
       ),
     );

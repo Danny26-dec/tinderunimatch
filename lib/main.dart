@@ -141,13 +141,22 @@ class _AccessPageState extends State<AccessPage> {
     });
   }
 
+  void closeSession() => action(() async {
+    await service.logout();
+    password.clear();
+    confirm.clear();
+    name.clear();
+    email.clear();
+    navigate('welcome');
+  });
+
   Widget field(
     TextEditingController controller,
     String label,
     String? Function(String?) validator, {
     bool secret = false,
   }) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
       controller: controller,
       validator: validator,
@@ -164,11 +173,6 @@ class _AccessPageState extends State<AccessPage> {
           : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
         prefixIcon: Icon(
           controller == email
               ? Icons.alternate_email
@@ -176,7 +180,6 @@ class _AccessPageState extends State<AccessPage> {
               ? Icons.lock_outline
               : Icons.person_outline,
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
         suffixIcon: secret
             ? IconButton(
                 onPressed: () => setState(() => hidden = !hidden),
@@ -213,6 +216,10 @@ class _AccessPageState extends State<AccessPage> {
           ),
         PopupMenuButton<String>(
           tooltip: 'Ajustes',
+          position: PopupMenuPosition.under,
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width < 320 ? 232 : 278,
+          ),
           icon: CircleAvatar(
             key: ValueKey(Theme.of(context).brightness),
             radius: 20,
@@ -262,48 +269,57 @@ class _AccessPageState extends State<AccessPage> {
                 MaterialPageRoute<void>(builder: (_) => const LegalPage()),
               );
             }
-            if (v == 'logout') {
-              action(() async {
-                await service.logout();
-                password.clear();
-                confirm.clear();
-                name.clear();
-                email.clear();
-                navigate('welcome');
-              });
-            }
+            if (v == 'logout') closeSession();
           },
           itemBuilder: (_) => [
             PopupMenuItem(value: 'theme', child: const ThemeMenuLabel()),
             if (FirebaseAuth.instance.currentUser != null)
               const PopupMenuItem(
                 value: 'password',
-                child: Text('Cambiar contraseña'),
+                child: SettingsMenuLabel(
+                  'Cambiar contraseña',
+                  Icons.lock_outline,
+                ),
               ),
             if (FirebaseAuth.instance.currentUser?.emailVerified == true) ...[
               const PopupMenuItem(
                 value: 'blocked',
-                child: Text('Cuentas bloqueadas'),
+                child: SettingsMenuLabel(
+                  'Cuentas bloqueadas',
+                  Icons.block_outlined,
+                ),
               ),
               const PopupMenuItem(
                 value: 'notifications',
-                child: Text('Preferencias de notificaciones'),
+                child: SettingsMenuLabel(
+                  'Preferencias de notificaciones',
+                  Icons.notifications_outlined,
+                ),
               ),
             ],
             const PopupMenuItem(
               value: 'legal',
-              child: Text('Privacidad y condiciones'),
+              child: SettingsMenuLabel(
+                'Privacidad y condiciones',
+                Icons.policy_outlined,
+              ),
             ),
             if (FirebaseAuth.instance.currentUser != null)
               const PopupMenuItem(
                 value: 'deleteAccount',
-                child: Text('Eliminar mi cuenta'),
+                child: SettingsMenuLabel(
+                  'Eliminar mi cuenta',
+                  Icons.person_remove_outlined,
+                ),
               ),
-            if (FirebaseAuth.instance.currentUser != null)
+            if (FirebaseAuth.instance.currentUser != null) ...[
+              const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'logout',
-                child: Text('Cerrar sesión'),
+                height: 56,
+                child: SessionExitMenuLabel(),
               ),
+            ],
           ],
         ),
       ],
@@ -333,8 +349,7 @@ class _AccessPageState extends State<AccessPage> {
                         : page == 'reset'
                         ? 'Recupera tu contraseña'
                         : 'Inicia sesión',
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -345,12 +360,9 @@ class _AccessPageState extends State<AccessPage> {
                         : page == 'reset'
                         ? 'Te enviaremos un enlace para volver a tu cuenta.'
                         : 'Qué bonito volver a encontrarte.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   if (signed) ...[
                     if (user.emailVerified)
                       AccountViews(key: ValueKey(user.uid), user: user),
@@ -374,16 +386,10 @@ class _AccessPageState extends State<AccessPage> {
                         ),
                       ),
                     ],
-                    button(
-                      'Cerrar sesión',
-                      () => action(() async {
-                        await service.logout();
-                        password.clear();
-                        confirm.clear();
-                        name.clear();
-                        email.clear();
-                        navigate('welcome');
-                      }),
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : closeSession,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Cerrar sesión'),
                     ),
                   ] else ...[
                     if (page == 'register')

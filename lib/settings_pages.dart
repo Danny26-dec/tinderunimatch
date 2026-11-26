@@ -2,22 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'auth_service.dart';
+import 'match_theme.dart';
+import 'match_visuals.dart';
+
+class SettingsMenuLabel extends StatelessWidget {
+  const SettingsMenuLabel(this.title, this.icon, {super.key});
+
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 18),
+      const SizedBox(width: 10),
+      Flexible(child: Text(title)),
+    ],
+  );
+}
+
+class SessionExitMenuLabel extends StatelessWidget {
+  const SessionExitMenuLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: MatchColors.sessionExit(theme.brightness == Brightness.dark),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: IconTheme.merge(
+        data: const IconThemeData(color: MatchColors.onSelected),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(
+            color: MatchColors.onSelected,
+            fontWeight: FontWeight.w700,
+          ),
+          child: const SettingsMenuLabel('Cerrar sesión', Icons.logout_rounded),
+        ),
+      ),
+    );
+  }
+}
 
 class ThemeMenuLabel extends StatelessWidget {
   const ThemeMenuLabel({super.key});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-          size: 20,
-        ),
-        const SizedBox(width: 10),
-        Text(dark ? 'Modo claro' : 'Modo oscuro'),
-      ],
+    return SettingsMenuLabel(
+      dark ? 'Modo claro' : 'Modo oscuro',
+      dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
     );
   }
 }
@@ -75,79 +114,90 @@ class _PasswordPageState extends State<PasswordPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Cambiar contraseña')),
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: SizedBox(
-          width: 420,
-          child: Form(
-            key: form,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: old,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  obscureText: hideCurrent,
-                  decoration: InputDecoration(
-                    labelText: 'Contraseña actual',
-                    suffixIcon: IconButton(
-                      tooltip: hideCurrent
-                          ? 'Mostrar contraseña actual'
-                          : 'Ocultar contraseña actual',
-                      onPressed: () =>
-                          setState(() => hideCurrent = !hideCurrent),
-                      icon: Icon(
-                        hideCurrent
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+    body: MatchPageBackground(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: 420,
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Form(
+                  key: form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: old,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        obscureText: hideCurrent,
+                        decoration: InputDecoration(
+                          labelText: 'Contraseña actual',
+                          suffixIcon: IconButton(
+                            tooltip: hideCurrent
+                                ? 'Mostrar contraseña actual'
+                                : 'Ocultar contraseña actual',
+                            onPressed: () =>
+                                setState(() => hideCurrent = !hideCurrent),
+                            icon: Icon(
+                              hideCurrent
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: (v) => v == null || v.isEmpty
+                            ? 'Introduce tu contraseña actual'
+                            : null,
                       ),
-                    ),
-                  ),
-                  validator: (v) => v == null || v.isEmpty
-                      ? 'Introduce tu contraseña actual'
-                      : null,
-                ),
-                TextFormField(
-                  controller: next,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  obscureText: hideNew,
-                  decoration: InputDecoration(
-                    labelText: 'Nueva contraseña',
-                    suffixIcon: IconButton(
-                      tooltip: hideNew
-                          ? 'Mostrar nueva contraseña'
-                          : 'Ocultar nueva contraseña',
-                      onPressed: () => setState(() => hideNew = !hideNew),
-                      icon: Icon(
-                        hideNew
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: next,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        obscureText: hideNew,
+                        decoration: InputDecoration(
+                          labelText: 'Nueva contraseña',
+                          suffixIcon: IconButton(
+                            tooltip: hideNew
+                                ? 'Mostrar nueva contraseña'
+                                : 'Ocultar nueva contraseña',
+                            onPressed: () => setState(() => hideNew = !hideNew),
+                            icon: Icon(
+                              hideNew
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: validatePassword,
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: confirm,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Confirmar contraseña',
+                        ),
+                        validator: (v) => v != next.text
+                            ? 'Las contraseñas no coinciden'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: busy ? null : submit,
+                        child: const Text('Actualizar contraseña'),
+                      ),
+                      if (busy) const LinearProgressIndicator(),
+                      Text(message),
+                    ],
                   ),
-                  validator: validatePassword,
                 ),
-                TextFormField(
-                  controller: confirm,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirmar contraseña',
-                  ),
-                  validator: (v) =>
-                      v != next.text ? 'Las contraseñas no coinciden' : null,
-                ),
-                FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: const Text('Actualizar contraseña'),
-                ),
-                if (busy) const LinearProgressIndicator(),
-                Text(message),
-              ],
+              ),
             ),
           ),
         ),

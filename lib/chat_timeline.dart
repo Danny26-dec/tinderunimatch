@@ -6,6 +6,9 @@ import 'browser_media_stub.dart'
     if (dart.library.js_interop) 'browser_media_web.dart';
 
 import 'package:flutter/material.dart';
+
+import 'match_theme.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'sprint2_components.dart';
@@ -199,7 +202,7 @@ class _ChatTimelineState extends State<ChatTimeline> {
           (rows[i].data()['createdAt'] as Timestamp?)?.toDate();
       return ListView.builder(
         reverse: true,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
         itemCount: rows.length + 1,
         itemBuilder: (context, index) {
           if (index == rows.length) {
@@ -228,14 +231,21 @@ class _ChatTimelineState extends State<ChatTimeline> {
               day != null &&
               (olderDate == null ||
                   chatDayLabel(olderDate, DateTime.now()) != day);
-          final colors = Theme.of(context).colorScheme,
-              ink = mine ? colors.onPrimaryContainer : colors.onSurface;
+          final theme = Theme.of(context);
+          final colors = theme.colorScheme;
+          final ink = colors.onSurface;
+          final sent = theme.brightness == Brightness.dark
+              ? Color.lerp(MatchColors.nightCard, MatchColors.plum, .45)!
+              : MatchColors.pink;
           return Column(
             children: [
               if (separator)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Chip(label: Text(day)),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Chip(
+                    label: Text(day),
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
               Align(
                 alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -245,14 +255,20 @@ class _ChatTimelineState extends State<ChatTimeline> {
                         ? MediaQuery.sizeOf(context).width * .8
                         : 460,
                   ),
-                  margin: const EdgeInsets.only(bottom: 5),
+                  margin: const EdgeInsets.only(bottom: 6),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 11,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: mine ? colors.primaryContainer : colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    color: mine ? sent : colors.surface,
+                    border: Border.all(color: colors.outlineVariant),
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(15),
+                      topRight: const Radius.circular(15),
+                      bottomLeft: Radius.circular(mine ? 15 : 5),
+                      bottomRight: Radius.circular(mine ? 5 : 15),
+                    ),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -263,7 +279,10 @@ class _ChatTimelineState extends State<ChatTimeline> {
                           mine
                               ? 'Eliminaste este mensaje'
                               : 'Este mensaje fue eliminado',
-                          style: const TextStyle(fontStyle: FontStyle.italic),
+                          style: TextStyle(
+                            color: ink,
+                            fontStyle: FontStyle.italic,
+                          ),
                         )
                       else if (m['attachmentId'] != null ||
                           m['attachmentRemoved'] == true)
@@ -272,7 +291,10 @@ class _ChatTimelineState extends State<ChatTimeline> {
                           message: m,
                         )
                       else
-                        Text(m['text'] ?? '', style: TextStyle(color: ink)),
+                        Text(
+                          m['text'] ?? '',
+                          style: theme.textTheme.bodyMedium,
+                        ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

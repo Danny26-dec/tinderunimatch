@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tinderunimatch/main.dart';
+import 'package:tinderunimatch/match_theme.dart';
 import 'package:tinderunimatch/notifications_menu.dart';
 import 'package:tinderunimatch/settings_pages.dart';
 
@@ -151,6 +151,56 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+    testWidgets('Cerrar sesión conserva su opción y contraste, oscuro=$dark', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      String? selection;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: matchTheme(dark),
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                PopupMenuButton<String>(
+                  tooltip: 'Ajustes',
+                  onSelected: (value) => selection = value,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'theme', child: ThemeMenuLabel()),
+                    PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'logout',
+                      child: SessionExitMenuLabel(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('Ajustes'));
+      await tester.pumpAndSettle();
+      final option = find.byType(SessionExitMenuLabel);
+      expect(option, findsOneWidget);
+      final label = find.text('Cerrar sesión');
+      final text = tester.widget<RichText>(
+        find.descendant(of: label, matching: find.byType(RichText)),
+      );
+      expect(text.text.style?.color, MatchColors.onSelected);
+      final fill = tester.widget<Container>(
+        find.descendant(of: option, matching: find.byType(Container)).first,
+      );
+      expect(
+        (fill.decoration as BoxDecoration).color,
+        MatchColors.sessionExit(dark),
+      );
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(selection, 'logout');
+      expect(tester.takeException(), isNull);
     });
   }
   testWidgets(

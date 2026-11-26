@@ -133,41 +133,44 @@ class _AccountViewsState extends State<AccountViews> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (views.length > 1)
-                  Flexible(
-                    child: CompactDropdown<String>(
-                      key: ValueKey(current),
-                      initialValue: current,
-                      decoration: const InputDecoration(
-                        labelText: 'Vista de la cuenta',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (views.length > 1)
+                    Flexible(
+                      child: CompactDropdown<String>(
+                        key: ValueKey(current),
+                        initialValue: current,
+                        decoration: const InputDecoration(
+                          labelText: 'Vista de la cuenta',
+                        ),
+                        items: views
+                            .map(
+                              (v) => DropdownMenuItem(
+                                value: v,
+                                child: Text(switch (v) {
+                                  'administrador' => 'Administrador',
+                                  _ => 'Usuario (Estudiante)',
+                                }),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => selected = v!),
                       ),
-                      items: views
-                          .map(
-                            (v) => DropdownMenuItem(
-                              value: v,
-                              child: Text(switch (v) {
-                                'administrador' => 'Administrador',
-                                _ => 'Usuario (Estudiante)',
-                              }),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setState(() => selected = v!),
                     ),
+                  IconButton(
+                    tooltip: 'Actualizar permisos',
+                    onPressed: () => setState(() {
+                      session = monitoredRefresh();
+                    }),
+                    icon: const Icon(Icons.refresh, size: 20),
                   ),
-                IconButton(
-                  tooltip: 'Actualizar permisos',
-                  onPressed: () => setState(() {
-                    session = monitoredRefresh();
-                  }),
-                  icon: const Icon(Icons.refresh, size: 20),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
             Expanded(
               child: current == 'estudiante'
                   ? StudentHome(key: ValueKey(widget.user.uid))

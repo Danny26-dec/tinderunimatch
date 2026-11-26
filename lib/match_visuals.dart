@@ -260,55 +260,77 @@ class MatchAuthShell extends StatelessWidget {
   final Widget child;
   final bool showIntro;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Center(child: MatchBrand(campus: true)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final theme = Theme.of(context);
+      final wide = showIntro && box.maxWidth >= 820;
+      final padding = EdgeInsets.symmetric(
+        horizontal: wide ? 32 : 16,
+        vertical: 20,
+      );
+      final intro = Column(
+        crossAxisAlignment: wide
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          const MatchBrand(campus: true),
+          if (showIntro) ...[
+            SizedBox(height: wide ? 25 : 14),
+            Text(
+              'Conecta con alguien\nque te entienda.',
+              textAlign: wide ? TextAlign.start : TextAlign.center,
+              style: theme.textTheme.headlineLarge?.copyWith(
+                fontSize: wide ? 44 : 28,
+              ),
             ),
-            if (showIntro) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Conecta con alguien\nque te entienda.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.2,
-                  height: 1.12,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Card(
-              margin: EdgeInsets.zero,
-              elevation: 0,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? MatchColors.nightSurface
-                  : MatchColors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Padding(padding: const EdgeInsets.all(24), child: child),
+            const SizedBox(height: 10),
+            Text(
+              'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
+              textAlign: wide ? TextAlign.start : TextAlign.center,
+              style: theme.textTheme.bodyMedium,
             ),
           ],
+          if (wide) ...[
+            const SizedBox(height: 18),
+            const SizedBox(width: 254, child: CampusCards()),
+          ],
+        ],
+      );
+      final form = Card(
+        margin: EdgeInsets.zero,
+        elevation: 5,
+        shadowColor: theme.colorScheme.shadow.withValues(alpha: .16),
+        child: Padding(padding: EdgeInsets.all(wide ? 26 : 18), child: child),
+      );
+      return SingleChildScrollView(
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: box.hasBoundedHeight
+                ? math.max(0, box.maxHeight - padding.vertical)
+                : 0,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 904 : 440),
+              child: wide
+                  ? Row(
+                      children: [
+                        Expanded(child: intro),
+                        const SizedBox(width: 36),
+                        Expanded(child: form),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [intro, const SizedBox(height: 18), form],
+                    ),
+            ),
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -436,93 +458,80 @@ class MatchHomeWelcome extends StatelessWidget {
   final VoidCallback onDiscover, onEdit;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final introduction = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Personas reales.\nConexiones que cuentan.',
+          style: theme.textTheme.headlineLarge,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Tu próxima conexión puede estar más cerca de lo que imaginas',
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 18),
+        GradientAction(
+          text: 'Descubrir personas',
+          icon: Icons.favorite_rounded,
+          onPressed: onDiscover,
+        ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Hola, $firstName ♡',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(26),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: dark
-                  ? const [MatchColors.nightCard, MatchColors.plum]
-                  : const [
-                      MatchColors.lilac,
-                      MatchColors.pink,
-                      MatchColors.white,
-                    ],
+              colors: MatchColors.hero(dark),
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const CampusCards(),
-              const SizedBox(height: 8),
-              Text(
-                '✦  EL COMIENZO DE ALGO BONITO',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: dark ? MatchColors.luminous : MatchColors.rose,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Personas reales.\nConexiones que cuentan.',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.4,
-                  height: 1.12,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Tu próxima conexión puede estar más cerca de lo que imaginas',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: GradientAction(
-                  text: 'Descubrir personas',
-                  icon: Icons.favorite_rounded,
-                  onPressed: onDiscover,
-                ),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 585
+                ? Row(
+                    children: [
+                      Expanded(child: introduction),
+                      const SizedBox(width: 244, child: CampusCards()),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [const CampusCards(), introduction],
+                  ),
           ),
         ),
-        const SizedBox(height: 26),
-        Text(
-          'A tu manera',
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Sé tú. Conecta con quien va contigo.',
-          style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Editar mi perfil'),
+        const SizedBox(height: 14),
+        ProfileSection(
+          title: 'A tu manera',
+          icon: Icons.person_outline,
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Sé tú. Conecta con quien va contigo.'),
+              TextButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Editar mi perfil'),
+              ),
+            ],
           ),
         ),
       ],
