@@ -28,6 +28,8 @@ void main() {
         (c.onSecondaryFixed, c.secondaryFixed),
         (c.onTertiaryFixed, c.tertiaryFixed),
         (MatchColors.onSelected, MatchColors.selected),
+        (MatchColors.onSelected, MatchColors.sessionExit(dark)),
+        (c.error, c.surfaceContainerLow),
       ];
       for (final p in pairs) {
         expect(
@@ -44,6 +46,16 @@ void main() {
       ]) {
         expect(contrast(c.onSurface, bg), greaterThanOrEqualTo(4.5));
       }
+      final inputOutline =
+          t.inputDecorationTheme.enabledBorder!.borderSide.color;
+      expect(
+        contrast(inputOutline, c.surfaceContainerLow),
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        contrast(c.primary, c.surfaceContainerLow),
+        greaterThanOrEqualTo(3),
+      );
       final stops = MatchColors.actions(dark);
       for (var i = 0; i < stops.length - 1; i++) {
         for (var n = 0; n <= 100; n++) {

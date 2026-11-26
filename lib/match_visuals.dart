@@ -1,8 +1,8 @@
-import 'match_theme.dart';
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import 'match_theme.dart';
 
 class MatchPageBackground extends StatelessWidget {
   const MatchPageBackground({
@@ -18,19 +18,10 @@ class MatchPageBackground extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: Theme.of(context).brightness == Brightness.dark
-            ? const [MatchColors.night, MatchColors.night]
-            : [
-                Color.alphaBlend(
-                  MatchColors.purple.withValues(alpha: 0.20),
-                  MatchColors.lilac,
-                ),
-                Color.alphaBlend(
-                  MatchColors.rose.withValues(alpha: 0.18),
-                  MatchColors.pink,
-                ),
-                administration ? MatchColors.lilac : MatchColors.peach,
-              ],
+        colors: MatchColors.background(
+          Theme.of(context).brightness == Brightness.dark,
+          vivid: !administration,
+        ),
       ),
     ),
     child: child,
@@ -49,28 +40,27 @@ class ProfileSection extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 20),
-    elevation: 0,
-    color: Theme.of(context).brightness == Brightness.dark
-        ? MatchColors.nightSurface
-        : MatchColors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
-      side: BorderSide(
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-      ),
-    ),
+    margin: const EdgeInsets.only(bottom: 14),
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(
-                icon,
-                size: 21,
-                color: Theme.of(context).colorScheme.primary,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    icon,
+                    size: 19,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -82,7 +72,7 @@ class ProfileSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           child,
         ],
       ),
@@ -132,7 +122,7 @@ class MatchBrand extends StatelessWidget {
   final bool compact, campus;
   @override
   Widget build(BuildContext context) {
-    final side = compact ? 40.0 : 44.0;
+    final side = compact ? 38.0 : 46.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -142,6 +132,14 @@ class MatchBrand extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(compact ? 14 : 18),
             gradient: LinearGradient(colors: matchActionColors(context)),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).colorScheme.shadow
+                    .withValues(alpha: .15),
+                offset: const Offset(0, 3),
+                blurRadius: 8,
+              ),
+            ],
           ),
           child: Icon(
             Icons.favorite_rounded,
@@ -200,57 +198,55 @@ class GradientAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     enabled: onPressed != null,
-    child: Opacity(
-      opacity: 1,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: onPressed == null
-                  ? [
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                    ]
-                  : matchActionColors(context),
-            ),
-            borderRadius: BorderRadius.circular(20),
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: onPressed == null
+                ? [
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                  ]
+                : matchActionColors(context),
           ),
-          child: InkWell(
-            onTap: onPressed,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(
-                      icon,
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          hoverColor: MatchColors.night.withValues(alpha: .12),
+          focusColor: MatchColors.night.withValues(alpha: .24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    color: onPressed == null
+                        ? Theme.of(context).colorScheme.onSurface
+                        : MatchColors.onSelected,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Flexible(
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
                       color: onPressed == null
                           ? Theme.of(context).colorScheme.onSurface
                           : MatchColors.onSelected,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Flexible(
-                    child: Text(
-                      text,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: onPressed == null
-                            ? Theme.of(context).colorScheme.onSurface
-                            : MatchColors.onSelected,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -341,7 +337,7 @@ class CampusCards extends StatelessWidget {
                       ? matchActionColors(context)
                       : dark
                       ? const [MatchColors.nightCard, MatchColors.plum]
-                      : const [MatchColors.lilac, MatchColors.peach],
+                      : const [MatchColors.lilac, MatchColors.pink],
                 ),
               ),
               child: Center(
@@ -462,7 +458,7 @@ class MatchHomeWelcome extends StatelessWidget {
                   : const [
                       MatchColors.lilac,
                       MatchColors.pink,
-                      MatchColors.peach,
+                      MatchColors.white,
                     ],
             ),
           ),

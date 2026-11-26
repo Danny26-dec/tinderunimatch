@@ -308,16 +308,7 @@ class _AccessPageState extends State<AccessPage> {
         ),
       ],
     ),
-    body: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: Theme.of(context).brightness == Brightness.dark
-              ? const [MatchColors.night, MatchColors.night]
-              : const [MatchColors.lilac, MatchColors.pink, MatchColors.peach],
-        ),
-      ),
+    body: MatchPageBackground(
       child: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.userChanges(),
         builder: (context, snapshot) {

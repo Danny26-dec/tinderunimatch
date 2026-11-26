@@ -6,13 +6,10 @@ abstract final class MatchColors {
   static const onSelected = Color(0xFFFFFFFF);
   static const lightText = Color(0xFF3E243C);
   static const darkText = Color(0xFFFCECF8);
-  static const lilac = Color(0xFFE8DAF5),
-      pink = Color(0xFFF5DCE9),
-      peach = Color(0xFFFFDED1);
+  static const lilac = Color(0xFFE8DAF5), pink = Color(0xFFF5DCE9);
   static const white = Color(0xFFFFFFFF),
       purple = Color(0xFFA13BAA),
-      rose = Color(0xFFC33278),
-      coral = Color(0xFFB94E40);
+      rose = Color(0xFFC33278);
   static const night = Color(0xFF181024),
       nightSurface = Color(0xFF251B36),
       nightCard = Color(0xFF38214F);
@@ -21,18 +18,22 @@ abstract final class MatchColors {
       nightRose = Color(0xFFC52C79),
       luminous = Color(0xFFF68CC3);
   static List<Color> actions(bool dark) =>
-      dark ? [nightPurple, nightRose] : [purple, rose, coral];
+      dark ? [nightPurple, nightRose] : [selected, purple, rose];
   static List<Color> background(bool dark, {bool vivid = false}) => dark
-      ? [night, night]
-      : vivid
       ? [
-          Color.alphaBlend(purple.withValues(alpha: .20), lilac),
-          Color.alphaBlend(rose.withValues(alpha: .18), pink),
-          peach,
+          Color.lerp(night, nightCard, vivid ? .6 : .32)!,
+          night,
+          Color.lerp(night, plum, .18)!,
         ]
-      : [lilac, pink, peach];
+      : [
+          Color.lerp(white, lilac, vivid ? .88 : .66)!,
+          Color.lerp(white, pink, .28)!,
+          Color.lerp(white, pink, vivid ? .92 : .68)!,
+        ];
   static List<Color> hero(bool dark) =>
-      dark ? [nightCard, plum] : [lilac, pink, peach];
+      dark ? [nightCard, plum] : [lilac, Color.lerp(lilac, pink, .5)!, pink];
+
+  static Color sessionExit(bool dark) => dark ? nightPurple : plum;
 }
 
 ThemeData matchTheme(bool dark, {bool administration = false}) {
@@ -48,38 +49,28 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     onSecondary: MatchColors.white,
     secondaryContainer: MatchColors.selected,
     onSecondaryContainer: MatchColors.onSelected,
-    tertiary: dark
-        ? MatchColors.nightPurple
-        : administration
-        ? MatchColors.selected
-        : MatchColors.coral,
+    tertiary: dark ? MatchColors.nightPurple : MatchColors.plum,
     onTertiary: MatchColors.white,
     tertiaryContainer: MatchColors.selected,
     onTertiaryContainer: MatchColors.onSelected,
-    error: dark
-        ? MatchColors.luminous
-        : administration
-        ? MatchColors.rose
-        : MatchColors.coral,
+    error: dark ? MatchColors.luminous : MatchColors.rose,
     onError: dark ? MatchColors.night : MatchColors.white,
-    errorContainer: dark
-        ? MatchColors.nightCard
-        : administration
-        ? MatchColors.pink
-        : MatchColors.peach,
+    errorContainer: dark ? MatchColors.nightCard : MatchColors.pink,
     onErrorContainer: ink,
     surface: surface,
     onSurface: ink,
     onSurfaceVariant: ink,
     surfaceContainerLowest: dark ? MatchColors.night : MatchColors.white,
-    surfaceContainerLow: surface,
+    surfaceContainerLow: dark
+        ? MatchColors.nightSurface
+        : Color.lerp(MatchColors.white, MatchColors.lilac, .18),
     surfaceContainer: dark ? MatchColors.nightCard : MatchColors.pink,
     surfaceContainerHigh: dark ? MatchColors.nightCard : MatchColors.lilac,
     surfaceContainerHighest: dark ? MatchColors.nightCard : MatchColors.lilac,
     surfaceDim: dark ? MatchColors.night : MatchColors.pink,
     surfaceBright: surface,
-    outline: ink,
-    outlineVariant: ink.withValues(alpha: .35),
+    outline: dark ? MatchColors.luminous : MatchColors.selected,
+    outlineVariant: ink.withValues(alpha: .22),
     surfaceTint: Colors.transparent,
     inverseSurface: dark ? MatchColors.white : MatchColors.lightText,
     onInverseSurface: dark ? MatchColors.lightText : MatchColors.white,
@@ -89,15 +80,33 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     onPrimaryFixed: MatchColors.lightText,
     onPrimaryFixedVariant: MatchColors.lightText,
     secondaryFixed: MatchColors.pink,
-    secondaryFixedDim: administration ? MatchColors.lilac : MatchColors.peach,
+    secondaryFixedDim: MatchColors.lilac,
     onSecondaryFixed: MatchColors.lightText,
     onSecondaryFixedVariant: MatchColors.lightText,
-    tertiaryFixed: administration ? MatchColors.pink : MatchColors.peach,
+    tertiaryFixed: MatchColors.pink,
     tertiaryFixedDim: MatchColors.lilac,
     onTertiaryFixed: MatchColors.lightText,
     onTertiaryFixedVariant: MatchColors.lightText,
   );
   final base = ThemeData(useMaterial3: true, colorScheme: colors);
+  final text = base.textTheme.apply(bodyColor: ink, displayColor: ink);
+  final titles = text.copyWith(
+    headlineLarge: text.headlineLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+      letterSpacing: -1,
+      height: 1.12,
+    ),
+    headlineSmall: text.headlineSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.4,
+    ),
+    titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+    titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    bodyMedium: text.bodyMedium?.copyWith(height: 1.42),
+    labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+  );
+  final fieldRadius = BorderRadius.circular(13);
+  final fieldOutline = Color.lerp(surface, colors.outline, .75)!;
   Color selectedInk(Set<WidgetState> s) => s.contains(WidgetState.disabled)
       ? ink
       : s.contains(WidgetState.selected)
@@ -118,18 +127,19 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     foregroundColor: MatchColors.onSelected,
     disabledBackgroundColor: colors.surfaceContainerHighest,
     disabledForegroundColor: ink,
-    minimumSize: const Size(44, 48),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    minimumSize: const Size(44, 44),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   );
   final outlineStyle = OutlinedButton.styleFrom(
     foregroundColor: ink,
     backgroundColor: surface,
     disabledForegroundColor: ink,
-    minimumSize: const Size(44, 48),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    minimumSize: const Size(44, 44),
+    side: BorderSide(color: fieldOutline),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   );
   return base.copyWith(
-    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+    textTheme: titles,
     primaryTextTheme: base.primaryTextTheme.apply(
       bodyColor: MatchColors.onSelected,
       displayColor: MatchColors.onSelected,
@@ -139,23 +149,26 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     disabledColor: ink,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: surface,
+      fillColor: colors.surfaceContainerLow,
       labelStyle: TextStyle(color: ink),
       floatingLabelStyle: TextStyle(color: ink),
       hintStyle: TextStyle(color: ink),
       helperStyle: TextStyle(color: ink),
-      errorStyle: TextStyle(color: ink),
+      errorStyle: TextStyle(color: colors.error),
       prefixIconColor: ink,
       suffixIconColor: ink,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: administration ? 12 : 15,
+      ),
+      border: OutlineInputBorder(borderRadius: fieldRadius),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: ink.withValues(alpha: .35)),
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: fieldOutline),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: MatchColors.selected, width: 2),
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: colors.primary, width: 2),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(style: filledStyle),
@@ -234,7 +247,11 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     popupMenuTheme: PopupMenuThemeData(
       color: surface,
       surfaceTintColor: Colors.transparent,
-      textStyle: TextStyle(color: ink),
+      textStyle: titles.bodyMedium,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
@@ -250,8 +267,9 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     dialogTheme: DialogThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(color: ink),
-      contentTextStyle: base.textTheme.bodyMedium?.copyWith(color: ink),
+      titleTextStyle: titles.titleLarge,
+      contentTextStyle: titles.bodyMedium,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: surface,
@@ -260,12 +278,17 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     cardTheme: CardThemeData(
       color: surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: dark ? MatchColors.night : MatchColors.lilac,
       foregroundColor: ink,
       surfaceTintColor: Colors.transparent,
+      titleTextStyle: titles.titleLarge,
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: MatchColors.selected,
