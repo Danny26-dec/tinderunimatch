@@ -254,7 +254,7 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   AdminSelect(
                     'Motivo',

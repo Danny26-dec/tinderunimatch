@@ -252,7 +252,7 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   if (type == 'university') ...[
                     AdminSelect(

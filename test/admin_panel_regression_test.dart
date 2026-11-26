@@ -50,7 +50,7 @@ void main() {
         },
       );
     }
-    for (final width in [380.0, 1260.0]) {
+    for (final width in [320.0, 380.0, 768.0, 1260.0]) {
       testWidgets('Los siete módulos se renderizan ($dark, $width)', (
         tester,
       ) async {

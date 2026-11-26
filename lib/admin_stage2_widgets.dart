@@ -320,20 +320,25 @@ class AdminFilters extends StatelessWidget {
             ),
           ),
         ],
-        if (period) ...[
-          AdminDateFilter(
-            'Desde',
-            current('from'),
-            (value) => change('from', value),
-            maximum: DateTime.tryParse(current('to')),
+        if (period)
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              AdminDateFilter(
+                'Desde',
+                current('from'),
+                (value) => change('from', value),
+                maximum: DateTime.tryParse(current('to')),
+              ),
+              AdminDateFilter(
+                'Hasta',
+                current('to'),
+                (value) => change('to', value),
+                minimum: DateTime.tryParse(current('from')),
+              ),
+            ],
           ),
-          AdminDateFilter(
-            'Hasta',
-            current('to'),
-            (value) => change('to', value),
-            minimum: DateTime.tryParse(current('from')),
-          ),
-        ],
       ],
     );
   }
@@ -476,7 +481,10 @@ class AdminRecordList extends StatelessWidget {
                         const Expanded(flex: 3, child: Text('Registro')),
                         const Expanded(flex: 5, child: Text('Detalle')),
                         if (withStatus)
-                          const SizedBox(width: 118, child: Text('Estado actual')),
+                          const SizedBox(
+                            width: 118,
+                            child: Text('Estado actual'),
+                          ),
                         const SizedBox(
                           width: 102,
                           child: Text('Acciones', textAlign: TextAlign.end),

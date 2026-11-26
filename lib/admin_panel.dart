@@ -420,7 +420,8 @@ class _AdminPanelState extends State<AdminPanel> {
           module(),
         ],
       );
-      return Center(
+      return Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1520),
           child: Padding(

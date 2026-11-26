@@ -16,12 +16,13 @@ class SocialUnreadDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Sin leer',
-    child: const SizedBox.square(
+    child: SizedBox.square(
       dimension: 8,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Color(0xFF24B65A),
+          color: const Color(0xFF24B65A),
           shape: BoxShape.circle,
+          border: Border.all(color: Theme.of(context).colorScheme.onSurface),
         ),
       ),
     ),

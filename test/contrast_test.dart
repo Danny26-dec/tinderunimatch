@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tinderunimatch/admin_stage2_widgets.dart';
 import 'package:tinderunimatch/match_theme.dart';
 import 'package:tinderunimatch/match_visuals.dart';
 
@@ -29,6 +30,7 @@ void main() {
         (c.onTertiaryFixed, c.tertiaryFixed),
         (MatchColors.onSelected, MatchColors.selected),
         (MatchColors.onSelected, MatchColors.sessionExit(dark)),
+        (c.onSurface, MatchColors.outgoingMessage(dark)),
         (c.error, c.surfaceContainerLow),
       ];
       for (final p in pairs) {
@@ -54,6 +56,10 @@ void main() {
       );
       expect(
         contrast(c.primary, c.surfaceContainerLow),
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        contrast(c.primary, MatchColors.outgoingMessage(dark)),
         greaterThanOrEqualTo(3),
       );
       final stops = MatchColors.actions(dark);
@@ -89,7 +95,28 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
     });
-    for (final role in ['Estudiante', 'Administrador', 'Superadministrador']) {
+    testWidgets('Los trazos administrativos se distinguen, oscuro=$dark', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: matchTheme(dark, administration: true),
+          home: const Scaffold(),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      final series = adminGraphColors(context);
+      expect(series.toSet(), hasLength(series.length));
+      for (final color in series) {
+        for (var index = 0; index < 6; index++) {
+          expect(
+            contrast(color, adminTint(context, index)),
+            greaterThanOrEqualTo(3),
+          );
+        }
+      }
+    });
+    for (final role in ['Usuario', 'Administrador']) {
       testWidgets('Componentes reales legibles: $role / oscuro=$dark', (
         tester,
       ) async {

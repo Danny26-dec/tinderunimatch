@@ -264,9 +264,10 @@ class MatchAuthShell extends StatelessWidget {
     builder: (context, box) {
       final theme = Theme.of(context);
       final wide = showIntro && box.maxWidth >= 820;
+      final short = !wide && box.maxHeight < 650;
       final padding = EdgeInsets.symmetric(
         horizontal: wide ? 32 : 16,
-        vertical: 20,
+        vertical: short ? 12 : 20,
       );
       final intro = Column(
         crossAxisAlignment: wide
@@ -275,12 +276,22 @@ class MatchAuthShell extends StatelessWidget {
         children: [
           const MatchBrand(campus: true),
           if (showIntro) ...[
-            SizedBox(height: wide ? 25 : 14),
+            SizedBox(
+              height: wide
+                  ? 25
+                  : short
+                  ? 10
+                  : 14,
+            ),
             Text(
               'Conecta con alguien\nque te entienda.',
               textAlign: wide ? TextAlign.start : TextAlign.center,
               style: theme.textTheme.headlineLarge?.copyWith(
-                fontSize: wide ? 44 : 28,
+                fontSize: wide
+                    ? 44
+                    : short
+                    ? 25
+                    : 28,
               ),
             ),
             const SizedBox(height: 10),
@@ -324,7 +335,11 @@ class MatchAuthShell extends StatelessWidget {
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [intro, const SizedBox(height: 18), form],
+                      children: [
+                        intro,
+                        SizedBox(height: short ? 12 : 18),
+                        form,
+                      ],
                     ),
             ),
           ),

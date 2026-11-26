@@ -34,6 +34,9 @@ abstract final class MatchColors {
       dark ? [nightCard, plum] : [lilac, Color.lerp(lilac, pink, .5)!, pink];
 
   static Color sessionExit(bool dark) => dark ? nightPurple : plum;
+
+  static Color outgoingMessage(bool dark) =>
+      dark ? Color.lerp(nightCard, plum, .45)! : pink;
 }
 
 ThemeData matchTheme(bool dark, {bool administration = false}) {
@@ -144,7 +147,9 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
       bodyColor: MatchColors.onSelected,
       displayColor: MatchColors.onSelected,
     ),
-    scaffoldBackgroundColor: dark ? MatchColors.night : MatchColors.pink,
+    scaffoldBackgroundColor: dark
+        ? MatchColors.night
+        : colors.surfaceContainerLow,
     iconTheme: IconThemeData(color: ink),
     disabledColor: ink,
     inputDecorationTheme: InputDecorationTheme(

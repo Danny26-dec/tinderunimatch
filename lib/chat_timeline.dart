@@ -234,9 +234,9 @@ class _ChatTimelineState extends State<ChatTimeline> {
           final theme = Theme.of(context);
           final colors = theme.colorScheme;
           final ink = colors.onSurface;
-          final sent = theme.brightness == Brightness.dark
-              ? Color.lerp(MatchColors.nightCard, MatchColors.plum, .45)!
-              : MatchColors.pink;
+          final sent = MatchColors.outgoingMessage(
+            theme.brightness == Brightness.dark,
+          );
           return Column(
             children: [
               if (separator)
