@@ -30,9 +30,6 @@ abstract final class MatchColors {
           Color.lerp(white, pink, .28)!,
           Color.lerp(white, pink, vivid ? .92 : .68)!,
         ];
-  static List<Color> hero(bool dark) =>
-      dark ? [nightCard, plum] : [lilac, Color.lerp(lilac, pink, .5)!, pink];
-
   static Color sessionExit(bool dark) => dark ? nightPurple : plum;
 
   static Color outgoingMessage(bool dark) =>

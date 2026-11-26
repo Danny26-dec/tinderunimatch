@@ -2,47 +2,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinderunimatch/main.dart';
 import 'package:tinderunimatch/match_visuals.dart';
+import 'package:tinderunimatch/social_unread.dart';
+import 'package:tinderunimatch/student_home.dart';
 
 void main() {
   for (final dark in [true, false]) {
     for (final width in [320.0, 1000.0]) {
       testWidgets(
-        'Referencia: inicio universitario adaptable tema $dark ancho $width',
+        'La barra tiene cuatro pestañas y avisa en Match y Chats ($dark, $width)',
         (tester) async {
-          await tester.binding.setSurfaceSize(Size(width, 900));
+          await tester.binding.setSurfaceSize(Size(width, 800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
-          bool discover = false, edit = false;
+          var selected = StudentTab.discover;
           await tester.pumpWidget(
             MaterialApp(
               theme: matchTheme(dark),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: MatchHomeWelcome(
-                        firstName: 'Estudiante',
-                        onDiscover: () => discover = true,
-                        onEdit: () => edit = true,
-                      ),
-                    ),
+              home: StatefulBuilder(
+                builder: (context, setState) => Scaffold(
+                  bottomNavigationBar: StudentNavigationBar(
+                    selected: selected,
+                    matchUnread: true,
+                    chatsUnread: true,
+                    onSelected: (tab) => setState(() => selected = tab),
                   ),
                 ),
               ),
             ),
           );
+          const labels = ['Descubrir', 'Match', 'Chats', 'Perfil'];
+          final bar = find.byType(NavigationBar);
+          expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
           expect(
-            find.text('Personas reales.\nConexiones que cuentan.'),
-            findsOneWidget,
+            tester
+                .widgetList<NavigationDestination>(
+                  find.byType(NavigationDestination),
+                )
+                .map((destination) => destination.label),
+            labels,
           );
-          expect(find.byType(CampusCards), findsOneWidget);
-          await tester.ensureVisible(find.text('Descubrir personas'));
-          await tester.tap(find.text('Descubrir personas'));
-          expect(discover, true);
-          await tester.ensureVisible(find.text('Editar mi perfil'));
-          await tester.tap(find.text('Editar mi perfil'));
-          expect(edit, true);
+          expect(find.byType(SocialUnreadDot), findsNWidgets(2));
+          for (final (index, label) in labels.indexed) {
+            await tester.tap(find.text(label));
+            await tester.pumpAndSettle();
+            expect(selected, StudentTab.values[index]);
+            expect(tester.widget<NavigationBar>(bar).selectedIndex, index);
+          }
           expect(tester.takeException(), isNull);
         },
       );

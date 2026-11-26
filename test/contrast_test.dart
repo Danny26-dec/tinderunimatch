@@ -42,7 +42,6 @@ void main() {
       }
       for (final bg in [
         ...MatchColors.background(dark, vivid: true),
-        ...MatchColors.hero(dark),
         c.surfaceContainerLow,
         c.surfaceContainerHighest,
       ]) {

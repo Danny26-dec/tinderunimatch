@@ -23,7 +23,7 @@ class StudentHome extends StatefulWidget {
 }
 
 class _StudentHomeState extends State<StudentHome> {
-  int tab = 0;
+  StudentTab tab = StudentTab.discover;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? matchCelebrations;
   final pendingCelebrations = <String>{};
   Timer? celebrationRetry;
@@ -129,7 +129,6 @@ class _StudentHomeState extends State<StudentHome> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser!;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
@@ -142,18 +141,14 @@ class _StudentHomeState extends State<StudentHome> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (tab == 0)
-                  MatchHomeWelcome(
-                    firstName: (user.displayName ?? 'Estudiante')
-                        .split(' ')
-                        .first,
-                    onDiscover: () => setState(() => tab = 1),
-                    onEdit: () => setState(() => tab = 4),
+                switch (tab) {
+                  StudentTab.discover => SocialDiscover(
+                    onMatch: celebrateMatch,
                   ),
-                if (tab == 1) SocialDiscover(onMatch: celebrateMatch),
-                if (tab == 2) const SocialConnections(),
-                if (tab == 3) const SocialConnections(chats: true),
-                if (tab == 4) const ConstrainedProfileEditor(),
+                  StudentTab.matches => const SocialConnections(),
+                  StudentTab.chats => const SocialConnections(chats: true),
+                  StudentTab.profile => const ConstrainedProfileEditor(),
+                },
                 const SizedBox(height: 20),
               ],
             ),
@@ -162,53 +157,66 @@ class _StudentHomeState extends State<StudentHome> {
       ),
       bottomNavigationBar: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: unreadChats,
-        builder: (context, snapshot) => NavigationBar(
-          selectedIndex: tab,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Inicio',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore),
-              label: 'Descubrir',
-            ),
-            NavigationDestination(
-              icon: SocialTabIcon(
-                icon: Icons.favorite_outline,
-                unread: matchUnseen || reviewingMatch,
-              ),
-              selectedIcon: SocialTabIcon(
-                icon: Icons.favorite_rounded,
-                unread: matchUnseen || reviewingMatch,
-              ),
-              label: 'Match',
-            ),
-            NavigationDestination(
-              icon: SocialTabIcon(
-                icon: Icons.chat_outlined,
-                unread: snapshot.data?.docs.isNotEmpty == true,
-              ),
-              selectedIcon: SocialTabIcon(
-                icon: Icons.chat_rounded,
-                unread: snapshot.data?.docs.isNotEmpty == true,
-              ),
-              label: 'Chats',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Perfil',
-            ),
-          ],
+        builder: (context, snapshot) => StudentNavigationBar(
+          selected: tab,
+          onSelected: (value) => setState(() => tab = value),
+          matchUnread: matchUnseen || reviewingMatch,
+          chatsUnread: snapshot.data?.docs.isNotEmpty == true,
         ),
       ),
     );
   }
+}
+
+enum StudentTab { discover, matches, chats, profile }
+
+class StudentNavigationBar extends StatelessWidget {
+  const StudentNavigationBar({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+    required this.matchUnread,
+    required this.chatsUnread,
+  });
+
+  final StudentTab selected;
+  final ValueChanged<StudentTab> onSelected;
+  final bool matchUnread, chatsUnread;
+
+  @override
+  Widget build(BuildContext context) => NavigationBar(
+    selectedIndex: selected.index,
+    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    onDestinationSelected: (index) => onSelected(StudentTab.values[index]),
+    destinations: [
+      const NavigationDestination(
+        icon: Icon(Icons.explore_outlined),
+        selectedIcon: Icon(Icons.explore),
+        label: 'Descubrir',
+      ),
+      NavigationDestination(
+        icon: SocialTabIcon(icon: Icons.favorite_outline, unread: matchUnread),
+        selectedIcon: SocialTabIcon(
+          icon: Icons.favorite_rounded,
+          unread: matchUnread,
+        ),
+        label: 'Match',
+      ),
+      NavigationDestination(
+        icon: SocialTabIcon(icon: Icons.chat_outlined, unread: chatsUnread),
+        selectedIcon: SocialTabIcon(
+          icon: Icons.chat_rounded,
+          unread: chatsUnread,
+        ),
+        label: 'Chats',
+      ),
+      const NavigationDestination(
+        icon: Icon(Icons.person_outline),
+        selectedIcon: Icon(Icons.person_rounded),
+        label: 'Perfil',
+      ),
+    ],
+  );
 }
 
 class ConstrainedProfileEditor extends StatelessWidget {

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinderunimatch/match_theme.dart';
-import 'package:tinderunimatch/match_visuals.dart';
 import 'package:tinderunimatch/profile_preview.dart';
 import 'package:tinderunimatch/media_uploader.dart';
 
@@ -205,22 +204,4 @@ void main() {
       },
     );
   }
-  testWidgets('Saludo mediano de 24 px seminegrita', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: MatchHomeWelcome(
-              firstName: 'Fixture',
-              onDiscover: () {},
-              onEdit: () {},
-            ),
-          ),
-        ),
-      ),
-    );
-    final text = tester.widget<Text>(find.text('Hola, Fixture ♡'));
-    expect(text.style!.fontSize, 24);
-    expect(text.style!.fontWeight, FontWeight.w600);
-  });
 }
