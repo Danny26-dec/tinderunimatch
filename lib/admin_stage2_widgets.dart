@@ -267,79 +267,88 @@ class AdminFilters extends StatelessWidget {
         }
       }
     }
-    Widget select(String key, String label, Map<String, String> options) =>
-        AdminSelect(
-          label,
-          current(key),
-          options,
-          (value) => change(key, value),
-        );
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (department)
-          select(
-            'departmentId',
-            'Departamento',
-            adminOptions(catalog['departments']),
-          ),
-        if (academic) ...[
-          select(
-            'universityId',
-            'Universidad',
-            adminOptions(universities.toList()),
-          ),
-          select('careerId', careerLabel, careers),
-        ],
-        if (demographics)
-          select('gender', 'Género', const {
-            'Mujer': 'Mujer',
-            'Hombre': 'Hombre',
-            'Prefiero no decirlo': 'Prefiero no decirlo',
-          }),
-        if (studentStatus) select('status', 'Estado', states),
-        if (interests) ...[
-          select(
-            'categoryId',
-            'Categoría',
-            adminOptions(catalog['categories']),
-          ),
-          select(
-            'interestId',
-            'Interés',
-            adminOptions(
-              adminRows(catalog['interests'])
-                  .where(
-                    (i) =>
-                        current('categoryId').isEmpty ||
-                        i['categoryId'] == current('categoryId'),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-        if (period)
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              AdminDateFilter(
-                'Desde',
-                current('from'),
-                (value) => change('from', value),
-                maximum: DateTime.tryParse(current('to')),
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 10.0;
+        final fieldWidth = box.maxWidth < 420
+            ? math.max(0.0, (box.maxWidth - gap) / 2)
+            : 195.0;
+        Widget select(String key, String label, Map<String, String> options) =>
+            AdminSelect(
+              label,
+              current(key),
+              options,
+              (value) => change(key, value),
+              width: fieldWidth,
+            );
+        return Wrap(
+          spacing: gap,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.start,
+          children: [
+            if (department)
+              select(
+                'departmentId',
+                'Departamento',
+                adminOptions(catalog['departments']),
               ),
-              AdminDateFilter(
-                'Hasta',
-                current('to'),
-                (value) => change('to', value),
-                minimum: DateTime.tryParse(current('from')),
+            if (academic) ...[
+              select(
+                'universityId',
+                'Universidad',
+                adminOptions(universities.toList()),
+              ),
+              select('careerId', careerLabel, careers),
+            ],
+            if (demographics)
+              select('gender', 'Género', const {
+                'Mujer': 'Mujer',
+                'Hombre': 'Hombre',
+                'Prefiero no decirlo': 'Prefiero no decirlo',
+              }),
+            if (studentStatus) select('status', 'Estado', states),
+            if (interests) ...[
+              select(
+                'categoryId',
+                'Categoría',
+                adminOptions(catalog['categories']),
+              ),
+              select(
+                'interestId',
+                'Interés',
+                adminOptions(
+                  adminRows(catalog['interests'])
+                      .where(
+                        (i) =>
+                            current('categoryId').isEmpty ||
+                            i['categoryId'] == current('categoryId'),
+                      )
+                      .toList(),
+                ),
               ),
             ],
-          ),
-      ],
+            if (period)
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  AdminDateFilter(
+                    'Desde',
+                    current('from'),
+                    (value) => change('from', value),
+                    maximum: DateTime.tryParse(current('to')),
+                  ),
+                  AdminDateFilter(
+                    'Hasta',
+                    current('to'),
+                    (value) => change('to', value),
+                    minimum: DateTime.tryParse(current('from')),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

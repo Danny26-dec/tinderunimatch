@@ -161,6 +161,12 @@ void main() {
           };
           expect(find.text(label), findsOneWidget);
           if (index == 6) {
+            if (width < 420) {
+              expect(
+                tester.getTopLeft(find.text('Departamento')).dy,
+                tester.getTopLeft(find.text('Universidad')).dy,
+              );
+            }
             for (final action in [
               'Limpiar',
               'Buscar',
