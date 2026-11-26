@@ -8,6 +8,7 @@ import 'admin_moderation_pages.dart';
 import 'admin_stage2_widgets.dart';
 import 'auth_service.dart';
 import 'backend.dart';
+import 'match_theme.dart';
 import 'match_visuals.dart';
 
 const adminModules = [
@@ -159,9 +160,19 @@ class _AdminPanelState extends State<AdminPanel> {
           accent: selected,
           child: Row(
             children: [
-              Icon(
-                _icons[selected],
-                color: Theme.of(context).colorScheme.primary,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    _icons[selected],
+                    size: 19,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -265,42 +276,55 @@ class _AdminPanelState extends State<AdminPanel> {
   }
 
   Widget menu() {
-    final colors = adminGraphColors(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Material(
-      color: adminTint(context, 0),
-      borderRadius: BorderRadius.circular(16),
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             identity(),
-            const Divider(height: 24),
+            const Divider(height: 20),
             for (var n = 0; n < adminModules.length; n++)
               ListTile(
                 selected: n == selected,
                 enabled: allowed(n),
                 dense: true,
                 visualDensity: VisualDensity.compact,
-                selectedTileColor: adminTint(context, n + 1),
-                selectedColor: Theme.of(context).colorScheme.onSurface,
-                iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                textColor: Theme.of(context).colorScheme.onSurface,
+                selectedTileColor: colors.primaryContainer,
+                selectedColor: colors.onPrimaryContainer,
+                iconColor: colors.onSurface,
+                textColor: colors.onSurface,
+                horizontalTitleGap: 8,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                leading: Icon(
-                  _icons[n],
-                  size: 19,
-                  color: allowed(n) ? colors[n % colors.length] : null,
-                ),
+                leading: Icon(_icons[n], size: 19),
                 title: Text(adminModules[n]),
                 onTap: () => setState(() => selected = n),
               ),
-            const Divider(),
+            const Divider(height: 22),
             ListTile(
               dense: true,
-              leading: const Icon(Icons.logout, size: 19),
+              horizontalTitleGap: 8,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              tileColor: MatchColors.sessionExit(
+                theme.brightness == Brightness.dark,
+              ),
+              textColor: MatchColors.onSelected,
+              iconColor: MatchColors.onSelected,
+              leading: const Icon(Icons.logout_rounded, size: 18),
               title: const Text('Cerrar sesión'),
               onTap: logout,
             ),
@@ -315,7 +339,7 @@ class _AdminPanelState extends State<AdminPanel> {
     final avatar = FutureBuilder<Uint8List?>(
       future: widget.adminPhoto,
       builder: (context, snapshot) => CircleAvatar(
-        radius: compact ? 21 : 36,
+        radius: compact ? 21 : 24,
         foregroundImage: snapshot.data == null
             ? null
             : MemoryImage(snapshot.data!),
@@ -326,30 +350,22 @@ class _AdminPanelState extends State<AdminPanel> {
       ),
     );
     final label = Column(
-      crossAxisAlignment: compact
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (name != null && name.isNotEmpty)
-          Text(
-            name,
-            textAlign: compact ? TextAlign.start : TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-        const Text('Administrador'),
+          Text(name, style: Theme.of(context).textTheme.titleSmall),
+        Text('Administrador', style: Theme.of(context).textTheme.bodySmall),
       ],
     );
     return AdminSurface(
       accent: 2,
-      child: compact
-          ? Row(
-              children: [
-                avatar,
-                const SizedBox(width: 12),
-                Expanded(child: label),
-              ],
-            )
-          : Column(children: [avatar, const SizedBox(height: 10), label]),
+      child: Row(
+        children: [
+          avatar,
+          const SizedBox(width: 10),
+          Expanded(child: label),
+        ],
+      ),
     );
   }
 
@@ -373,10 +389,16 @@ class _AdminPanelState extends State<AdminPanel> {
           },
         ),
       ),
-      IconButton(
+      IconButton.filled(
         tooltip: 'Cerrar sesión',
+        style: IconButton.styleFrom(
+          backgroundColor: MatchColors.sessionExit(
+            Theme.of(context).brightness == Brightness.dark,
+          ),
+          foregroundColor: MatchColors.onSelected,
+        ),
         onPressed: logout,
-        icon: const Icon(Icons.logout),
+        icon: const Icon(Icons.logout_rounded, size: 19),
       ),
     ],
   );
@@ -394,28 +416,33 @@ class _AdminPanelState extends State<AdminPanel> {
             const SizedBox(height: 8),
             compactNavigation(),
           ],
-          const SizedBox(height: 12),
+          if (!wide) const SizedBox(height: 10),
           module(),
         ],
       );
-      return Padding(
-        padding: EdgeInsets.all(wide ? 16 : 10),
-        child: wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: 190, child: menu()),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: bounded
-                        ? SingleChildScrollView(child: content)
-                        : content,
-                  ),
-                ],
-              )
-            : bounded
-            ? SingleChildScrollView(child: content)
-            : content,
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1520),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(wide ? 16 : 10, 4, wide ? 16 : 10, 14),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 212, child: menu()),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: bounded
+                            ? SingleChildScrollView(child: content)
+                            : content,
+                      ),
+                    ],
+                  )
+                : bounded
+                ? SingleChildScrollView(child: content)
+                : content,
+          ),
+        ),
       );
     },
   );

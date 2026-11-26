@@ -74,12 +74,12 @@ const adminReportTypes = {
 };
 List<Color> adminGraphColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const [
+    ? [
         MatchColors.luminous,
-        MatchColors.nightPurple,
-        MatchColors.pink,
-        MatchColors.nightRose,
+        Color.lerp(MatchColors.nightPurple, MatchColors.lilac, .48)!,
         MatchColors.lilac,
+        Color.lerp(MatchColors.nightRose, MatchColors.pink, .3)!,
+        MatchColors.pink,
       ]
     : const [
         MatchColors.purple,
@@ -112,10 +112,10 @@ Color adminTint(BuildContext context, int index) {
   return Color.alphaBlend(
     colors[index % colors.length].withValues(
       alpha: dark
-          ? .22
+          ? .16
           : index % colors.length < 3
-          ? .72
-          : .13,
+          ? .4
+          : .09,
     ),
     theme.colorScheme.surface,
   );
@@ -210,14 +210,7 @@ class AdminSelect extends StatelessWidget {
       items: [
         DropdownMenuItem(value: '', child: Text(emptyLabel)),
         for (final option in options.entries)
-          DropdownMenuItem(
-            value: option.key,
-            child: Text(
-              option.value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          DropdownMenuItem(value: option.key, child: Text(option.value)),
       ],
       onChanged: (next) {
         if (next != null) onChanged(next);
@@ -417,26 +410,208 @@ class AdminSurface extends StatelessWidget {
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 12 : 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [adminTint(context, accent), surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: .45),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
         boxShadow: [
           BoxShadow(
             color: MatchColors.selected.withValues(alpha: .09),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: child,
+    );
+  }
+}
+
+typedef AdminRecord = ({
+  String title,
+  String detail,
+  Object? status,
+  List<Widget> actions,
+});
+
+class AdminRecordList extends StatelessWidget {
+  const AdminRecordList(this.records, {super.key});
+
+  final List<AdminRecord> records;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final withStatus = records.any((record) => record.status != null);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 620;
+        return Material(
+          color: colors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide)
+                Container(
+                  color: colors.surfaceContainerHighest,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: DefaultTextStyle.merge(
+                    style: theme.textTheme.labelLarge,
+                    child: Row(
+                      children: [
+                        const Expanded(flex: 3, child: Text('Registro')),
+                        const Expanded(flex: 5, child: Text('Detalle')),
+                        if (withStatus)
+                          const SizedBox(width: 118, child: Text('Estado actual')),
+                        const SizedBox(
+                          width: 102,
+                          child: Text('Acciones', textAlign: TextAlign.end),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              for (final (index, record) in records.indexed)
+                Ink(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: index.isEven
+                        ? colors.surface
+                        : Color.lerp(
+                            colors.surface,
+                            colors.surfaceContainerHighest,
+                            .22,
+                          ),
+                    border: Border(
+                      bottom: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      if (wide) ...[
+                        Expanded(
+                          flex: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: Text(
+                              record.title,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: Text(record.detail),
+                          ),
+                        ),
+                        if (withStatus)
+                          SizedBox(
+                            width: 118,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: record.status == null
+                                  ? null
+                                  : AdminStatusTag(record.status),
+                            ),
+                          ),
+                      ] else
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                record.title,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              if (record.detail.isNotEmpty) Text(record.detail),
+                              if (record.status != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: AdminStatusTag(record.status),
+                                ),
+                            ],
+                          ),
+                        ),
+                      SizedBox(
+                        width: wide ? 102 : null,
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          children: record.actions,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class AdminStatusTag extends StatelessWidget {
+  const AdminStatusTag(this.status, {super.key});
+
+  final Object? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final (background, foreground) = switch (status) {
+      'active' || 'approved' || 'resolved' =>
+        dark
+            ? (MatchColors.nightCard, MatchColors.lilac)
+            : (MatchColors.lilac, MatchColors.selected),
+      'pending' || 'in_review' =>
+        dark
+            ? (MatchColors.plum, MatchColors.darkText)
+            : (MatchColors.pink, MatchColors.plum),
+      'blocked' || 'suspended' || 'rejected' =>
+        dark
+            ? (MatchColors.nightSurface, MatchColors.luminous)
+            : (MatchColors.white, MatchColors.rose),
+      _ => (
+        theme.colorScheme.surfaceContainerHigh,
+        theme.colorScheme.onSurface,
+      ),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: foreground.withValues(alpha: .35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Text(
+          adminState(status),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }

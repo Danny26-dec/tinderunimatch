@@ -215,78 +215,87 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: AdminStatsButton(
-          type: widget.verifications ? 'verifications' : 'complaints',
-          request: widget.request,
-          filters: widget.verifications
-              ? const {}
-              : ({...applied}..remove('status')),
-        ),
-      ),
-      AdminTabs(widget.verifications ? verificationTabs : complaintTabs, tab, (
-        value,
-      ) {
-        if (!busy && value != tab) {
-          setState(() => tab = value);
-          load();
-        }
-      }),
-      if (!widget.verifications) ...[
-        const SizedBox(height: 12),
-        TextField(
-          controller: search,
-          enabled: !busy,
-          onSubmitted: (_) => load(),
-          decoration: const InputDecoration(
-            labelText: 'Denunciante o denunciado',
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+      AdminSurface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AdminSelect(
-              'Motivo',
-              reason,
-              reasons,
-              (v) => setState(() => reason = v),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AdminStatsButton(
+                type: widget.verifications ? 'verifications' : 'complaints',
+                request: widget.request,
+                filters: widget.verifications
+                    ? const {}
+                    : ({...applied}..remove('status')),
+              ),
             ),
-            AdminDateFilter(
-              'Desde',
-              from,
-              (v) => setState(() => from = v),
-              maximum: DateTime.tryParse(to),
+            AdminTabs(
+              widget.verifications ? verificationTabs : complaintTabs,
+              tab,
+              (value) {
+                if (!busy && value != tab) {
+                  setState(() => tab = value);
+                  load();
+                }
+              },
             ),
-            AdminDateFilter(
-              'Hasta',
-              to,
-              (v) => setState(() => to = v),
-              minimum: DateTime.tryParse(from),
-            ),
-            OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () {
-                      search.clear();
-                      reason = '';
-                      resetPeriod();
-                      setState(() => tab = 'pending');
-                      load();
-                    },
-              child: const Text('Limpiar'),
-            ),
-            FilledButton(
-              onPressed: busy ? null : () => load(),
-              child: const Text('Buscar'),
-            ),
+            if (!widget.verifications) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: search,
+                enabled: !busy,
+                onSubmitted: (_) => load(),
+                decoration: const InputDecoration(
+                  labelText: 'Denunciante o denunciado',
+                  prefixIcon: Icon(Icons.search),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  AdminSelect(
+                    'Motivo',
+                    reason,
+                    reasons,
+                    (v) => setState(() => reason = v),
+                  ),
+                  AdminDateFilter(
+                    'Desde',
+                    from,
+                    (v) => setState(() => from = v),
+                    maximum: DateTime.tryParse(to),
+                  ),
+                  AdminDateFilter(
+                    'Hasta',
+                    to,
+                    (v) => setState(() => to = v),
+                    minimum: DateTime.tryParse(from),
+                  ),
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            search.clear();
+                            reason = '';
+                            resetPeriod();
+                            setState(() => tab = 'pending');
+                            load();
+                          },
+                    child: const Text('Limpiar'),
+                  ),
+                  FilledButton(
+                    onPressed: busy ? null : () => load(),
+                    child: const Text('Buscar'),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
-      ],
+      ),
       const SizedBox(height: 12),
       if (busy) const LinearProgressIndicator(),
       if (error != null)
@@ -318,21 +327,17 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
             ),
           ),
         ),
-      for (final (index, row) in rows.indexed)
-        Card(
-          color: adminTint(context, index),
-          child: ListTile(
-            title: Text(
-              widget.verifications
+      if (rows.isNotEmpty)
+        AdminRecordList([
+          for (final row in rows)
+            (
+              title: widget.verifications
                   ? itemValue(row['student']?['displayName'])
                   : "${row['reporterName']} → ${row['targetName']}",
-            ),
-            subtitle: Text(
-              widget.verifications
+              detail: widget.verifications
                   ? [
                       itemValue(row['student']?['university']),
                       itemValue(row['student']?['career']),
-                      adminState(row['status']),
                       'Solicitud ${adminDate(row['createdAt'])}',
                       if (row['reviewedAt'] != null)
                         'Revisión ${adminDate(row['reviewedAt'])}',
@@ -340,20 +345,23 @@ class _AdminModerationPageState extends State<AdminModerationPage> {
                         row['reason'],
                     ].join(' · ')
                   : "${row['reason']} · ${adminDate(row['date'])}",
-            ),
-            trailing: widget.verifications && tab == 'pending'
-                ? OutlinedButton(
+              status: row['status'],
+              actions: [
+                if (widget.verifications && tab == 'pending')
+                  OutlinedButton(
                     onPressed: () => review(row),
                     child: const Text('Revisar'),
                   )
-                : IconButton(
+                else
+                  IconButton(
                     tooltip: 'Ver detalle',
-                    icon: const Icon(Icons.visibility_outlined),
+                    icon: const Icon(Icons.visibility_outlined, size: 19),
                     onPressed: () =>
                         widget.verifications ? review(row) : complaint(row),
                   ),
-          ),
-        ),
+              ],
+            ),
+        ]),
       if (result['cursor'] != null || result['next'] != null)
         TextButton(
           onPressed: busy ? null : () => load(more: true),

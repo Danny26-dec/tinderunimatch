@@ -100,7 +100,10 @@ class _AdminEvolutionChartState extends State<AdminEvolutionChart> {
               },
               child: CustomPaint(
                 key: const ValueKey('admin-evolution-area'),
-                size: Size(constraints.maxWidth, 260),
+                size: Size(
+                  constraints.maxWidth,
+                  constraints.maxWidth < 480 ? 220 : 258,
+                ),
                 painter: painter,
               ),
             );
@@ -115,22 +118,63 @@ class _AdminEvolutionChartState extends State<AdminEvolutionChart> {
           runSpacing: 8,
           children: [
             for (final (index, label) in series.values.indexed)
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '● ',
-                      style: TextStyle(color: colors[index]),
-                    ),
-                    TextSpan(text: '$label · ${values[index][active]}'),
-                  ],
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomPaint(
+                    size: const Size(24, 12),
+                    painter: _SeriesSwatch(index, colors[index]),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text('$label · ${values[index][active]}')),
+                ],
               ),
           ],
         ),
       ],
     );
   }
+}
+
+void _paintSeriesLine(Canvas canvas, Path line, Color color, int series) {
+  const dashes = [0.0, 8.0, 2.0, 4.0];
+  final paint = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = 2.5;
+  final dash = dashes[series];
+  if (dash == 0) {
+    canvas.drawPath(line, paint);
+    return;
+  }
+  for (final metric in line.computeMetrics()) {
+    for (var offset = 0.0; offset < metric.length; offset += dash + 4) {
+      canvas.drawPath(
+        metric.extractPath(offset, math.min(offset + dash, metric.length)),
+        paint,
+      );
+    }
+  }
+}
+
+class _SeriesSwatch extends CustomPainter {
+  const _SeriesSwatch(this.series, this.color);
+
+  final int series;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Path()
+      ..moveTo(2, size.height / 2)
+      ..lineTo(size.width - 2, size.height / 2);
+    _paintSeriesLine(canvas, line, color, series);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SeriesSwatch oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.series != series;
 }
 
 class _AreaPainter extends CustomPainter {
@@ -203,24 +247,28 @@ class _AreaPainter extends CustomPainter {
       Offset(x(active), bottom),
       Paint()..color = ink.withValues(alpha: .35),
     );
-    for (final (index, series) in values.indexed) {
-      final color = colors[index];
-      final line = Path()..moveTo(x(0), y(series.first));
+    Path seriesPath(List<int> series) {
+      final path = Path()..moveTo(x(0), y(series.first));
       for (var month = 1; month < series.length; month++) {
-        line.lineTo(x(month), y(series[month]));
+        path.lineTo(x(month), y(series[month]));
       }
-      final area = Path.from(line)
+      return path;
+    }
+
+    final paths = values.map(seriesPath).toList();
+    for (final (index, series) in values.indexed) {
+      final area = Path.from(paths[index])
         ..lineTo(x(series.length - 1), bottom)
         ..lineTo(x(0), bottom)
         ..close();
-      canvas.drawPath(area, Paint()..color = color.withValues(alpha: .13));
       canvas.drawPath(
-        line,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
+        area,
+        Paint()..color = colors[index].withValues(alpha: .10),
       );
+    }
+    for (final (index, series) in values.indexed) {
+      final color = colors[index];
+      _paintSeriesLine(canvas, paths[index], color, index);
       canvas.drawCircle(
         Offset(x(active), y(series[active])),
         3.5,

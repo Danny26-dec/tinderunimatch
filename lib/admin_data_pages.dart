@@ -20,12 +20,12 @@ String adminRowTitle(Map<String, dynamic> r) => itemValue(
       r['label'] ??
       r['actor'],
 );
-String adminRowSummary(Map<String, dynamic> r) => [
+String adminRowSummary(Map<String, dynamic> r, {bool includeStatus = true}) => [
   if (r['email'] != null) itemValue(r['email']),
   if (r['department'] != null) itemValue(r['department']),
   if (r['university'] != null) itemValue(r['university']),
   if (r['career'] != null) itemValue(r['career']),
-  if (r['status'] != null) adminState(r['status']),
+  if (includeStatus && r['status'] != null) adminState(r['status']),
   if (r['kind'] == 'like') interestStatus(r),
   if (const {'block', 'unblock', 'unmatch'}.contains(r['kind']))
     moderationLabel(r['kind']),
@@ -108,44 +108,56 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       final data = s.data!,
           counts = data['counts'] as Map,
           charts = data['charts'] as Map;
-      Widget indicator(String key, IconData icon) => SizedBox(
-        width: 190,
-        child: AdminSurface(
-          accent: icon.codePoint,
-          child: Padding(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      final theme = Theme.of(context);
+      Widget indicator(String key, IconData icon) => AdminSurface(
+        accent: icon.codePoint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Icon(
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
                       icon,
-                      size: 19,
-                      color: Theme.of(context).colorScheme.primary,
+                      size: 17,
+                      color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(switch (key) {
-                        'universities' => 'Universidades registradas',
-                        'careers' => 'Carreras registradas',
-                        'departments' => 'Departamentos registrados',
-                        _ => metricLabels[key]!,
-                      }),
-                    ),
-                  ],
+                  ),
                 ),
-                Text(
-                  itemValue(counts[key]),
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                TextButton(
-                  onPressed: () => showMetric(key),
-                  child: const Text('Ver estadísticas'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    itemValue(counts[key]),
+                    style: theme.textTheme.headlineSmall,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 37),
+              child: Text(switch (key) {
+                'universities' => 'Universidades registradas',
+                'careers' => 'Carreras registradas',
+                'departments' => 'Departamentos registrados',
+                _ => metricLabels[key]!,
+              }, style: theme.textTheme.bodyMedium),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                foregroundColor: theme.colorScheme.primary,
+              ),
+              onPressed: () => showMetric(key),
+              child: const Text('Ver estadísticas'),
+            ),
+          ],
         ),
       );
       return Column(
@@ -177,12 +189,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             indicator('verifications', Icons.verified_user_outlined),
             indicator('complaints', Icons.flag_outlined),
             indicator('sanctions', Icons.person_off_outlined),
-          ], minimumWidth: 168),
-          const SizedBox(height: 24),
+          ], minimumWidth: 142),
+          const SizedBox(height: 20),
           Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
           const Text(
             'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
           ),
+          const SizedBox(height: 10),
           AdminGrid([
             for (final (index, key) in const [
               'matchRanking',
@@ -205,6 +218,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       'departments' => 'Estudiantes por departamento',
                       _ => metricLabels[key]!,
                     }, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 6),
                     AdminBars(
                       (adminRows(charts[key])..sort(
                             (a, b) => (b['count'] as num).compareTo(
@@ -222,12 +236,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ),
               ),
           ]),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             'Análisis general',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 10),
           const SizedBox(height: 12),
           AdminSurface(
             accent: 0,
@@ -301,16 +314,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             'Actividad del equipo',
             style: Theme.of(context).textTheme.titleLarge,
           ),
+          const SizedBox(height: 10),
           if (adminRows(data['activity']).isEmpty)
             const Text('Sin actividades registradas.'),
           for (final row in adminRows(data['activity']))
-            AdminSurface(
-              accent: 4,
+            Card(
+              margin: const EdgeInsets.only(bottom: 7),
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.history),
@@ -595,59 +609,68 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AdminStatsButton(
-            type: widget.kind,
-            request: widget.request,
-            filters: ['hobbies', 'zodiac'].contains(widget.kind)
-                ? const {}
-                : applied,
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: 350,
-          child: TextField(
-            controller: search,
-            enabled: !busy,
-            onSubmitted: (_) => load(openExact: true),
-            decoration: const InputDecoration(
-              labelText: 'Nombre, apellido o correo',
-              prefixIcon: Icon(Icons.search),
-            ),
+        AdminSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AdminStatsButton(
+                  type: widget.kind,
+                  request: widget.request,
+                  filters: ['hobbies', 'zodiac'].contains(widget.kind)
+                      ? const {}
+                      : applied,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 450),
+                child: TextField(
+                  controller: search,
+                  enabled: !busy,
+                  onSubmitted: (_) => load(openExact: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre, apellido o correo',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              AdminFilters(
+                catalog: widget.catalog,
+                values: filters,
+                change: change,
+                department: users,
+                academic: !['zodiac', 'hobbies'].contains(widget.kind),
+                studentStatus: users,
+                period: !users && !['zodiac', 'hobbies'].contains(widget.kind),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            filters.clear();
+                            search.clear();
+                            load();
+                          },
+                    child: const Text('Limpiar'),
+                  ),
+                  FilledButton(
+                    onPressed: busy ? null : () => load(openExact: true),
+                    child: const Text('Buscar'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 10),
-        AdminFilters(
-          catalog: widget.catalog,
-          values: filters,
-          change: change,
-          department: users,
-          academic: !['zodiac', 'hobbies'].contains(widget.kind),
-          studentStatus: users,
-          period: !users && !['zodiac', 'hobbies'].contains(widget.kind),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () {
-                      filters.clear();
-                      search.clear();
-                      load();
-                    },
-              child: const Text('Limpiar'),
-            ),
-            FilledButton(
-              onPressed: busy ? null : () => load(openExact: true),
-              child: const Text('Buscar'),
-            ),
-          ],
-        ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
         if (chats && widget.matchOverview && overview.isNotEmpty) ...[
@@ -679,21 +702,24 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           ),
         if (!busy && error == null && rows.isEmpty)
           const Text('Sin coincidencias.'),
-        for (final (index, row) in rows.indexed)
-          Card(
-            color: adminTint(context, index),
-            child: ListTile(
-              title: Text(adminRowTitle(row)),
-              subtitle: Text(adminRowSummary(row)),
-              trailing: IconButton(
-                tooltip: widget.reportSelection
-                    ? 'Vista previa'
-                    : 'Ver detalle',
-                icon: const Icon(Icons.visibility_outlined),
-                onPressed: () => detail(row),
+        if (rows.isNotEmpty)
+          AdminRecordList([
+            for (final row in rows)
+              (
+                title: adminRowTitle(row),
+                detail: adminRowSummary(row, includeStatus: false),
+                status: row['status'],
+                actions: [
+                  IconButton(
+                    tooltip: widget.reportSelection
+                        ? 'Vista previa'
+                        : 'Ver detalle',
+                    icon: const Icon(Icons.visibility_outlined, size: 19),
+                    onPressed: () => detail(row),
+                  ),
+                ],
               ),
-            ),
-          ),
+          ]),
         if (result['next'] != null)
           TextButton(
             onPressed: busy ? null : () => load(more: true),
@@ -1143,44 +1169,66 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 
   Widget records(List<Map<String, dynamic>> rows) => rows.isEmpty
       ? const AdminSurface(child: Text('No hay registros con estos filtros.'))
-      : Table(
-          columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(3)},
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            TableRow(
-              decoration: BoxDecoration(color: adminTint(context, 0)),
-              children: const [
-                Padding(padding: EdgeInsets.all(12), child: Text('Registro')),
-                Padding(padding: EdgeInsets.all(12), child: Text('Detalle')),
-              ],
+      : ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Table(
+            columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(3)},
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            border: TableBorder(
+              horizontalInside: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
-            for (final (index, row) in rows.indexed)
+            children: [
               TableRow(
                 decoration: BoxDecoration(
-                  color: index.isEven
-                      ? Theme.of(context).colorScheme.surface
-                      : adminTint(context, 2),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
-                children: [
+                children: const [
                   Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(adminRowTitle(row)),
+                    padding: EdgeInsets.all(12),
+                    child: Text(
+                      'Registro',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     child: Text(
-                      [
-                        adminRowSummary(row),
-                        if (row['age'] != null) "${row['age']} años",
-                        if (row['gender'] != null) itemValue(row['gender']),
-                        if (row['interests'] != null)
-                          itemValue(row['interests']),
-                      ].where((text) => text.isNotEmpty).join(' · '),
+                      'Detalle',
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
               ),
-          ],
+              for (final (index, row) in rows.indexed)
+                TableRow(
+                  decoration: BoxDecoration(
+                    color: index.isEven
+                        ? Theme.of(context).colorScheme.surface
+                        : adminTint(context, 0),
+                  ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(adminRowTitle(row)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        [
+                          adminRowSummary(row),
+                          if (row['age'] != null) "${row['age']} años",
+                          if (row['gender'] != null) itemValue(row['gender']),
+                          if (row['interests'] != null)
+                            itemValue(row['interests']),
+                        ].where((text) => text.isNotEmpty).join(' · '),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         );
 
   @override
@@ -1322,17 +1370,17 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
               ),
               FilledButton.icon(
                 onPressed: busy ? null : search,
-                icon: const Icon(Icons.search),
+                icon: const Icon(Icons.search, size: 18),
                 label: const Text('Buscar'),
               ),
               OutlinedButton.icon(
                 onPressed: busy || applied == null ? null : openPreview,
-                icon: const Icon(Icons.preview_outlined),
+                icon: const Icon(Icons.preview_outlined, size: 18),
                 label: const Text('Vista previa'),
               ),
               FilledButton.tonalIcon(
                 onPressed: busy || document == null ? null : exportReport,
-                icon: const Icon(Icons.download),
+                icon: const Icon(Icons.download, size: 18),
                 label: const Text('Exportar PDF'),
               ),
             ],
@@ -1357,9 +1405,15 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
             ],
           ),
           SizedBox(
-            height: 620,
+            height: (MediaQuery.sizeOf(context).height * .68).clamp(
+              270.0,
+              620.0,
+            ),
             width: double.infinity,
-            child: adminPdfPreview(document!),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: adminPdfPreview(document!),
+            ),
           ),
         ],
         if (data != null) ...[

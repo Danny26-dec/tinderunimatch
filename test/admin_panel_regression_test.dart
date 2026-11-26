@@ -7,6 +7,49 @@ import 'package:tinderunimatch/match_theme.dart';
 
 void main() {
   for (final dark in [false, true]) {
+    for (final width in [320.0, 960.0]) {
+      testWidgets(
+        'Las filas conservan detalle, estado y acciones ($dark, $width)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 660));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          var opened = false;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: matchTheme(dark, administration: true),
+              home: Scaffold(
+                body: AdminRecordList([
+                  (
+                    title: 'Solicitud de revisión universitaria',
+                    detail: 'Registro académico · Carrera y universidad verificadas',
+                    status: 'in_review',
+                    actions: [
+                      IconButton(
+                        onPressed: () => opened = true,
+                        tooltip: 'Ver detalle',
+                        icon: const Icon(Icons.visibility_outlined, size: 19),
+                      ),
+                    ],
+                  ),
+                ]),
+              ),
+            ),
+          );
+          expect(
+            find.text('Solicitud de revisión universitaria'),
+            findsOneWidget,
+          );
+          expect(find.text('En revisión'), findsOneWidget);
+          expect(
+            find.text('Acciones'),
+            width >= 620 ? findsOneWidget : findsNothing,
+          );
+          await tester.tap(find.byTooltip('Ver detalle'));
+          expect(opened, isTrue);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
     for (final width in [380.0, 1260.0]) {
       testWidgets('Los siete módulos se renderizan ($dark, $width)', (
         tester,

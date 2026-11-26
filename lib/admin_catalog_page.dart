@@ -229,105 +229,111 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AdminStatsButton(
-            type:
-                const {
-                  'university': 'universities',
-                  'career': 'careers',
-                  'department': 'departments',
-                  'interest': 'interests',
-                }[type] ??
-                'interests',
-            request: widget.request,
-            filters: applied,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (type == 'university') ...[
-              AdminSelect(
-                'Departamento',
-                filters['departmentId'] ?? '',
-                departments,
-                (v) => change('departmentId', v),
-              ),
-              AdminSelect(
-                'Universidad',
-                filters['universityId'] ?? '',
-                adminOptions(scopedUniversities),
-                (v) => change('universityId', v),
-              ),
-            ] else
-              AdminFilters(
-                catalog: catalog,
-                values: filters,
-                change: change,
-                department: academic,
-                academic: type == 'career',
-              ),
-            if (type == 'category')
-              AdminSelect(
-                'Categoría',
-                filters['categoryId'] ?? '',
-                categories,
-                (v) => change('categoryId', v),
-              ),
-            if (type == 'interest')
-              AdminSelect(
-                'Interés',
-                filters['interestId'] ?? '',
-                adminOptions(
-                  adminRows(catalog['interests'])
-                      .where(
-                        (i) =>
-                            (filters['categoryId'] ?? '').isEmpty ||
-                            i['categoryId'] == filters['categoryId'],
-                      )
-                      .toList(),
+        AdminSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AdminStatsButton(
+                  type:
+                      const {
+                        'university': 'universities',
+                        'career': 'careers',
+                        'department': 'departments',
+                        'interest': 'interests',
+                      }[type] ??
+                      'interests',
+                  request: widget.request,
+                  filters: applied,
                 ),
-                (v) => change('interestId', v),
               ),
-            OutlinedButton(
-              onPressed: () => setState(() {
-                filters.clear();
-                applied = {};
-              }),
-              child: const Text('Limpiar'),
-            ),
-            FilledButton(
-              onPressed: () => setState(() => applied = {...filters}),
-              child: const Text('Buscar'),
-            ),
-            if (type != 'department' && widget.editable)
-              FilledButton.tonalIcon(
-                onPressed: () => edit(),
-                icon: const Icon(Icons.add),
-                label: const Text('Agregar'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (type == 'university') ...[
+                    AdminSelect(
+                      'Departamento',
+                      filters['departmentId'] ?? '',
+                      departments,
+                      (v) => change('departmentId', v),
+                    ),
+                    AdminSelect(
+                      'Universidad',
+                      filters['universityId'] ?? '',
+                      adminOptions(scopedUniversities),
+                      (v) => change('universityId', v),
+                    ),
+                  ] else
+                    AdminFilters(
+                      catalog: catalog,
+                      values: filters,
+                      change: change,
+                      department: academic,
+                      academic: type == 'career',
+                    ),
+                  if (type == 'category')
+                    AdminSelect(
+                      'Categoría',
+                      filters['categoryId'] ?? '',
+                      categories,
+                      (v) => change('categoryId', v),
+                    ),
+                  if (type == 'interest')
+                    AdminSelect(
+                      'Interés',
+                      filters['interestId'] ?? '',
+                      adminOptions(
+                        adminRows(catalog['interests'])
+                            .where(
+                              (i) =>
+                                  (filters['categoryId'] ?? '').isEmpty ||
+                                  i['categoryId'] == filters['categoryId'],
+                            )
+                            .toList(),
+                      ),
+                      (v) => change('interestId', v),
+                    ),
+                  OutlinedButton(
+                    onPressed: () => setState(() {
+                      filters.clear();
+                      applied = {};
+                    }),
+                    child: const Text('Limpiar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => setState(() => applied = {...filters}),
+                    child: const Text('Buscar'),
+                  ),
+                  if (type != 'department' && widget.editable)
+                    FilledButton.tonalIcon(
+                      onPressed: () => edit(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Agregar'),
+                    ),
+                ],
               ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (error != null) Text(error!),
         if (rows.isEmpty)
           const Text('Sin registros para los filtros seleccionados.'),
-        for (final (index, row) in rows.indexed)
-          Card(
-            color: adminTint(context, index),
-            child: ListTile(
-              title: Text(row['label']),
-              subtitle: Text(summary(row)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        if (rows.isNotEmpty)
+          AdminRecordList([
+            for (final row in rows)
+              (
+                title: itemValue(row['label']),
+                detail: summary(row),
+                status: null,
+                actions: [
                   IconButton(
                     tooltip: 'Ver detalle',
-                    icon: const Icon(Icons.visibility_outlined),
+                    icon: const Icon(Icons.visibility_outlined, size: 19),
                     onPressed: () => detail(row),
                   ),
                   if (type != 'department' &&
@@ -340,8 +346,7 @@ class _AdminCatalogPageState extends State<AdminCatalogPage> {
                     ),
                 ],
               ),
-            ),
-          ),
+          ]),
       ],
     );
   }
