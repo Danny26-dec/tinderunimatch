@@ -1,9 +1,9 @@
-const crypto=require('node:crypto');const {check,can,staffRole}=require('./policy.cjs');const {pairId}=require('./social.cjs');const {validateImage,MAX_BYTES,cloudProvider}=require('./media.cjs');
+const crypto=require('node:crypto');const {check,can}=require('./policy.cjs');const {pairId}=require('./social.cjs');const {validateImage,MAX_BYTES,cloudProvider}=require('./media.cjs');
 const nonce=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);const uid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);const evidenceId=v=>typeof v==='string'&&/^[a-f0-9]{64}_[a-f0-9]{32}$/.test(v);const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
 const states=['pending','in_review','resolved','rejected'];
 function createReports({db,F,provider=cloudProvider()}){
  const now=()=>F.serverTimestamp(),audit=(i,action,id)=>({actorUid:i.uid,action,targetId:id,outcome:'success',timestamp:now()});
- function validStaff(s,i){return s?.active===true&&['administrador','superadministrador'].includes(s.role)&&can(s,'reports')&&staffRole(i.token?.role)===staffRole(s.role)&&(i.token.accessVersion??'initial')===(s.accessVersion??'initial');}
+ function validStaff(s,i){return s?.active===true&&s.role==='administrador'&&i.token?.role==='administrador'&&can(s,'reports')&&(i.token.accessVersion??'initial')===(s.accessVersion??'initial');}
  async function staff(i){const s=(await db.doc('staff/'+i.uid).get()).data();check(validStaff(s,i));return s;}
  async function upload(i,bytes,requestId){
   check(nonce(requestId),'Identificador de evidencia inválido.',400);check(Buffer.isBuffer(bytes)&&bytes.length<=MAX_BYTES,'La evidencia debe pesar como máximo 5 MB.',413);

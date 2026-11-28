@@ -2,7 +2,7 @@ const http=require('node:http');
 const crypto=require('node:crypto');
 const {classifyError}=require('./errors.cjs');
 const {services}=require('./firebase.cjs');
-const {check,can,fullAdministration,staffInput,categoryId,profileInput,careers,permissions,staffRole}=require('./policy.cjs');
+const {check,can,fullAdministration,staffInput,categoryId,profileInput,careers,permissions}=require('./policy.cjs');
 const {academicSelection}=require('./academic.cjs');
 const {runtime,allowedOrigin}=require('./runtime.cjs');
 const runtimeConfig=runtime();
@@ -42,7 +42,8 @@ async function identity(req){
   stage2.invalidate();
  }else check(!account?.status||account.status==='active','Cuenta restringida');
  let staff=(await db.doc('staff/'+user.uid).get()).data();
- if(staff && (staffRole(token.role)!==staffRole(staff.role) || (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
+ if(staff && (token.role!=='administrador' || staff.role!=='administrador' ||
+  (token.accessVersion??'initial')!==(staff.accessVersion??'initial')))staff=null;
  return {uid:user.uid,user,token,staff,account};
 }
 async function page(collection,body){let q=db.collection(collection).orderBy('timestamp','desc').limit(25);if(body.cursor){check(typeof body.cursor==='string'&&!body.cursor.includes('/'),'Cursor inválido',400);const cursor=await db.doc(collection+'/'+body.cursor).get();check(cursor.exists,'Cursor inválido',400);q=q.startAfter(cursor);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
@@ -70,7 +71,8 @@ async function route(path,b,i){
   const session=crypto.createHash('sha256').update(uid+':'+token.auth_time).digest('hex');
   const ref=db.doc('securityEvents/login_'+session);
   await db.runTransaction(async tx=>{const old=await tx.get(ref);if(!old.exists)tx.create(ref,audit(uid,'login_verified',uid));});
-  return {adminName:staff?.active?i.account?.displayName??user.displayName??staff.displayName??null:null,role:staff?.active ? staffRole(staff.role):'estudiante',owner:staff?.owner===true,fullAdministration:fullAdministration(staff),permissions:fullAdministration(staff)?permissions:staff?.permissions??[]};
+  const isAdministrator=staff?.active===true&&staff.role==='administrador';
+  return {adminName:isAdministrator?i.account?.displayName??user.displayName??staff.displayName??null:null,role:isAdministrator?'administrador':'estudiante',owner:isAdministrator&&staff.owner===true,fullAdministration:isAdministrator&&fullAdministration(staff),permissions:isAdministrator?(fullAdministration(staff)?permissions:staff.permissions??[]):[]};
  }
  if(path==='/logout'){await db.collection('securityEvents').add(audit(uid,'logout_requested',uid));return {ok:true};}
  if(path==='/profile/save'){
@@ -92,7 +94,7 @@ async function route(path,b,i){
    check(!b.visible||eligible,'Necesitas perfil completo, fotos y carnet aprobado',400);tx.update(ref,{visible:b.visible,eligible,updatedAt:time()});
   });return {ok:true};
  }
- if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data(),role:staffRole(d.data().role)})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
+ if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
  if(path==='/staff/grant'||path==='/staff/revoke'){
   check(fullAdministration(staff));check(typeof b.email==='string','Correo inválido',400);
   let target;try{target=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('La cuenta debe registrarse con un correo válido antes de autorizarla.'),{status:400});throw error;}check(target.emailVerified&&!target.disabled,'El correo debe estar verificado',400);

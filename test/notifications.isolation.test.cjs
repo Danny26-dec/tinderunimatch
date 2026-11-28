@@ -3,7 +3,7 @@ const {test,before,after}=require('node:test');
 const fs=require('node:fs');const assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,getDoc,updateDoc,collection,query,where,getDocs,onSnapshot,serverTimestamp}=require('firebase/firestore');
-const roles=['estudiante','administrador','superadministrador'];let env;
+const roles=['estudiante','administrador'];let env;
 const uid=role=>'notification-test-'+role;
 const db=(role,verified=true)=>env.authenticatedContext(uid(role),{role,email_verified:verified}).firestore();
 const notice=(recipientUid)=>({recipientUid,type:'verification',title:'Solo emulador',body:'Fixture aislado',createdAt:serverTimestamp(),readAt:null});
@@ -27,7 +27,7 @@ for(const role of roles)test(role+': bandeja propia y readAt autorizados; bandej
  await assertSucceeds(updateDoc(own,{readAt:serverTimestamp()}));
 });
 
-test('tres roles: listener continuo pasa de una sin leer a cero y reaparece con una nueva propia',async()=>{
+test('los dos roles reciben avisos propios en el listener continuo',async()=>{
  for(const role of roles){
   const recipient=uid(role),client=db(role),first='live-first-'+role,second='live-second-'+role;
   await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'notifications/'+first),notice(recipient)));

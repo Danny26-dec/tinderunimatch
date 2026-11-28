@@ -7,13 +7,12 @@ service cloud.firestore {
   function verified() { return notRetired() && request.auth.token.email_verified == true; }
   function activeAccount() { return verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') == 'active'; }
   function member() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data; }
-  function staffRole(role) { return role == 'superadministrador' ? 'administrador' : role; }
   function allowed(permission) {
    return activeAccount() && member().active == true
-    && staffRole(request.auth.token.role) == staffRole(member().role)
+    && request.auth.token.role == 'administrador'
+    && member().role == 'administrador'
     && request.auth.token.get('accessVersion','initial') == member().get('accessVersion','initial')
-    && staffRole(member().role) == 'administrador'
-    && (member().role == 'superadministrador' || member().get('owner', false) || member().get('fullAdministration', false) || permission in member().permissions);
+    && (member().get('owner', false) || member().get('fullAdministration', false) || permission in member().permissions);
   }
   match /users/{uid} {
    allow get: if own(uid) && notRetired();

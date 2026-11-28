@@ -1,4 +1,4 @@
-﻿const {test,after}=require('node:test');const assert=require('node:assert/strict');const sharp=require('sharp');
+const {test,after}=require('node:test');const assert=require('node:assert/strict');const sharp=require('sharp');
 process.env.MATCHU_ENV='emulator';const {services}=require('../server/firebase.cjs');const {db,auth,FieldValue:F}=services();const {createMediaService,validateImage,MAX_BYTES}=require('../server/media.cjs');
 after(()=>db.terminate());
 const profile={firstName:'Fixture',lastName:'Emulador',age:25,city:'QA',bio:'Solo pruebas aisladas',careerId:'fixture-career',semester:1,photos:[],verificationStatus:'not_submitted',visible:false};
@@ -65,11 +65,11 @@ test('sustituye con álbum lleno, conserva principal/portada y quitar la última
  await assert.rejects(service.readPhoto(uid,id(306)));
 });
 
-test('ciclo completo de carnet: sustitución pendiente, rechazo, reenvío, aprobación única por ambos roles',async()=>{
- for(const role of ['administrador','superadministrador']){
-  const uid='card-cycle-'+role,reviewer='card-reviewer-'+role;
+test('ciclo de carnet: Administradores con permisos asignados y completos',async()=>{
+ for(const [label,permissions,owner] of [['limited',['verifications'],false],['complete',[],true]]){
+  const role='administrador',uid='card-cycle-'+label,reviewer='card-reviewer-'+label;
   await auth.createUser({uid,email:uid+'@example.test',emailVerified:true});await db.doc('profiles/'+uid).set(profile);
-  const staff={active:true,role,permissions:role==='administrador'?['verifications']:[],owner:role==='superadministrador'};
+  const staff={active:true,role,permissions,owner};
   await db.doc('staff/'+reviewer).set(staff);const identity={uid:reviewer,staff,token:{role}},bytes=await image();
   const first=await service.upload({uid,kind:'card',requestId:id(401),bytes,emailVerified:true});const stale=await service.card(identity,first.verificationId);
   const second=await service.upload({uid,kind:'card',requestId:id(402),bytes,emailVerified:true});

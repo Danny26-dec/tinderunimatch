@@ -16,7 +16,7 @@ import 'student_home.dart';
 Set<String> allowedViews(Map<String, dynamic> claims, bool verified) {
   final views = <String>{'estudiante'};
   if (!verified) return views;
-  if (['administrador', 'superadministrador'].contains(claims['role'])) {
+  if (claims['role'] == 'administrador') {
     views.add('administrador');
   }
   return views;

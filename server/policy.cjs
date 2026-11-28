@@ -2,9 +2,8 @@
 const careers=['Medicina','Arquitectura','Filosofía','Derecho','Psicología','Ingeniería de Sistemas','Ingeniería Civil','Ingeniería Industrial','Enfermería','Odontología','Bioquímica y Farmacia','Administración','Veterinaria','Nutrición','Fisioterapia','Otros'];
 const permissions=['categories','verifications','team','audit','security','reports','users','dashboard','operationalReports'];
 function check(ok,message='Operación no autorizada',status=403){if(!ok){const e=new Error(message);e.status=status;throw e;}}
-function staffRole(role){return role==='superadministrador'?'administrador':role;}
-function fullAdministration(staff){return staff?.active===true && staffRole(staff.role)==='administrador' && (staff.owner===true||staff.fullAdministration===true||staff.role==='superadministrador');}
-function can(staff,permission){return staff?.active===true && staffRole(staff.role)==='administrador' && (fullAdministration(staff)||staff.permissions?.includes(permission));}
+function fullAdministration(staff){return staff?.active===true && staff.role==='administrador' && (staff.owner===true||staff.fullAdministration===true);}
+function can(staff,permission){return staff?.active===true && staff.role==='administrador' && (fullAdministration(staff)||staff.permissions?.includes(permission));}
 function staffInput(body){check(body.role==='administrador','Rol inválido',400);check(Array.isArray(body.permissions)&&body.permissions.every(p=>permissions.includes(p)),'Permisos inválidos',400);return {role:body.role,permissions:[...new Set(body.permissions)]};}
 function categoryId(type,label){return type+'_'+crypto.createHash('sha256').update(label.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()).digest('hex').slice(0,24);}
 function profileInput(b,now=new Date()){
@@ -20,6 +19,6 @@ function profileInput(b,now=new Date()){
  const career=text('career',2,100).replace(/\s+/g,' ');check(career.toLocaleLowerCase('es')!=='otros'&&!/[\r\n]/.test(b.career),'Escribe una sola carrera propia, sin utilizar Otros',400);
  return {firstName,lastName,...location,bio,dob:b.dob,age,gender:b.gender,semester:b.semester,career,careerLabel:career,...(b.university===undefined?{}:{university:b.university.trim()})};
 }
-module.exports={check,can,fullAdministration,staffRole,staffInput,categoryId,profileInput,careers,permissions};
+module.exports={check,can,fullAdministration,staffInput,categoryId,profileInput,careers,permissions};
 
 

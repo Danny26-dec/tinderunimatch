@@ -102,7 +102,7 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
  assert.deepEqual(chat.items[0].participation.map(p=>p.count),[1,1]);
  assert.equal(chat.items[0].last,'2026-05-17T14:30:02.000Z');
  assert.ok(!JSON.stringify(chat).includes('CHAT PRIVADO QA'));
- assert.equal((await call('interactions',{type:'matches',from:'2026-05-18'})).total,0);
+  assert.equal((await call('interactions',{type:'matches',from:'2026-05-18',to:'2026-05-18'})).total,0);
  assert.equal((await call('interactions',{type:'pendingInterests'})).total,0);
  const batch=db.batch();
  batch.set(db.doc('interactionEvents/stage2-qa-historical'),{uid:c.uid,targetUid:b.uid,kind:'superlike',createdAt:date});

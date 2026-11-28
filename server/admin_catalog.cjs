@@ -1,5 +1,5 @@
 const {randomUUID} = require('node:crypto');
-const {check, can, staffRole, categoryId} = require('./policy.cjs');
+const {check, can, categoryId} = require('./policy.cjs');
 const {normalize} = require('./administration.cjs');
 
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(value);
@@ -38,7 +38,7 @@ async function saveCatalog(db, F, i, b) {
  return db.runTransaction(async tx => {
   const [staff, account] = await tx.getAll(db.doc('staff/'+i.uid),db.doc('users/'+i.uid));
   const actor = staff.data();
-  check(actor?.active && can(actor,'categories') && staffRole(actor.role)===staffRole(i.token.role) &&
+  check(actor?.active && actor.role==='administrador' && i.token.role==='administrador' && can(actor,'categories') &&
    (actor.accessVersion ?? 'initial') === (i.token.accessVersion ?? 'initial') &&
    (account.get('status') ?? 'active') === 'active','Permiso revocado.',403);
   let ref, data, old;

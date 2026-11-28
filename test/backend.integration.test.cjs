@@ -1,10 +1,14 @@
-﻿const {test,before,after}=require('node:test');const assert=require('node:assert/strict');const {spawn}=require('node:child_process');
-process.env.MATCHU_ENV='emulator';const {services}=require('../server/firebase.cjs');const {auth,db}=services();let child,owner,student,ownerToken,studentToken;
+const {test,before,after}=require('node:test');const assert=require('node:assert/strict');const {spawn}=require('node:child_process');
+process.env.MATCHU_ENV='emulator';const {services}=require('../server/firebase.cjs');const {auth,db}=services();let child,owner,student,ownerToken,studentToken,legacyToken;
 async function token(email,password){const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});const b=await r.json();assert.ok(b.idToken);return b.idToken;}
 async function call(path,token,data={}){const r=await fetch('http://127.0.0.1:8788'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)});return {status:r.status,body:await r.json()};}
 before(async()=>{
  owner=await auth.createUser({email:'owner@example.test',password:'EmulatorOnly!123',emailVerified:true});student=await auth.createUser({email:'student@example.test',password:'EmulatorOnly!123',emailVerified:true});
- await auth.setCustomUserClaims(owner.uid,{role:'superadministrador',owner:true});await db.doc('staff/'+owner.uid).set({uid:owner.uid,email:owner.email,role:'superadministrador',owner:true,active:true,permissions:[]});
+ await auth.setCustomUserClaims(owner.uid,{role:'administrador',owner:true});await db.doc('staff/'+owner.uid).set({uid:owner.uid,email:owner.email,role:'administrador',owner:true,active:true,permissions:[]});
+ const legacy=await auth.createUser({email:'legacy@example.test',password:'EmulatorOnly!123',emailVerified:true});
+ await auth.setCustomUserClaims(legacy.uid,{role:'superadministrador',owner:true});
+ await db.doc('staff/'+legacy.uid).set({uid:legacy.uid,email:legacy.email,role:'administrador',owner:true,active:true,permissions:['team']});
+ legacyToken=await token(legacy.email,'EmulatorOnly!123');
  ownerToken=await token(owner.email,'EmulatorOnly!123');studentToken=await token(student.email,'EmulatorOnly!123');
  child=spawn(process.execPath,['server/index.cjs'],{env:process.env,stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Backend no inició')),15000);child.stdout.on('data',()=>{clearTimeout(timer);resolve()});child.on('exit',code=>reject(new Error('Backend exit '+code)));});
@@ -17,6 +21,10 @@ test('sesiones y permisos de estudiante y propietaria, con evento fiable',async(
  assert.ok([401,403].includes((await call('/staff/list',studentToken)).status));
  studentToken=await token(student.email,'EmulatorOnly!123');assert.equal((await call('/staff/list',studentToken)).status,200);
  assert.equal((await call('/staff/revoke',ownerToken,{email:student.email})).status,200);assert.notEqual((await call('/staff/list',studentToken)).status,200);
+});
+test('SEGURIDAD NEGATIVA: claim heredado no obtiene panel aunque exista un registro admin activo',async()=>{
+ assert.equal((await call('/session',legacyToken)).body.role,'estudiante');
+ assert.equal((await call('/staff/list',legacyToken)).status,403);
 });
 test('categorías protegidas, perfil real del emulador y visibilidad bloqueada sin carnet',async()=>{
  assert.equal((await call('/categories/seed',ownerToken)).status,200);

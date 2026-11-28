@@ -1,6 +1,6 @@
 const PDFDocument = require('pdfkit');
 const {randomUUID}=require('node:crypto');
-const {check,can,staffRole} = require('./policy.cjs');
+const {check,can} = require('./policy.cjs');
 const {auditLabel,safeAuditDetail,auditText} = require('./admin_audit.cjs');
 const {normalize} = require('./administration.cjs');
 const {ageFromDob,zodiac,signs} = require('./birth_matches.cjs');
@@ -305,7 +305,7 @@ function createAdminStage2({db,F,media}) {
   if(endpoint==='save'){const result=await saveCatalog(db,F,i,b);invalidate();return result;}
   const current = await db.doc('staff/'+i.uid).get();
   const staff = current.data();
-  check(staff?.active&&staffRole(staff.role)===staffRole(i.token?.role)&&
+  check(staff?.active&&staff.role==='administrador'&&i.token?.role==='administrador'&&
    (staff.accessVersion??'initial')===(i.token?.accessVersion??'initial')&&
    (can(staff,permission)||endpoint==='catalog'&&['dashboard','users','operationalReports'].some(p=>can(staff,p))),
    'Permiso revocado.',403);
