@@ -119,11 +119,6 @@ void main() {
                       value: 'admin',
                       child: Text('Administrador'),
                     ),
-                    DropdownMenuItem(
-                      value: 'super',
-                      enabled: false,
-                      child: Text('Superadministrador'),
-                    ),
                   ],
                   onChanged: (value) => selected = value,
                 ),
@@ -141,17 +136,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Vista de la cuenta'));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<PopupMenuItem<String>>(
-              find.ancestor(
-                of: find.text('Superadministrador'),
-                matching: find.byType(PopupMenuItem<String>),
-              ),
-            )
-            .enabled,
-        false,
-      );
+      expect(find.text('Administrador'), findsOneWidget);
       await tester.tap(find.text('Administrador'));
       await tester.pumpAndSettle();
       expect(selected, 'admin');

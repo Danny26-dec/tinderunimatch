@@ -8,7 +8,7 @@ const {createMediaService}=require('../server/media.cjs');
   const user=await auth.getUser(uid),staff=(await db.doc('staff/'+uid).get()).data(),token=user.customClaims??{};
   const p=(await db.doc('profiles/'+uid).get()).data();
   const media=createMediaService({db,F}),identity={uid,staff,token};
-  const identityReport={verified:user.emailVerified,active:staff?.active===true,roleMatches:token.role===staff?.role,ownerPreserved:token.owner===true&&staff?.owner===true,superadmin:staff?.role==='superadministrador',explicitVerificationPermission:staff?.permissions?.includes('verifications')===true,versionMatches:(token.accessVersion??'initial')===(staff?.accessVersion??'initial')};
+  const identityReport={verified:user.emailVerified,active:staff?.active===true,administratorRoleValid:token.role==='administrador'&&staff?.role==='administrador',explicitVerificationPermission:staff?.permissions?.includes('verifications')===true,versionMatches:(token.accessVersion??'initial')===(staff?.accessVersion??'initial')};
   stage='private-image';const bytes=await media.readCard(identity,p.latestVerificationId);
   stage='review-proof';const evidence=await media.card(identity,p.latestVerificationId);
   stage='approval-validation';const result=await media.review(identity,{id:p.latestVerificationId,proofId:evidence.proofId,status:'approved'},auth,{validateOnly:true});

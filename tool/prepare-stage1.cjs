@@ -1,5 +1,5 @@
 const {services}=require('../server/firebase.cjs');
-const {categoryId,permissions}=require('../server/policy.cjs');
+const {categoryId}=require('../server/policy.cjs');
 const seed=require('./stage1-catalog.json');
 
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'')
@@ -45,14 +45,8 @@ async function migrateProfile(tx,db,ref) {
 
 async function main() {
  const apply=process.argv.includes('--apply');
- const {auth,db,FieldValue}=services();
+ const {db,FieldValue}=services();
  try {
-  const stored=await db.collection('staff').get();
-  const old=stored.docs.filter(d=>d.get('role')==='superadministrador'||d.get('fullAdministration')===true||d.get('owner')===true);
-  const users=await Promise.all(old.map(d=>auth.getUser(d.id)));
-  if(!old.some((d,index)=>d.get('owner')===true&&d.get('active')===true&&users[index].emailVerified&&!users[index].disabled&&users[index].customClaims?.owner===true)) {
-   throw new Error('No se confirmó una cuenta propietaria activa.');
-  }
   if(!apply) {
    const existing=await db.collection('academicCatalog').get();
    console.log({
@@ -61,7 +55,7 @@ async function main() {
     careers:seed.offerings.reduce((total,offer)=>total+Object.keys(offer.careers).length,0),
     hobbies:seed.hobbies.length,
     existingUniversities:existing.docs.filter(doc=>doc.id.startsWith('university--')).length,
-    staff:old.length,
+
     preview:true,
    });
    return;
@@ -81,22 +75,6 @@ async function main() {
     tx.set(db.doc('categoryKeys/'+id),{id});
    }
   });
-  for(const [index,doc] of old.entries()) {
-   const user=users[index];
-   if(doc.get('role')==='superadministrador') {
-    await db.runTransaction(async tx=>{
-     const staff=await tx.get(doc.ref);
-     if(staff.get('role')!=='superadministrador')return;
-     const account=db.doc('users/'+doc.id);
-     const current=await tx.get(account);
-     tx.update(doc.ref,{role:'administrador',permissions,fullAdministration:true});
-     if(current.get('role')==='superadministrador')tx.update(account,{role:'administrador'});
-    });
-   }
-   if(user.customClaims?.role==='superadministrador') {
-    await auth.setCustomUserClaims(doc.id,{...user.customClaims,role:'administrador'});
-   }
-  }
   let migrated=0,cursor;
   do {
    const page=db.collection('profiles').orderBy('__name__').limit(100);
@@ -106,7 +84,7 @@ async function main() {
    }
    cursor=batch.size===100?batch.docs.at(-1):null;
   } while(cursor);
-  console.log({catalog:catalogRows.length,hobbies:seed.hobbies.length,staff:old.length,profilesUpdated:migrated});
+  console.log({catalog:catalogRows.length,hobbies:seed.hobbies.length,profilesUpdated:migrated});
  } finally {
   await db.terminate();
  }
