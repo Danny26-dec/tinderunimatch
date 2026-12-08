@@ -5,11 +5,12 @@ const {auditLabel,safeAuditDetail,auditText} = require('./admin_audit.cjs');
 const {normalize} = require('./administration.cjs');
 const {ageFromDob,zodiac,signs} = require('./birth_matches.cjs');
 const {readCatalog,saveCatalog} = require('./admin_catalog.cjs');
+const FIRST_RECORD_DAY='2026-11-14';
 
 const titles = {
  general:'Informe general de MatchU',students:'Estudiantes registrados',universities:'Universidades',
  careers:'Carreras',departments:'Departamentos',gender:'Género',ages:'Edades',categories:'Categorías',
- interests:'Intereses',verifications:'Verificaciones',like:'Intereses enviados',pendingInterests:'Intereses pendientes',pass:'PASS',matches:'Matches confirmados',
+ interests:'Intereses',verifications:'Verificaciones',like:'Matches enviados',pendingInterests:'Matches pendientes',pass:'PASS',matches:'Matches confirmados',
  conversations:'Conversaciones',messages:'Mensajes',matchRanking:'Ranking de Matches',
  messageRanking:'Ranking de mensajes',complaints:'Denuncias',sanctions:'Suspendidos o bloqueados',
  activity:'Actividad del equipo',zodiac:'Signos zodiacales',hobbies:'Hobbies',likeRanking:'Estudiantes con más intereses recibidos',
@@ -55,9 +56,10 @@ function dateFilter(b, now = new Date()) {
   check(typeof b[key]==='string' && /^\d{4}-\d{2}-\d{2}$/.test(b[key]),'Fecha inválida.',400);
   const value = new Date(b[key]+'T04:00:00Z');
   check(Number.isFinite(+value) && value.toISOString().slice(0,10)===b[key],'Fecha inválida.',400);
-  check(b[key]<=today,'La fecha no puede ser posterior a hoy.',400);
+  check(b[key]>=FIRST_RECORD_DAY,'La fecha es anterior al inicio de los registros.',400);
+  check(b[key]<=today,'No puedes seleccionar una fecha futura.',400);
  }
- check(!b.from || !b.to || b.from<=b.to,'La fecha Desde debe ser anterior o igual a Hasta.',400);
+ check(!b.from || !b.to || b.from<=b.to,'La fecha Desde no puede ser posterior a la fecha Hasta.',400);
  const start=b.from ? +new Date(b.from+'T04:00:00Z') : -Infinity;
  const end=b.to ? +new Date(b.to+'T04:00:00Z')+86400000 : Infinity;
  return value => (!b.from&&!b.to) || (!!value && +new Date(value)>=start && +new Date(value)<end);
@@ -169,7 +171,7 @@ function createAdminStage2({db,F,media}) {
     recoveredAt:iso(m.recoveredAt),
     messages:events.length,participation:m.members.map(id=>({id,name:member(id).name,count:events.filter(e=>e.uid===id).length}))};
   });
-  const isInterest = vote => ['like','superlike'].includes(vote.kind);
+  const isInterest = vote => ['match','like','superlike'].includes(vote.kind);
   const latestVotes = new Map(), latestInterests = new Map();
   for(const vote of votes.filter(v=>isInterest(v)||v.kind==='pass')){
    const key=JSON.stringify([vote.uid,vote.targetUid]);
@@ -186,7 +188,7 @@ function createAdminStage2({db,F,media}) {
    const pending=interest&&!canonical.has(pair)&&!blockedPairs.has(pair)&&
     latestVotes.get(JSON.stringify([v.uid,v.targetUid]))===v&&
     !isInterest(latestVotes.get(JSON.stringify([v.targetUid,v.uid]))??{});
-   return {id:v.id,kind:interest?'like':v.kind,members:[member(v.uid),member(v.targetUid)],date:iso(v.createdAt),
+   return {id:v.id,kind:interest?'match':v.kind,members:[member(v.uid),member(v.targetUid)],date:iso(v.createdAt),
     ...(interest?{interestStatus:pending?'pending':'sent'}:{})};
   });
   const reviews=verifications.map(v=>({id:v.id,student:member(v.uid),date:iso(v.createdAt),reviewedAt:iso(v.reviewedAt),status:v.status,reason:v.reason??'',
@@ -235,7 +237,7 @@ function createAdminStage2({db,F,media}) {
    const match=relevant.get(id);
    return {...match,messages:events.length,participation:match.participation.map(p=>({...p,count:events.filter(m=>m.uid===p.id).length}))};
   }).sort(sortDate);
-  const like=interactions.filter(x=>x.kind==='like'),pass=interactions.filter(x=>x.kind==='pass');
+  const like=interactions.filter(x=>x.kind==='match'),pass=interactions.filter(x=>x.kind==='pass');
   const pendingInterests=like.filter(x=>x.interestStatus==='pending');
   const moderation=interactions.filter(x=>['block','unblock','unmatch'].includes(x.kind));
   const reviews=source.reviews.filter(r=>included.has(r.student.id)&&period(r.date)&&
@@ -257,7 +259,7 @@ function createAdminStage2({db,F,media}) {
    like:group(like,r=>r.members[0].name),pass:group(pass,r=>r.members[0].name),
    pendingInterests:group(pendingInterests,r=>r.members[0].name),
    registrationTimeline:monthly(students),activityTimeline:monthly(interactions),matchTimeline:monthly(connections),
-   interactionComparison:[{label:'PASS',count:pass.length},{label:'Intereses enviados',count:like.length},
+   interactionComparison:[{label:'PASS',count:pass.length},{label:'Matches enviados',count:like.length},
     {label:'Intereses pendientes',count:pendingInterests.length},
     {label:'Matches confirmados',count:connections.length}],
    moderation:group(moderation,r=>({block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]),
@@ -328,6 +330,7 @@ function createAdminStage2({db,F,media}) {
    return {bytes,contentType:'application/pdf',filename:'MatchU_'+saved.type+'.pdf'};
   }
   check(endpoint!=='pdf'||b.exportOnly!==true,'Busca el informe antes de exportar.',400);
+  if(endpoint!=='catalog'&&!['detail','detailPdf','detailExport'].includes(endpoint))dateFilter(b);
   if(endpoint==='catalog'){
    const data=await source();
    const students=data.students;
@@ -447,7 +450,7 @@ function createAdminStage2({db,F,media}) {
   const report={title:titles[b.type],counts:all?result.counts:{[b.type]:result.counts[b.type]},
    charts:all?result.charts:Object.fromEntries([...new Set([b.type,...extra])].filter(key=>result.charts[key]).map(key=>[key,result.charts[key]])),items:all?[]:rows,
    overview:all||b.type==='messages'?result.overview:null,
-   sections:all?result.rows:b.type==='messages'?{conversations:result.rows.conversations}:{},actor:actorLabel(i),date:new Date().toISOString()};
+   sections:all?result.rows:b.type==='messages'?{conversations:result.rows.conversations}:{},actor:actorLabel(i),date:new Date().toISOString(),period:{from:b.from||null,to:b.to||null}};
   const option=(arr,id)=>arr.find(x=>x.id===id)?.label;
   const labels={departmentId:'Departamento',universityId:'Universidad',careerId:'Carrera',gender:'Género',status:'Estado',
    categoryId:'Categoría',interestId:'Interés',hobby:'Hobby',zodiac:'Signo zodiacal',from:'Desde',to:'Hasta'};
@@ -473,10 +476,12 @@ function createAdminStage2({db,F,media}) {
 
 const time=value=>value&&Number.isFinite(+new Date(value))
  ?new Date(value).toLocaleString('es-BO',{timeZone:'America/La_Paz'}):'—';
+const reportDate=value=>value?new Date(value+'T04:00:00Z').toLocaleDateString('es-BO',{timeZone:'America/La_Paz'}):null;
+const reportDescriptions={students:'Cuentas incluidas en el período seleccionado.',accountStates:'Estado actual de las cuentas incluidas.',universities:'Universidades con estudiantes registrados en el período.',careers:'Carreras con estudiantes registrados en el período.',departments:'Departamentos con estudiantes registrados en el período.',gender:'Perfiles por género registrado.',ages:'Perfiles por edad registrada.',interests:'Selecciones de intereses en las preferencias.',hobbies:'Selecciones de hobbies en las preferencias.',zodiac:'Perfiles por signo registrado.',like:'Solicitudes de Match enviadas.',pendingInterests:'Solicitudes que esperan respuesta.',pass:'Decisiones Pass registradas.',matches:'Conexiones aceptadas mutuamente.',conversations:'Conversaciones con mensajes en el período.',messages:'Mensajes enviados en el período.',verifications:'Solicitudes distribuidas por estado.',complaints:'Denuncias distribuidas por estado.',sanctions:'Cuentas suspendidas o bloqueadas.'};
 function description(row) {
  if(row.email!==undefined)return [row.name,row.email,row.age===null?'':row.age+' años',row.gender,row.department,row.university,row.career,
   ...(row.categories??[]),...(row.interests??[]),time(row.date),human(row.status)].filter(Boolean).join(' | ');
- if(row.members)return [row.members.map(m=>m.name).join(' / '),row.reason,human(row.status),row.kind==='like'?(row.interestStatus==='pending'?'Interés pendiente':'Interés enviado'):'',row.decision,
+ if(row.members)return [row.members.map(m=>m.name).join(' / '),row.reason,human(row.status),row.kind==='match'?(row.interestStatus==='pending'?'Match pendiente':'Match enviado'):'',row.decision,
   row.messages===undefined?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' | ');
  if(row.student)return [row.student.name,human(row.status),row.reason,time(row.date)].filter(Boolean).join(' | ');
  if(row.actor)return [row.actor,row.action,row.reason,time(row.date)].filter(Boolean).join(' | ');
@@ -510,6 +515,10 @@ function pdf(report, theme) {
   const heading=label=>{ensure(62);doc.moveDown(.75);doc.font('Helvetica-Bold');line(label,14);doc.font('Helvetica').moveDown(.35);};
   doc.font('Helvetica-Bold');line(report.title,21);doc.font('Helvetica');
   line('Emitido el '+time(report.date)+' · '+report.actor);
+  if(report.period){
+   const p=report.period;
+   line('Período: '+(p.from||p.to?`${reportDate(p.from)??'Desde el inicio'} – ${reportDate(p.to)??'Hasta hoy'}`:'Todos los registros disponibles'));
+  }
   if(report.subject){
    const subject=report.subject, textX=left+94, textWidth=width-108;
    const details=[subject.university,subject.career].filter(Boolean).join(' · ')||'Datos académicos no registrados';
@@ -538,22 +547,17 @@ function pdf(report, theme) {
   line('Filtros: '+(report.filters.join(' · ')||'Todos'));doc.moveDown();
   const cards=Object.entries(report.counts).filter(([key])=>titles[key]);
   if(cards.length)heading('Resumen de resultados');
-  const cardWidth=(width-16)/3;
-  for(let i=0;i<cards.length;i+=3){
-   ensure(56);
-   const y=doc.y;
-   cards.slice(i,i+3).forEach(([key,count],index)=>{
-    const x=left+index*(cardWidth+8);
-    doc.roundedRect(x,y,cardWidth,48,7).fillAndStroke(panels[Math.floor(i/3+index)%panels.length],edge);
-    doc.font('Helvetica-Bold').fontSize(15).fillColor(accent).text(String(count),x+9,y+6,{width:cardWidth-18});
-    doc.font('Helvetica').fontSize(8.5).fillColor(ink).text(titles[key],x+9,y+25,{width:cardWidth-18});
-   });
-   doc.x=left;doc.y=y+56;
-  }
+  for(const [key,count] of cards)line(`${titles[key]}: ${count} · ${reportDescriptions[key]??'Cantidad registrada en el período seleccionado.'}`);
   if(report.overview)for(const [key,label] of Object.entries({matches:'Total de Matches',withConversation:'Con conversación',withoutConversation:'Sin conversación',messages:'Mensajes',average:'Promedio por conversación',percentage:'Porcentaje con conversación'}))
    line(label+': '+Number(report.overview[key]).toLocaleString('es-BO',{maximumFractionDigits:1})+(key==='percentage'?' %':''));
+  const reportTheme=key=>['students','accountStates','universities','careers','departments','registrationTimeline'].includes(key)?'Usuarios y universidades':
+   ['like','pendingInterests','pass','matches','conversations','messages','matchRanking','messageRanking','likeRanking','sentLikeRanking','interactionComparison','activityTimeline','matchTimeline','passTimeline','conversationParticipation'].includes(key)?'Interacciones y conexiones':
+   ['gender','ages','categories','interests','hobbies','zodiac'].includes(key)?'Perfiles y preferencias':'Verificaciones y seguridad';
+  let lastTheme='';
   for (const [key,rows] of Object.entries(report.charts)) {
    if(!rows?.some(r=>r.count>0))continue;
+   const themeTitle=reportTheme(key);
+   if(report.title===titles.general&&themeTitle!==lastTheme){heading(themeTitle);lastTheme=themeTitle;}
    const temporal=key.endsWith('Timeline');
    const circular=rows.length<=12&&['students','accountStates','gender','zodiac','verifications','complaints','matches'].includes(key);
    ensure(circular?225:155);heading(titles[key]??'Distribución');
@@ -634,7 +638,7 @@ function pdf(report, theme) {
      [...[row.categories?.join(', '),row.interests?.join(', ')].filter(Boolean),human(row.status),time(row.date)].join('\n'),
     ]:[
      row.members?.map(m=>m.name).join(' / ')??row.student?.name??row.actor??row.label??row.name??'Registro',
-     row.value??(row.members?[human(row.status),row.kind==='like'?(row.interestStatus==='pending'?'Interés pendiente':'Interés enviado'):'',row.reason,row.decision,row.messages==null?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' · '):
+     row.value??(row.members?[human(row.status),row.kind==='match'?(row.interestStatus==='pending'?'Match pendiente':'Match enviado'):'',row.reason,row.decision,row.messages==null?'':row.messages+' mensajes',time(row.date)].filter(Boolean).join(' · '):
       row.student?[human(row.status),row.reason,time(row.date)].filter(Boolean).join(' · '):
        row.actor?[row.action,row.reason,time(row.date)].filter(Boolean).join(' · '):
         row.count==null?description(row):row.count+(row.percent===undefined?'':' · '+row.percent.toFixed(1)+' %')),
@@ -676,8 +680,11 @@ function pdf(report, theme) {
     rowIndex++;
    }
   }
+  let lastTableTheme='';
   for (const [key,rows] of Object.entries(tables)) {
    if(!rows.length)continue;
+   const themeTitle=reportTheme(key);
+   if(report.title===titles.general&&themeTitle!==lastTableTheme){heading(themeTitle);lastTableTheme=themeTitle;}
    heading(titles[key]??(key==='result'?'Resultados':key));
    table(rows,rows.every(row=>row.email!==undefined));
   }

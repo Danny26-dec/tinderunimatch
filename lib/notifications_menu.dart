@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'incoming_interest_dialog.dart';
+
 class NotificationItem {
   const NotificationItem({
     required this.id,
@@ -11,9 +13,11 @@ class NotificationItem {
     required this.unread,
     this.date,
     this.type = '',
+    this.entityId = '',
+    this.responded = false,
   });
-  final String id, title, message, type;
-  final bool unread;
+  final String id, title, message, type, entityId;
+  final bool unread, responded;
   final DateTime? date;
   factory NotificationItem.fromDocument(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
@@ -26,6 +30,8 @@ class NotificationItem {
       unread: data['readAt'] == null,
       date: timestamp is Timestamp ? timestamp.toDate() : null,
       type: data['type'] ?? '',
+      entityId: data['entityId'] ?? '',
+      responded: data['respondedAt'] != null,
     );
   }
 }
@@ -61,11 +67,29 @@ class _NotificationBellState extends State<NotificationBell> {
           s.data?.docs.map(NotificationItem.fromDocument).toList() ?? const [],
       loading: !s.hasData && !s.hasError,
       error: s.hasError ? 'No se pudieron cargar las notificaciones.' : null,
+      onInterest: (item) async {
+        if (item.entityId.isEmpty || item.responded) return;
+        await readNotification(item);
+        if (!context.mounted) return;
+        await showIncomingInterest(
+          context,
+          fromUid: item.entityId,
+          name: item.message.split(' quiere conectar contigo').first,
+        );
+      },
       onRead: (item) => FirebaseFirestore.instance
           .doc('notifications/${item.id}')
           .update({'readAt': FieldValue.serverTimestamp()}),
     ),
   );
+
+  Future<void> readNotification(NotificationItem item) async {
+    if (item.unread) {
+      await FirebaseFirestore.instance
+          .doc('notifications/${item.id}')
+          .update({'readAt': FieldValue.serverTimestamp()});
+    }
+  }
 }
 
 /// Presentation only: reads are acknowledged through the existing readAt update.
@@ -74,11 +98,13 @@ class NotificationsMenu extends StatefulWidget {
     super.key,
     required this.items,
     required this.onRead,
+    this.onInterest,
     this.loading = false,
     this.error,
   });
   final List<NotificationItem> items;
   final Future<void> Function(NotificationItem) onRead;
+  final Future<void> Function(NotificationItem)? onInterest;
   final bool loading;
   final String? error;
   @override
@@ -225,7 +251,14 @@ class _NotificationsMenuState extends State<NotificationsMenu> {
                                       )
                                     : colors.surface,
                                 child: InkWell(
-                                  onTap: () => read(item),
+                                  onTap: () async {
+                                    if (item.type == 'interest' &&
+                                        widget.onInterest != null) {
+                                      await widget.onInterest!(item);
+                                    } else {
+                                      await read(item);
+                                    }
+                                  },
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 14,

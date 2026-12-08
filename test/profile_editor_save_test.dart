@@ -50,6 +50,15 @@ void main() {
       'enabled': true,
       'careers': {'medicina': 'Medicina'},
     },
+    'offering--univalle--la-paz': {
+      'enabled': true,
+      'careers': {
+        'medicina': 'Medicina',
+        'odontologia': 'Odontología',
+        'financiera': 'Ingeniería Financiera y de Riesgos',
+        'biomedica': 'Ingeniería Biomédica',
+      },
+    },
   };
   Widget editor(FormFixtureRepository store, bool dark) => MaterialApp(
     theme: matchTheme(dark),
@@ -130,6 +139,19 @@ void main() {
         tester.state<FormFieldState<String>>(field('career')).value,
         isNull,
       );
+      await choose(
+        tester,
+        'university',
+        'Universidad Privada del Valle (Univalle)',
+      );
+      await choose(tester, 'career', 'Ingeniería Financiera y de Riesgos');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(store.writes, 2);
+      expect(store.fields['departmentId'], 'la-paz');
+      expect(store.fields['universityId'], 'univalle');
+      expect(store.fields['careerId'], 'financiera');
       expect(tester.takeException(), isNull);
     });
   }

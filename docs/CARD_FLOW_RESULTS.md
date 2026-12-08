@@ -1,4 +1,4 @@
-﻿# MatchU · Corrección crítica del carnet HU-21 a HU-25
+# MatchU · Corrección crítica del carnet HU-21 a HU-25
 
 15 de noviembre de 2026, America/La_Paz. Firebase exclusivo base-af85d. Cloudinary y reglas existentes conservados; sin cambio de plan, sin Sprint 2.
 
@@ -6,7 +6,7 @@
 
 La cuenta propietaria tenía un carnet en pending. Tanto los botones de la interfaz como el servidor rechazaban otra carga en ese estado: este bloqueo está confirmado en código y datos reales. Se permite ahora una sustitución explícita del pendiente; el carnet aprobado sigue protegido contra sustitución.
 
-No se reprodujo un fallo de permisos de la propietaria en el servidor. La cuenta real está verificada, staff activo, claims/versión coinciden, conserva owner y superadministrador y tiene permiso de verificación. Su carnet privado se leyó y la validación de aprobación pasó dentro de una transacción de diagnóstico SIN aplicar la decisión. No se afirma que esa validación sea una aprobación real.
+No se reprodujo un fallo de permisos de la propietaria en el servidor. La cuenta real está verificada, staff activo, claims/versión coinciden, conserva owner y rol_historico y tiene permiso de verificación. Su carnet privado se leyó y la validación de aprobación pasó dentro de una transacción de diagnóstico SIN aplicar la decisión. No se afirma que esa validación sea una aprobación real.
 
 La pantalla anterior dependía de frameBuilder para habilitar Aprobar; no ofrecía reintento si fallaba la primera carga y podía conservar una prueba temporal vencida. Se eliminaron esas dependencias: se verifica la decodificación antes de habilitar controles, las acciones están fijas y visibles, hay reintento y se renueva la prueba justo antes de decidir. El texto exacto del error original de aprobación todavía no fue aportado: no se inventa una causa de Firebase o Cloudinary.
 
@@ -18,7 +18,7 @@ También se corrigió un defecto verificable del manejador de errores: e.code?.s
 - Sustitución atómica: anterior pending pasa a superseded (estado interno histórico), la nueva queda pending y latestVerificationId apunta a ella. No se inventa un rechazo. Solo una pendiente activa; una prueba anterior no puede aprobar la solicitud sustituida.
 - Rechazo exige motivo, reenvío crea otra solicitud y aprobación/rechazo siguen siendo transacciones únicas con notificación determinista.
 - Una solicitud approved no admite otra carga. Cuenta restringida/permiso revocado siguen denegados.
-- El servidor entrega permisos efectivos de superadministrador también para la vista Administrador, sin cambiar claims ni convertir usuarios normales en administradores.
+- El servidor entrega permisos efectivos de rol_historico también para la vista Administrador, sin cambiar claims ni convertir usuarios normales en administradores.
 - El panel obtiene el estado vigente del documento; no habilita decisiones para solicitudes ya revisadas/sustituidas. Actualización de solicitud propia reinicia el stream por su identificador.
 - Las reglas deny-by-default no se relajaron y no necesitan un nuevo despliegue.
 
@@ -28,7 +28,7 @@ tool/card-live-resubmit.cjs usó ÚNICAMENTE el carnet real que la propietaria y
 
 Resultado: lectura privada correcta; archivo guardado; acceso sin firma HTTP 401; Firestore pending; latest actualizado; anterior superseded; pendingCount=1; claimsUnchanged=true; approvalApplied=false. No se imprimieron imagen, URL, UID, credenciales ni datos del carnet.
 
-tool/card-review-diagnose.cjs volvió a comprobar la nueva solicitud: correo verificado, staff activo, role/version coincidentes, owner conservado, superadministrador, permiso explícito, imagen legible por servicio, prueba privada emitida y validación de decisión correcta. Estado final pending, sin aprobación/rechazo aplicado. El diagnóstico emite una prueba temporal interna y un evento de lectura autorizada, no es una operación completamente sin escrituras.
+tool/card-review-diagnose.cjs volvió a comprobar la nueva solicitud: correo verificado, staff activo, role/version coincidentes, owner conservado, rol_historico, permiso explícito, imagen legible por servicio, prueba privada emitida y validación de decisión correcta. Estado final pending, sin aprobación/rechazo aplicado. El diagnóstico emite una prueba temporal interna y un evento de lectura autorizada, no es una operación completamente sin escrituras.
 
 ## Regresión agrupada
 
@@ -54,7 +54,7 @@ No se declara cerrado el Sprint 1. La causa exacta del fallo original de aprobac
 
 ## Único recorrido personal restante del carnet
 
-En la misma cuenta, sin salir: Administrador → Verificaciones → Pendientes → abrir la NUEVA solicitud y, para cubrir rechazo/reenvío, rechazar con motivo «Prueba funcional autorizada de rechazo y reenvío». Estudiante → comprobar aviso/motivo → elegir tu carnet en galería o cámara, ver la previa y confirmar. Superadministrador → abrir la nueva solicitud, inspeccionarla y aprobar solo si corresponde. Estudiante → comprobar Aprobado y aviso. No repetir registro, contraseña, categorías ni pruebas de límite ya aprobadas.
+En la misma cuenta, sin salir: Administrador → Verificaciones → Pendientes → abrir la NUEVA solicitud y, para cubrir rechazo/reenvío, rechazar con motivo «Prueba funcional autorizada de rechazo y reenvío». Estudiante → comprobar aviso/motivo → elegir tu carnet en galería o cámara, ver la previa y confirmar. rol histórico → abrir la nueva solicitud, inspeccionarla y aprobar solo si corresponde. Estudiante → comprobar Aprobado y aviso. No repetir registro, contraseña, categorías ni pruebas de límite ya aprobadas.
 
 Si un botón falla, informar únicamente el mensaje y la referencia; no compartir carnet, contraseña ni token.
 
@@ -63,5 +63,5 @@ Límite visual actual: el intento de inspeccionar Chrome devolvió The browser a
 
 
 ## Confirmación posterior de la responsable
-Rechazo real desde Administrador, aprobación real desde Superadministrador y recepción de notificaciones confirmados personalmente. La consulta posterior refleja latestRequestStatus=approved y dos avisos. Las decisiones no fueron aplicadas por el diagnóstico ni simuladas. El caso real crítico queda aprobado; no repetir el ciclo para esta mejora visual.
+Rechazo real desde Administrador, aprobación real desde rol histórico y recepción de notificaciones confirmados personalmente. La consulta posterior refleja latestRequestStatus=approved y dos avisos. Las decisiones no fueron aplicadas por el diagnóstico ni simuladas. El caso real crítico queda aprobado; no repetir el ciclo para esta mejora visual.
 

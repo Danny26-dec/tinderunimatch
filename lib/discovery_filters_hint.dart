@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'match_visuals.dart';
+
 class DiscoveryFiltersHint extends StatelessWidget {
   const DiscoveryFiltersHint({
     super.key,
@@ -28,10 +30,8 @@ class DiscoveryFiltersHint extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 12),
-        Wrap(
+        MatchOptionWrap(
           alignment: WrapAlignment.center,
-          spacing: 6,
-          runSpacing: 4,
           children: [
             for (final label in labels)
               ConstrainedBox(
@@ -67,19 +67,27 @@ class ChatContactTitle extends StatelessWidget {
     super.key,
     required this.name,
     required this.portrait,
+    this.onPortraitTap,
   });
   final String name;
   final Widget portrait;
+  final VoidCallback? onPortraitTap;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Semantics(
         label: 'Fotografía del contacto',
         image: true,
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: ClipOval(child: portrait),
+        button: onPortraitTap != null,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPortraitTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(width: 38, height: 38, child: portrait),
+          ),
         ),
       ),
       const SizedBox(width: 10),

@@ -7,6 +7,7 @@ import 'match_experience.dart';
 import 'social_pages.dart';
 import 'social_unread.dart';
 import 'match_visuals.dart';
+import 'match_theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -23,7 +24,7 @@ class StudentHome extends StatefulWidget {
 }
 
 class _StudentHomeState extends State<StudentHome> {
-  StudentTab tab = StudentTab.discover;
+  StudentTab tab = StudentTab.home;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? matchCelebrations;
   final pendingCelebrations = <String>{};
   Timer? celebrationRetry;
@@ -31,11 +32,13 @@ class _StudentHomeState extends State<StudentHome> {
   bool matchUnseen = false;
   bool reviewingMatch = false;
   late final String uid;
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> profileName;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> unreadChats;
   @override
   void initState() {
     super.initState();
     uid = FirebaseAuth.instance.currentUser!.uid;
+    profileName = FirebaseFirestore.instance.doc('profiles/$uid').snapshots();
     unreadChats = FirebaseFirestore.instance
         .collection('chatUnread/$uid/conversations')
         .limit(1)
@@ -131,26 +134,56 @@ class _StudentHomeState extends State<StudentHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
-        ),
-        child: Center(
+      body: LayoutBuilder(
+        builder: (context, viewport) => SingleChildScrollView(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                switch (tab) {
-                  StudentTab.discover => SocialDiscover(
-                    onMatch: celebrateMatch,
+            constraints: BoxConstraints(minHeight: viewport.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: switch (tab) {
+                    StudentTab.home => 1000,
+                    StudentTab.discover => 900,
+                    StudentTab.matches || StudentTab.chats => 860,
+                    StudentTab.profile => 700,
+                  },
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(
+                    MediaQuery.sizeOf(context).width < 600 ? 14 : 20,
                   ),
-                  StudentTab.matches => const SocialConnections(),
-                  StudentTab.chats => const SocialConnections(chats: true),
-                  StudentTab.profile => const ConstrainedProfileEditor(),
-                },
-                const SizedBox(height: 20),
-              ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      switch (tab) {
+                        StudentTab.home =>
+                          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                            stream: profileName,
+                            builder: (context, snapshot) => StudentWelcome(
+                              firstName: _greetingName(
+                                snapshot.data?.data(),
+                                FirebaseAuth.instance.currentUser?.displayName,
+                              ),
+                              onDiscover: () =>
+                                  setState(() => tab = StudentTab.discover),
+                              onEditProfile: () =>
+                                  setState(() => tab = StudentTab.profile),
+                            ),
+                          ),
+                        StudentTab.discover => SocialDiscover(
+                          onMatch: celebrateMatch,
+                        ),
+                        StudentTab.matches => const SocialConnections(),
+                        StudentTab.chats => const SocialConnections(
+                          chats: true,
+                        ),
+                        StudentTab.profile => const ConstrainedProfileEditor(),
+                      },
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -168,7 +201,142 @@ class _StudentHomeState extends State<StudentHome> {
   }
 }
 
-enum StudentTab { discover, matches, chats, profile }
+String _greetingName(Map<String, dynamic>? profile, String? displayName) {
+  final firstName = profile?['firstName'];
+  if (firstName is String && firstName.trim().isNotEmpty) {
+    return firstName.trim();
+  }
+  final name = displayName?.trim() ?? '';
+  if (name.isEmpty) return '';
+  return name.split(RegExp(r'\s+')).first;
+}
+
+class StudentWelcome extends StatelessWidget {
+  const StudentWelcome({
+    super.key,
+    required this.firstName,
+    required this.onDiscover,
+    required this.onEditProfile,
+  });
+
+  final String firstName;
+  final VoidCallback onDiscover;
+  final VoidCallback onEditProfile;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 580;
+      final colors = matchActionColors(context);
+      final greeting = firstName.trim().isEmpty
+          ? '¡Hola!'
+          : '¡Hola, ${firstName.trim()}!';
+      final welcome = Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 20 : 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: compact ? 28 : 38,
+                  height: 1.08,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.7,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                '¡Bienvenida a MatchU!',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: compact ? 20 : 25,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Descubre personas y crea conexiones a tu ritmo.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .94),
+                  fontSize: compact ? 14 : 16,
+                  height: 1.45,
+                ),
+              ),
+              SizedBox(height: compact ? 22 : 26),
+              if (compact)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _discoverButton(),
+                    const SizedBox(height: 10),
+                    _profileButton(),
+                  ],
+                )
+              else
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [_discoverButton(), _profileButton()],
+                ),
+            ],
+          ),
+        ),
+      );
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: compact ? 24 : 40,
+            bottom: compact ? 18 : 28,
+          ),
+          child: welcome,
+        ),
+      );
+    },
+  );
+
+  Widget _discoverButton() => FilledButton.icon(
+    key: const ValueKey('home-discover'),
+    onPressed: onDiscover,
+    icon: const Icon(Icons.explore_outlined, size: 19),
+    label: const Text('Descubrir personas'),
+    style: FilledButton.styleFrom(
+      foregroundColor: MatchColors.selected,
+      backgroundColor: Colors.white,
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+    ),
+  );
+
+  Widget _profileButton() => OutlinedButton.icon(
+    key: const ValueKey('home-edit-profile'),
+    onPressed: onEditProfile,
+    icon: const Icon(Icons.edit_outlined, size: 18),
+    label: const Text('Editar mi perfil'),
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
+      side: BorderSide(color: Colors.white.withValues(alpha: .75)),
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+    ),
+  );
+}
+
+enum StudentTab { home, discover, matches, chats, profile }
 
 class StudentNavigationBar extends StatelessWidget {
   const StudentNavigationBar({
@@ -184,38 +352,68 @@ class StudentNavigationBar extends StatelessWidget {
   final bool matchUnread, chatsUnread;
 
   @override
-  Widget build(BuildContext context) => NavigationBar(
-    selectedIndex: selected.index,
-    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-    onDestinationSelected: (index) => onSelected(StudentTab.values[index]),
-    destinations: [
-      const NavigationDestination(
-        icon: Icon(Icons.explore_outlined),
-        selectedIcon: Icon(Icons.explore),
-        label: 'Descubrir',
-      ),
-      NavigationDestination(
-        icon: SocialTabIcon(icon: Icons.favorite_outline, unread: matchUnread),
-        selectedIcon: SocialTabIcon(
-          icon: Icons.favorite_rounded,
-          unread: matchUnread,
+  Widget build(BuildContext context) => NavigationBarTheme(
+    data: NavigationBarTheme.of(context).copyWith(
+      height: 68,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? MatchColors.onSelected
+              : Theme.of(context).colorScheme.onSurface,
+          size: 20,
         ),
-        label: 'Match',
       ),
-      NavigationDestination(
-        icon: SocialTabIcon(icon: Icons.chat_outlined, unread: chatsUnread),
-        selectedIcon: SocialTabIcon(
-          icon: Icons.chat_rounded,
-          unread: chatsUnread,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 10.5,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
-        label: 'Chats',
       ),
-      const NavigationDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person_rounded),
-        label: 'Perfil',
-      ),
-    ],
+    ),
+    child: NavigationBar(
+      selectedIndex: selected.index,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      onDestinationSelected: (index) => onSelected(StudentTab.values[index]),
+      destinations: [
+        const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded),
+          label: 'Inicio',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.explore_outlined),
+          selectedIcon: Icon(Icons.explore),
+          label: 'Descubrir',
+        ),
+        NavigationDestination(
+          icon: SocialTabIcon(
+            icon: Icons.favorite_outline,
+            unread: matchUnread,
+          ),
+          selectedIcon: SocialTabIcon(
+            icon: Icons.favorite_rounded,
+            unread: matchUnread,
+          ),
+          label: 'Match',
+        ),
+        NavigationDestination(
+          icon: SocialTabIcon(icon: Icons.chat_outlined, unread: chatsUnread),
+          selectedIcon: SocialTabIcon(
+            icon: Icons.chat_rounded,
+            unread: chatsUnread,
+          ),
+          label: 'Chats',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person_rounded),
+          label: 'Perfil',
+        ),
+      ],
+    ),
   );
 }
 

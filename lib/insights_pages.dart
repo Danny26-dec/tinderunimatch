@@ -52,7 +52,7 @@ String insightLabel(String key) =>
       'hobbies': 'Pasatiempos',
       'intentions': 'Intenciones',
       'searchResults': 'Resultados de búsquedas',
-      'interactionTypes': 'Like, Pass y Superlike',
+      'interactionTypes': 'Match y Pass',
       'messageTypes': 'Tipos de mensaje',
       'verificationStatus': 'Estados de verificación',
       'reportStatus': 'Estados de denuncia',
@@ -180,7 +180,7 @@ class InsightDataView extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            'Los estados actuales se distinguen de eventos del período. Un match puede figurar en las ciudades de ambos participantes. La mensajería se cuenta sin leer contenido. Los intentos fallidos solo incluyen eventos registrados por el backend.',
+            'Los estados actuales se distinguen de los eventos del período. Un Match puede figurar en las ciudades de ambos participantes. La mensajería se cuenta sin leer su contenido. Los intentos fallidos solo incluyen eventos registrados por el sistema.',
           ),
         ),
       ],

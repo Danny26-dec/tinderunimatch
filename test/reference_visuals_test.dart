@@ -7,13 +7,13 @@ import 'package:tinderunimatch/student_home.dart';
 
 void main() {
   for (final dark in [true, false]) {
-    for (final width in [320.0, 1000.0]) {
+    for (final width in [320.0, 768.0, 1000.0]) {
       testWidgets(
-        'La barra tiene cuatro pestañas y avisa en Match y Chats ($dark, $width)',
+        'La barra tiene cinco pestañas y avisa en Match y Chats ($dark, $width)',
         (tester) async {
           await tester.binding.setSurfaceSize(Size(width, 800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
-          var selected = StudentTab.discover;
+          var selected = StudentTab.home;
           await tester.pumpWidget(
             MaterialApp(
               theme: matchTheme(dark),
@@ -29,7 +29,7 @@ void main() {
               ),
             ),
           );
-          const labels = ['Descubrir', 'Match', 'Chats', 'Perfil'];
+          const labels = ['Inicio', 'Descubrir', 'Match', 'Chats', 'Perfil'];
           final bar = find.byType(NavigationBar);
           expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
           expect(
@@ -47,6 +47,44 @@ void main() {
             expect(selected, StudentTab.values[index]);
             expect(tester.widget<NavigationBar>(bar).selectedIndex, index);
           }
+          expect(tester.takeException(), isNull);
+        },
+      );
+      testWidgets(
+        'Inicio saluda por nombre y conecta sus dos acciones ($dark, $width)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 820));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          var discover = false;
+          var editProfile = false;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: matchTheme(dark),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: StudentWelcome(
+                    firstName: 'Ana',
+                    onDiscover: () => discover = true,
+                    onEditProfile: () => editProfile = true,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('¡Hola, Ana!'), findsOneWidget);
+          expect(find.text('¡Bienvenida a MatchU!'), findsOneWidget);
+          expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('home-discover')),
+          );
+          await tester.tap(find.byKey(const ValueKey('home-discover')));
+          expect(discover, isTrue);
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('home-edit-profile')),
+          );
+          await tester.tap(find.byKey(const ValueKey('home-edit-profile')));
+          expect(editProfile, isTrue);
           expect(tester.takeException(), isNull);
         },
       );
@@ -86,7 +124,7 @@ void main() {
           );
           expect(
             find.text('Conecta con alguien\nque te entienda.'),
-            width >= 820 ? findsOneWidget : findsNothing,
+            width >= 920 ? findsOneWidget : findsNothing,
           );
           expect(find.byType(MatchWordmark), findsWidgets);
           await tester.ensureVisible(find.text('Iniciar sesión'));

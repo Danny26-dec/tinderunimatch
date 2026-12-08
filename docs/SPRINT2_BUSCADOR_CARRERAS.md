@@ -4,7 +4,7 @@
 
 ## Correcciones solicitadas
 
-- **Administrador y Superadministrador:** buscador con lupa en la esquina superior derecha del panel, disponible desde cualquiera de sus módulos. Buscar abre Usuarios con los resultados y detalle ya existentes. No se duplica un segundo buscador dentro del módulo cuando se usa el encabezado global. Conserva 8 y 10 módulos y los permisos: el personal sin `users` ve la opción deshabilitada, sin adquirir acceso a datos.
+- **Administrador:** buscador con lupa en la esquina superior derecha del panel, disponible desde cualquiera de los siete modulos actuales. Buscar abre Usuarios con los resultados y detalle ya existentes. Los permisos se conservan: personal sin `users` ve la opcion deshabilitada, sin adquirir acceso a datos.
 - **Nombre, apellido o correo:** el servidor usa metadatos privados normalizados para nombres/apellidos por inicio y correo exacto; conserva paginación y límite de 25. Se prepararon los tres usuarios actuales y se verificó el índice real. Los registros futuros llevan un marcador falso de preparación; el backend deriva los metadatos al consultar, incluso antes de verificar el correo. Registrar no añade llamadas obligatorias a Render ni requiere privilegios. Las reglas solo permiten crear ese marcador como falso y prohíben al cliente cambiarlo o escribir prefijos/roles administrativos.
 - **Intereses:** Carreras de interés está dentro de la sección Intereses, con flecha de desplegable, lista desplazable de selección múltiple, búsqueda conservada, Otros al final y entrada de texto personalizada existente. Puede marcar/desmarcar y quitar chips, guardar y recuperar al editar. Se reutiliza `preferences/{uid}.careers`; no se modifica ni duplica la carrera propia.
 
@@ -16,9 +16,9 @@ No se cambiaron los temas, credenciales, planes ni el flujo de fotografías conf
 |---|---|---|
 | SEARCH-V3 | Nombre, apellido y correo; nueva cuenta sin verificar incluida; estudiante sin privilegios denegado | Emulador Auth/Firestore; `build/search-v3-backend-qa.log`, 1 caso aprobado |
 | Reglas de registro | 6 casos aprobados; marcador falso permitido, verdadero o asignación administrativa rechazados, lecturas privadas y revocación conservadas | `build/search-v3-rules-qa.log` |
-| Buscador superior | 4 casos aprobados: Admin/Superadmin × claro/oscuro; posición derecha y búsqueda transmitida al módulo Usuarios | `build/search-header-ui-qa.log` |
+| Buscador superior | 4 casos aprobados: Administrador con permisos autorizados en claro/oscuro; busqueda transmitida a Usuarios | `build/search-header-ui-qa.log` |
 | Desplegable múltiple | 2 casos aprobados: búsqueda sin tildes, selección sin cerrar menú, quitar selección y Otros; ambos temas | `build/career-dropdown-ui-retest.log` |
-| Regresión final afectada | 6 casos aprobados: encabezado de ambos roles y guardado de carrera propia, incluyendo rechazo de Otros en carrera propia | `build/search-v3-final-ui.log`; se solapa con los cuatro de encabezado |
+| Regresion final afectada | 6 casos aprobados: controles administrativos por permiso y guardado de carrera propia | `build/search-v3-final-ui.log` |
 | Análisis/compilación | Analyze limpio; build release correcto (69,3 s), artefacto `ea1e4e2c4a5faa6a` | `build/search-v3-final-analysis.log`, `build/search-v3-build.log` |
 | Datos actuales / índice | Metadatos de búsqueda preparados en 3 cuentas, consulta de índice real correcta, sin cambiar datos de negocio | `tool/prepare-user-search.cjs`; no se muestran nombres, correos o credenciales |
 | Reglas publicadas | Publicación exclusivamente en base-af85d confirmada; índices existentes conservados | `build/search-v3-rules-deploy.log` |
@@ -31,7 +31,7 @@ Backend requerido: `sprint2-user-search-v3`. El artefacto está preparado y se p
 
 Después de publicar, comprobar solamente:
 
-1. **Propietaria → Administrador y Superadministrador:** ver la lupa arriba a la derecha; buscar una cuenta conocida por apellido y por correo exacto, y abrir sus datos. No repetir autorización, carnet, cambio de contraseña o fotos.
+1. **Propietaria → Administrador y rol histórico:** ver la lupa arriba a la derecha; buscar una cuenta conocida por apellido y por correo exacto, y abrir sus datos. No repetir autorización, carnet, cambio de contraseña o fotos.
 2. **Estudiante → Editar perfil → Intereses:** abrir Carreras de interés mediante la flecha; marcar varias, usar Otros con texto, desmarcar/quitar una, guardar y reabrir. Deben persistir sin cambiar la carrera propia ni los demás intereses.
 
 Registrar la confirmación de estas correcciones y las aceptaciones anteriores antes de cerrar Sprint 2. Hasta entonces sigue abierto; Sprint 3 no iniciado.

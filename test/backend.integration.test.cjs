@@ -16,11 +16,13 @@ before(async()=>{
 after(async()=>{child?.kill();await db.terminate();});
 test('sesiones y permisos de estudiante y propietaria, con evento fiable',async()=>{
  assert.equal((await call('/session',studentToken)).body.role,'estudiante');assert.equal((await call('/session',ownerToken)).body.owner,true);assert.equal((await call('/staff/list',studentToken)).status,403);assert.equal((await call('/staff/list',ownerToken)).status,200);
+ assert.equal((await call('/staff/lookup',studentToken,{email:student.email})).status,403);const lookup=await call('/staff/lookup',ownerToken,{email:student.email});assert.equal(lookup.status,200);assert.equal(lookup.body.account.email,student.email);assert.equal(lookup.body.account.administrator,false);
  assert.equal((await call('/staff/revoke',ownerToken,{email:owner.email})).status,403);
  assert.equal((await call('/staff/grant',ownerToken,{email:student.email,role:'administrador',permissions:['team']})).status,200);
  assert.ok([401,403].includes((await call('/staff/list',studentToken)).status));
- studentToken=await token(student.email,'EmulatorOnly!123');assert.equal((await call('/staff/list',studentToken)).status,200);
- assert.equal((await call('/staff/revoke',ownerToken,{email:student.email})).status,200);assert.notEqual((await call('/staff/list',studentToken)).status,200);
+ studentToken=await token(student.email,'EmulatorOnly!123');assert.equal((await call('/staff/list',studentToken)).status,200);assert.equal((await call('/staff/lookup',studentToken,{email:owner.email})).status,403);
+ assert.equal((await call('/staff/revoke',ownerToken,{email:student.email})).status,200);assert.notEqual((await call('/staff/list',studentToken)).status,200);assert.equal((await db.doc('staff/'+student.uid).get()).data().role,'estudiante');assert.equal((await db.doc('staff/'+student.uid).get()).data().active,false);assert.equal((await db.doc('users/'+student.uid).get()).data().status,'active');assert.equal((await auth.getUser(student.uid)).customClaims.role,'estudiante');
+ const history=await db.collection('auditLogs').where('actorUid','==',owner.uid).get();assert.ok(history.docs.some(doc=>doc.data().action==='staff_granted'&&doc.data().targetId===student.uid));assert.ok(history.docs.some(doc=>doc.data().action==='staff_revoked'&&doc.data().targetId===student.uid));
 });
 test('SEGURIDAD NEGATIVA: claim heredado no obtiene panel aunque exista un registro admin activo',async()=>{
  assert.equal((await call('/session',legacyToken)).body.role,'estudiante');

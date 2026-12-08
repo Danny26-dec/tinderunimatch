@@ -80,7 +80,6 @@ class _NotificationPreferencesState extends State<NotificationPreferencesPage> {
                       for (final entry in {
                         'match': 'Nuevos matches',
                         'message': 'Mensajes',
-                        'superlike': 'Superlikes',
                       }.entries)
                         SwitchListTile(
                           title: Text(entry.value),

@@ -9,7 +9,7 @@ INTEGRACIÓN / REGLAS / HTTP
 ✔ formatos reales: imagen sin EXIF, PDF seguro, texto; ejecutable/HTML/PDF activo/tamaño rechazados (1923.4422ms)
 ✔ audio WAV real validado, duración máxima y vídeo excluidos (212.2482ms)
 ✔ carga privada participante, reintento idempotente y envío único con notificación (3405.8726ms)
-✔ privacidad: tercero, administrador y superadministrador no acceden a chat ajeno (133.3384ms)
+✔ privacidad: tercero, administrador y rol_historico no acceden a chat ajeno (133.3384ms)
 ✔ cada futura cuenta aislada puede adjuntar en sus propias conversaciones (2374.9851ms)
 ✔ entregado/leído monotónico, solo participante y sin tiempos inventados (236.9281ms)
 ✔ bloqueo, sanción, Auth deshabilitado y unmatch revocan adjuntos (195.4915ms)

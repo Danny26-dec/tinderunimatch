@@ -25,6 +25,7 @@ const labels = {
   photo_uploaded: 'Subió una fotografía', photo_removed: 'Eliminó una fotografía',
   card_submitted: 'Envió documentación de verificación', login_verified: 'Inició sesión',
   logout_requested: 'Solicitó cerrar sesión', staff_granted: 'Concedió acceso administrativo',
+  staff_grant_failed: 'No pudo conceder acceso administrativo',
   staff_revoked: 'Revocó acceso administrativo',
   suspend: 'Suspensión', reactivate: 'Reactivación', temporary: 'Suspensión temporal',
   permanent: 'Suspensión permanente', warn: 'Advertencia', block: 'Bloqueo administrativo',

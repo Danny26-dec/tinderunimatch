@@ -4,8 +4,8 @@ import 'dart:typed_data';
 
 import 'admin_pdf_preview.dart'
     if (dart.library.js_interop) 'admin_pdf_preview_web.dart';
-
 import 'admin_stage2_widgets.dart';
+import 'match_visuals.dart';
 import 'admin_evolution_chart.dart';
 import 'administration_pages.dart' show AdministrationProfilePhotos;
 import 'backend.dart';
@@ -27,7 +27,7 @@ String adminRowSummary(Map<String, dynamic> r, {bool includeStatus = true}) => [
   if (r['university'] != null) itemValue(r['university']),
   if (r['career'] != null) itemValue(r['career']),
   if (includeStatus && r['status'] != null) adminState(r['status']),
-  if (r['kind'] == 'like') interestStatus(r),
+  if (r['kind'] == 'match') interestStatus(r),
   if (const {'block', 'unblock', 'unmatch'}.contains(r['kind']))
     moderationLabel(r['kind']),
   if (r['action'] != null) itemValue(r['action']),
@@ -38,9 +38,7 @@ String adminRowSummary(Map<String, dynamic> r, {bool includeStatus = true}) => [
 ].join(' · ');
 
 String interestStatus(Map<String, dynamic> row) =>
-    row['interestStatus'] == 'pending'
-    ? 'Interés pendiente'
-    : 'Interés enviado';
+    row['interestStatus'] == 'pending' ? 'Match pendiente' : 'Match enviado';
 
 String moderationLabel(Object? kind) => switch (kind) {
   'block' => 'Bloqueo',
@@ -166,7 +164,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(13, 13, 13, 3),
+            padding: const EdgeInsets.fromLTRB(11, 10, 11, 7),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -175,13 +173,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: iconFill,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(9),
+                        padding: const EdgeInsets.all(7),
                         child: Icon(
                           icon,
-                          size: 21,
+                          size: 19,
                           color: dark ? MatchColors.darkText : MatchColors.plum,
                         ),
                       ),
@@ -190,14 +188,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     Expanded(
                       child: Text(
                         itemValue(counts[key]),
-                        style: theme.textTheme.headlineSmall?.copyWith(
+                        style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 4),
                 Text(label(key), style: theme.textTheme.titleSmall),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -222,36 +220,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             for (final (key, icon, accent) in primary)
               indicator(key, icon, accent),
           ], minimumWidth: 142),
-          const SizedBox(height: 9),
-          AdminGrid([
-            for (final key in detailed)
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 8,
-                  ),
-                ),
-                onPressed: () => showMetric(key),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(label(key), style: theme.textTheme.bodySmall),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      itemValue(counts[key]),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ],
-                ),
-              ),
-          ], minimumWidth: 142),
           const SizedBox(height: 20),
           Text('Rankings', style: Theme.of(context).textTheme.titleLarge),
-          const Text(
-            'Las distribuciones académicas cuentan estudiantes. «No registrado» indica que falta el dato en su cuenta.',
-          ),
           const SizedBox(height: 10),
           AdminGrid([
             for (final (index, key) in const [
@@ -259,37 +229,36 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               'likeRanking',
               'messageRanking',
               'sentLikeRanking',
-              'universities',
-              'careers',
-              'departments',
-              'interests',
             ].indexed)
               AdminSurface(
                 accent: index,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(switch (key) {
-                      'universities' => 'Estudiantes por universidad',
-                      'careers' => 'Estudiantes por carrera',
-                      'departments' => 'Estudiantes por departamento',
-                      _ => metricLabels[key]!,
-                    }, style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: 6),
-                    AdminBars(
-                      (adminRows(charts[key])..sort(
-                            (a, b) => (b['count'] as num).compareTo(
-                              a['count'] as num,
-                            ),
-                          ))
-                          .take(5)
-                          .toList(),
-                    ),
-                    TextButton(
-                      onPressed: () => showMetric(key),
-                      child: const Text('Ver estadísticas'),
-                    ),
-                  ],
+                child: SizedBox(
+                  height: 302,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        metricLabels[key]!,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: AdminBars(
+                          (adminRows(charts[key])..sort(
+                                (a, b) => (b['count'] as num).compareTo(
+                                  a['count'] as num,
+                                ),
+                              ))
+                              .take(5)
+                              .toList(),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => showMetric(key),
+                        child: const Text('Ver estadísticas'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ], minimumWidth: 225),
@@ -370,7 +339,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 for (final (index, group) in const [
                   (
                     'Estudiantes y oferta académica',
-                    ['universities', 'careers'],
+                    ['universities', 'careers', 'departments', 'interests'],
                   ),
                   (
                     'Interacciones y conversaciones',
@@ -414,6 +383,29 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ),
                   ], minimumWidth: 230),
                 ],
+                const SizedBox(height: 14),
+                Text(
+                  'Indicadores secundarios',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                MatchOptionWrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final key in detailed)
+                      TextButton(
+                        onPressed: () => showMetric(key),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(
+                          '${label(key)} · ${itemValue(counts[key])}',
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -427,18 +419,79 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             const Text('Sin actividades registradas.'),
           for (final row in adminRows(data['activity']))
             Card(
-              margin: const EdgeInsets.only(bottom: 7),
-              child: ListTile(
-                dense: true,
-                leading: const Icon(Icons.history),
-                title: Text(itemValue(row['actor'])),
-                subtitle: Text(
-                  [
-                    "${row['action'] ?? 'Actividad registrada'}.",
-                    if ((row['reason'] ?? '').toString().isNotEmpty)
-                      itemValue(row['reason']),
-                    adminActivityDate(row['date']),
-                  ].join('\n'),
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final date = adminActivityDateParts(row['date']);
+                    final details = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          itemValue(row['actor']),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "${row['action'] ?? 'Actividad registrada'}.",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if ((row['reason'] ?? '').toString().isNotEmpty)
+                          Text(
+                            itemValue(row['reason']),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    );
+                    final timestamp = Column(
+                      crossAxisAlignment: box.maxWidth < 580
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.end,
+                      children: [
+                        for (final line in date.where(
+                          (line) => line.isNotEmpty,
+                        ))
+                          Text(
+                            line,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    );
+                    if (box.maxWidth < 580) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.history, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(child: details),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 32),
+                            child: timestamp,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        const Icon(Icons.history, size: 20),
+                        const SizedBox(width: 14),
+                        Expanded(flex: 4, child: details),
+                        const SizedBox(width: 16),
+                        timestamp,
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -458,16 +511,23 @@ class _MetricDialog extends StatefulWidget {
 
 class _MetricDialogState extends State<_MetricDialog> {
   String from = '', to = '';
+  String? periodError;
   late Future<Map<String, dynamic>> future = widget.request(
     '$adminPath/dashboard',
     {},
   );
-  void search() => setState(
-    () => future = widget.request('$adminPath/dashboard', {
-      'from': from,
-      'to': to,
-    }),
-  );
+  void search() {
+    final invalid = adminPeriodError(from, to);
+    if (invalid != null) {
+      setState(() => periodError = invalid);
+      return;
+    }
+    setState(() {
+      periodError = null;
+      future = widget.request('$adminPath/dashboard', {'from': from, 'to': to});
+    });
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(metricLabels[widget.metric]!),
@@ -506,50 +566,57 @@ class _MetricDialogState extends State<_MetricDialog> {
               ],
             ),
             const SizedBox(height: 12),
-            FutureBuilder<Map<String, dynamic>>(
-              future: future,
-              builder: (context, s) {
-                if (s.connectionState == ConnectionState.waiting) {
-                  return const LinearProgressIndicator();
-                }
-                if (s.hasError) return Text('${s.error}');
-                final data = s.data!,
-                    rows = adminRows(data['charts'][widget.metric]);
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (data['counts'][widget.metric] != null)
-                      Text("Total: ${data['counts'][widget.metric]}"),
-                    AdminChart(widget.metric, rows),
-                    if (rows.isNotEmpty)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          columns: const [
-                            DataColumn(label: Text('Grupo')),
-                            DataColumn(label: Text('Cantidad'), numeric: true),
-                            DataColumn(label: Text('%'), numeric: true),
-                          ],
-                          rows: [
-                            for (final r in rows)
-                              DataRow(
-                                cells: [
-                                  DataCell(Text(itemValue(r['label']))),
-                                  DataCell(Text(itemValue(r['count']))),
-                                  DataCell(
-                                    Text(
-                                      (r['percent'] as num).toStringAsFixed(1),
-                                    ),
-                                  ),
-                                ],
+            if (periodError != null) Text(periodError!),
+            if (periodError == null)
+              FutureBuilder<Map<String, dynamic>>(
+                future: future,
+                builder: (context, s) {
+                  if (s.connectionState == ConnectionState.waiting) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (s.hasError) return Text('${s.error}');
+                  final data = s.data!,
+                      rows = adminRows(data['charts'][widget.metric]);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (data['counts'][widget.metric] != null)
+                        Text("Total: ${data['counts'][widget.metric]}"),
+                      AdminChart(widget.metric, rows),
+                      if (rows.isNotEmpty)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: DataTable(
+                            columns: const [
+                              DataColumn(label: Text('Grupo')),
+                              DataColumn(
+                                label: Text('Cantidad'),
+                                numeric: true,
                               ),
-                          ],
+                              DataColumn(label: Text('%'), numeric: true),
+                            ],
+                            rows: [
+                              for (final r in rows)
+                                DataRow(
+                                  cells: [
+                                    DataCell(Text(itemValue(r['label']))),
+                                    DataCell(Text(itemValue(r['count']))),
+                                    DataCell(
+                                      Text(
+                                        (r['percent'] as num).toStringAsFixed(
+                                          1,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -683,7 +750,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
           ? conversationDetails(row)
           : [
               Text(switch (widget.kind) {
-                'like' || 'pendingInterests' => interestStatus(row),
+                'match' || 'pendingInterests' => interestStatus(row),
                 'moderation' => moderationLabel(row['kind']),
                 _ => 'PASS realizado por → perfil descartado',
               }),
@@ -696,7 +763,7 @@ class _AdminSearchPageState extends State<AdminSearchPage> {
               Text(adminDate(row['date'])),
               if (row['sent'] != null)
                 Text(
-                  "Intereses enviados por ${adminRows(row['members']).first['name']}: ${row['sent']}",
+                  "Matches enviados por ${adminRows(row['members']).first['name']}: ${row['sent']}",
                 ),
               if (row['received'] != null)
                 Text(
@@ -1171,8 +1238,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
   String type = 'general';
   Map<String, dynamic>? preview;
   Map<String, String>? applied;
-  Uint8List? document;
   bool showingDocument = false;
+  int previewSection = 0;
   bool busy = false;
   String? error;
   void change(String key, String v) => setState(() {
@@ -1184,7 +1251,6 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     if (key == 'categoryId') values.remove('interestId');
     preview = null;
     applied = null;
-    document = null;
     showingDocument = false;
     error = null;
   });
@@ -1200,7 +1266,6 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
       error = null;
       preview = null;
       applied = null;
-      document = null;
       showingDocument = false;
     });
     try {
@@ -1222,44 +1287,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     }
   }
 
-  Future<void> openPreview() async {
-    final input = applied!;
-    final theme = Theme.of(context);
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final bytes =
-          document ??
-          await privateDownload('$adminPath/pdf', {
-            ...input,
-            'theme': theme.brightness == Brightness.dark ? 'dark' : 'light',
-            'preview': true,
-          });
-      if (!mounted) return;
-      setState(() {
-        document = bytes;
-        showingDocument = true;
-      });
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> exportReport() async {
     final input = applied!;
-    final bytes = document!;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      await widget.request('$adminPath/pdf', {...input, 'exportOnly': true});
+      final reportBytes = await privateDownload('$adminPath/pdf', {
+        ...input,
+        'theme': Theme.of(context).brightness == Brightness.dark
+            ? 'dark'
+            : 'light',
+      });
       await downloadAttachment(
-        bytes,
+        reportBytes,
         'application/pdf',
         'MatchU_${input['type']}.pdf',
       );
@@ -1339,7 +1381,103 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     final data = preview,
         charts = data?['charts'] as Map? ?? {},
         counts = data?['counts'] as Map? ?? {};
+    const themes = [
+      'Usuarios y universidades',
+      'Interacciones y conexiones',
+      'Perfiles y preferencias',
+      'Verificaciones y seguridad',
+    ];
+    const groupOne = {
+      'students',
+      'accountStates',
+      'universities',
+      'careers',
+      'departments',
+      'registrationTimeline',
+    };
+    const groupTwo = {
+      'like',
+      'pendingInterests',
+      'pass',
+      'matches',
+      'conversations',
+      'messages',
+      'matchRanking',
+      'messageRanking',
+      'likeRanking',
+      'sentLikeRanking',
+      'interactionComparison',
+      'activityTimeline',
+      'matchTimeline',
+      'passTimeline',
+      'conversationParticipation',
+    };
+    const groupThree = {
+      'gender',
+      'ages',
+      'categories',
+      'interests',
+      'hobbies',
+      'zodiac',
+    };
+    String themeFor(String key) => groupOne.contains(key)
+        ? themes[0]
+        : groupTwo.contains(key)
+        ? themes[1]
+        : groupThree.contains(key)
+        ? themes[2]
+        : themes[3];
+    final sectionData = <String, Map<String, dynamic>>{
+      for (final name in themes)
+        name: {
+          'charts': <MapEntry<String, dynamic>>[],
+          'records': <MapEntry<String, dynamic>>[],
+        },
+    };
+    for (final entry in charts.entries) {
+      sectionData[themeFor('${entry.key}')]!['charts'].add(
+        MapEntry('${entry.key}', entry.value),
+      );
+    }
+    for (final entry in (data?['sections'] as Map? ?? {}).entries) {
+      sectionData[themeFor('${entry.key}')]!['records'].add(
+        MapEntry('${entry.key}', entry.value),
+      );
+    }
+    if (adminRows(data?['items']).isNotEmpty) {
+      final category =
+          type == 'students' ||
+              type == 'universities' ||
+              type == 'careers' ||
+              type == 'departments'
+          ? themes[0]
+          : type == 'gender' ||
+                type == 'ages' ||
+                type == 'interests' ||
+                type == 'hobbies' ||
+                type == 'zodiac'
+          ? themes[2]
+          : type == 'verifications' ||
+                type == 'complaints' ||
+                type == 'sanctions'
+          ? themes[3]
+          : themes[1];
+      sectionData[category]!['records'].add(MapEntry('result', data?['items']));
+    }
+    final reportSections = sectionData.entries
+        .where(
+          (entry) =>
+              (entry.value['charts'] as List).isNotEmpty ||
+              (entry.value['records'] as List).isNotEmpty,
+        )
+        .map((entry) => MapEntry(entry.key, entry.value))
+        .toList();
+    if (previewSection >= reportSections.length) previewSection = 0;
     final individual = type == 'individual';
+    final period = data?['period'] as Map? ?? {};
+    final periodText = period['from'] == null && period['to'] == null
+        ? 'Todos los registros disponibles'
+        : '${period['from'] == null ? 'Desde el inicio' : adminDateDisplay('${period['from']}')} – ${period['to'] == null ? 'Hasta hoy' : adminDateDisplay('${period['to']}')}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1364,7 +1502,6 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         values.clear();
                         preview = null;
                         applied = null;
-                        document = null;
                         showingDocument = false;
                       });
                     }
@@ -1465,7 +1602,6 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         type = 'general';
                         preview = null;
                         applied = null;
-                        document = null;
                         showingDocument = false;
                         error = null;
                       }),
@@ -1477,12 +1613,17 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                 label: const Text('Buscar'),
               ),
               OutlinedButton.icon(
-                onPressed: busy || applied == null ? null : openPreview,
+                onPressed: busy || applied == null
+                    ? null
+                    : () => setState(() {
+                        showingDocument = !showingDocument;
+                        previewSection = 0;
+                      }),
                 icon: const Icon(Icons.preview_outlined, size: 18),
                 label: const Text('Vista previa'),
               ),
               FilledButton.tonalIcon(
-                onPressed: busy || document == null ? null : exportReport,
+                onPressed: busy || applied == null ? null : exportReport,
                 icon: const Icon(Icons.download, size: 18),
                 label: const Text('Exportar PDF'),
               ),
@@ -1490,13 +1631,13 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           ),
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
-        if (showingDocument && document != null) ...[
+        if (showingDocument && data != null) ...[
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Vista previa del PDF',
+                  'Vista previa del informe',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -1507,17 +1648,100 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
               ),
             ],
           ),
-          SizedBox(
-            height: (MediaQuery.sizeOf(context).height * .68).clamp(
-              270.0,
-              620.0,
-            ),
-            width: double.infinity,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(13),
-              child: adminPdfPreview(document!),
-            ),
-          ),
+          if (reportSections.isNotEmpty)
+            AdminSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Sección anterior',
+                        onPressed: previewSection == 0
+                            ? null
+                            : () => setState(() => previewSection--),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Sección ${previewSection + 1} de ${reportSections.length} · ${reportSections[previewSection].key}',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Sección siguiente',
+                        onPressed: previewSection + 1 >= reportSections.length
+                            ? null
+                            : () => setState(() => previewSection++),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: ConstrainedBox(
+                      key: ValueKey(previewSection),
+                      constraints: const BoxConstraints(maxHeight: 560),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final chart
+                                in reportSections[previewSection]
+                                        .value['charts']
+                                    as List<MapEntry<String, dynamic>>)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      metricLabels[chart.key] ?? chart.key,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    AdminChart(
+                                      chart.key,
+                                      adminRows(chart.value),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            for (final table
+                                in reportSections[previewSection]
+                                        .value['records']
+                                    as List<MapEntry<String, dynamic>>)
+                              if (adminRows(table.value).isNotEmpty) ...[
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: 8,
+                                    bottom: 8,
+                                  ),
+                                  child: Text(
+                                    table.key == 'result'
+                                        ? 'Registros del informe'
+                                        : 'Registros de ${(metricLabels[table.key] ?? table.key).toString().toLowerCase()}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall,
+                                  ),
+                                ),
+                                records(adminRows(table.value)),
+                              ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            const AdminSurface(child: Text('No hay secciones para mostrar.')),
         ],
         if (data != null) ...[
           const SizedBox(height: 14),
@@ -1536,6 +1760,8 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                     itemValue(data['actor']),
                   ].join(' · '),
                 ),
+                Text('Período: $periodText'),
+                Text('Administrador: ${itemValue(data['actor'])}'),
                 Text(
                   (data['filters'] is List &&
                           (data['filters'] as List).isNotEmpty)
@@ -1545,80 +1771,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          AdminGrid([
-            for (final (index, entry) in counts.entries.indexed)
-              AdminSurface(
-                accent: index,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(metricLabels[entry.key] ?? 'Registros'),
-                    Text(
-                      itemValue(entry.value),
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ],
-                ),
-              ),
-          ], minimumWidth: 180),
-          const SizedBox(height: 12),
-          if (data['overview'] case Map overview)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Chip(
-                  label: Text(
-                    "Matches con conversación: ${overview['withConversation']}",
-                  ),
-                ),
-                Chip(
-                  label: Text(
-                    "Sin conversación: ${overview['withoutConversation']}",
-                  ),
-                ),
-                Chip(
-                  label: Text(
-                    "Promedio de mensajes: ${(overview['average'] as num).toStringAsFixed(1)}",
-                  ),
-                ),
-                Chip(
-                  label: Text(
-                    "Matches con conversación: ${(overview['percentage'] as num).toStringAsFixed(1)} %",
-                  ),
-                ),
-              ],
+          if (showingDocument && counts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Resumen del informe',
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-          AdminGrid([
-            for (final (index, entry) in charts.entries.indexed)
-              AdminSurface(
-                accent: index,
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  initiallyExpanded:
-                      charts.length <= 4 ||
-                      const {
-                        'students',
-                        'interactionComparison',
-                        'matchTimeline',
-                      }.contains(entry.key),
-                  title: Text(metricLabels[entry.key] ?? 'Distribución'),
-                  children: [
-                    AdminChart(entry.key.toString(), adminRows(entry.value)),
-                  ],
+            const SizedBox(height: 6),
+            for (final entry in counts.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text(
+                  '${metricLabels[entry.key] ?? 'Registros'}: ${itemValue(entry.value)} · ${metricDescriptions[entry.key] ?? 'Cantidad registrada en el período seleccionado.'}',
                 ),
               ),
-          ]),
-          for (final section in (data['sections'] as Map? ?? {}).entries)
-            if (adminRows(section.value).isNotEmpty)
-              ExpansionTile(
-                title: Text(
-                  'Registros de ${(metricLabels[section.key] ?? section.key).toString().toLowerCase()}',
-                ),
-                children: [records(adminRows(section.value))],
-              ),
-          if (type != 'general') records(adminRows(data['items'])),
+          ],
         ],
       ],
     );

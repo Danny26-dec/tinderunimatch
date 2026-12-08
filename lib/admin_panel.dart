@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'admin_catalog_page.dart';
 import 'admin_data_pages.dart';
 import 'admin_moderation_pages.dart';
+import 'admin_settings_page.dart';
 import 'admin_stage2_widgets.dart';
 import 'auth_service.dart';
 import 'backend.dart';
@@ -19,6 +20,7 @@ const adminModules = [
   'Interacciones',
   'Denuncias',
   'Reportes',
+  'Configuración',
 ];
 const _icons = [
   Icons.dashboard_outlined,
@@ -28,6 +30,7 @@ const _icons = [
   Icons.swap_horiz,
   Icons.flag_outlined,
   Icons.description_outlined,
+  Icons.settings_outlined,
 ];
 const _permissions = [
   'dashboard',
@@ -37,6 +40,7 @@ const _permissions = [
   'dashboard',
   'reports',
   'operationalReports',
+  'team',
 ];
 const _academic = {
   'university': 'Universidades',
@@ -44,7 +48,7 @@ const _academic = {
   'department': 'Departamentos',
 };
 const _interactions = {
-  'like': 'Intereses enviados',
+  'like': 'Matches enviados',
   'pendingInterests': 'Intereses pendientes',
   'pass': 'PASS',
   'matches': 'Matches confirmados',
@@ -85,7 +89,11 @@ class _AdminPanelState extends State<AdminPanel> {
   bool has(String p) =>
       widget.fullAdministration || widget.permissions.contains(p);
   bool allowed(int n) =>
-      n == 4 ? has('dashboard') || has('categories') : has(_permissions[n]);
+      n == 4
+          ? has('dashboard') || has('categories')
+          : n == 7
+          ? widget.fullAdministration
+          : has(_permissions[n]);
 
   @override
   void initState() {
@@ -301,11 +309,16 @@ class _AdminPanelState extends State<AdminPanel> {
             request: widget.request,
             verifications: false,
           ),
-          _ => AdminReportsPage(
+          6 => AdminReportsPage(
             request: widget.request,
             catalog: catalog,
             canViewIndividual: has('users'),
           ),
+          7 => AdminSettingsPage(
+            request: widget.request,
+            fullAdministration: widget.fullAdministration,
+          ),
+          _ => const SizedBox.shrink(),
         },
       ],
     );
@@ -314,7 +327,7 @@ class _AdminPanelState extends State<AdminPanel> {
   Widget menu() {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final links = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 22, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

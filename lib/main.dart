@@ -20,11 +20,28 @@ import 'notifications_menu.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final options = DefaultFirebaseOptions.currentPlatform;
-  if (options.projectId != 'base-af85d') {
+  const useFirebaseEmulators = bool.fromEnvironment(
+    'MATCHU_FIREBASE_EMULATORS',
+  );
+  final configuredOptions = DefaultFirebaseOptions.currentPlatform;
+  final options = useFirebaseEmulators
+      ? FirebaseOptions(
+          apiKey: configuredOptions.apiKey,
+          appId: configuredOptions.appId,
+          messagingSenderId: configuredOptions.messagingSenderId,
+          projectId: 'demo-matchu',
+          authDomain: 'localhost',
+        )
+      : configuredOptions;
+  if (options.projectId !=
+      (useFirebaseEmulators ? 'demo-matchu' : 'base-af85d')) {
     throw StateError('Proyecto no autorizado');
   }
   await Firebase.initializeApp(options: options);
+  if (useFirebaseEmulators) {
+    await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+    FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
+  }
   await FirebaseAuth.instance.setLanguageCode('es');
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: false,
@@ -184,9 +201,7 @@ class _AccessPageState extends State<AccessPage> {
             ? IconButton(
                 onPressed: () => setState(() => hidden = !hidden),
                 icon: Icon(
-                  hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                  passwordVisibilityIcon(hidden),
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               )

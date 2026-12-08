@@ -40,15 +40,17 @@ void main() {
     testWidgets(
       'cabecera compacta con nombre y fotografía del contacto, tema=$dark',
       (tester) async {
+        var openedProfile = false;
         await tester.pumpWidget(
           MaterialApp(
             theme: matchTheme(dark),
             home: Scaffold(
               appBar: AppBar(
                 leading: const BackButton(),
-                title: const ChatContactTitle(
+                title: ChatContactTitle(
                   name: 'Contacto aislado',
-                  portrait: Icon(Icons.person),
+                  portrait: const Icon(Icons.person),
+                  onPortraitTap: () => openedProfile = true,
                 ),
                 actions: [
                   PopupMenuButton<String>(
@@ -69,6 +71,8 @@ void main() {
         );
         expect(find.text('Contacto aislado'), findsOneWidget);
         expect(find.byType(BackButton), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.person));
+        expect(openedProfile, isTrue);
         await tester.tap(find.byIcon(Icons.more_vert));
         await tester.pumpAndSettle();
         for (final label in ['Bloquear', 'Denunciar', 'Finalizar conexión']) {

@@ -3,6 +3,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'backend.dart';
+import 'match_visuals.dart';
+
+Future<void> showMatchProfilePreview(BuildContext context, String matchId) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => ProfilePreview(profile: const {}, matchId: matchId),
+    );
 
 /// Shared read-only header; editing actions are deliberately kept outside it.
 class ProfilePhotoHeader extends StatelessWidget {
@@ -96,6 +103,14 @@ class ProfilePhotoHeader extends StatelessWidget {
                 (profile['career'] ?? profile['careerLabel'] ?? '').toString(),
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
+              if ((profile['university'] as String?)?.trim().isNotEmpty ==
+                  true) ...[
+                const SizedBox(height: 4),
+                Text(
+                  profile['university'] as String,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
               if (profile['semester'] != null) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -107,8 +122,7 @@ class ProfilePhotoHeader extends StatelessWidget {
                   when hobbies.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text('Hobbies', style: Theme.of(context).textTheme.titleSmall),
-                Wrap(
-                  spacing: 6,
+                MatchOptionWrap(
                   children: [
                     for (final hobby in hobbies) Chip(label: Text('$hobby')),
                   ],
@@ -263,28 +277,65 @@ class _CoverGalleryState extends State<_CoverGallery> {
 }
 
 class ProfilePreview extends StatefulWidget {
-  const ProfilePreview({super.key, required this.profile});
+  const ProfilePreview({super.key, required this.profile, this.matchId});
   final Map<String, dynamic> profile;
+  final String? matchId;
   @override
   State<ProfilePreview> createState() => _ProfilePreviewState();
 }
 
+class _ProfilePreviewData {
+  const _ProfilePreviewData({required this.profile, required this.photos});
+
+  final Map<String, dynamic> profile;
+  final List<Map<String, dynamic>> photos;
+}
+
 class _ProfilePreviewState extends State<ProfilePreview> {
-  late Future<List<Map<String, dynamic>>> photos = loadPhotos();
-  Future<List<Map<String, dynamic>>> loadPhotos() async {
-    final data = await Backend.call('/media/photos');
-    final items = List<Map<String, dynamic>>.from(
-      (data['items'] as List? ?? []).map((p) => Map<String, dynamic>.from(p)),
-    );
-    for (final photo in items) {
-      photo['bytes'] = await Backend.image('/media/photo-bytes', {
-        'id': photo['id'],
+  late Future<_ProfilePreviewData> preview = loadPreview();
+
+  Future<_ProfilePreviewData> loadPreview() async {
+    final matchId = widget.matchId;
+    late final Map<String, dynamic> profile;
+    late final List<Map<String, dynamic>> items;
+    if (matchId == null) {
+      profile = widget.profile;
+      final result = await Backend.call('/media/photos');
+      items = List<Map<String, dynamic>>.from(
+        (result['items'] as List? ?? []).map(
+          (photo) => Map<String, dynamic>.from(photo),
+        ),
+      );
+      for (final photo in items) {
+        photo['bytes'] = await Backend.image('/media/photo-bytes', {
+          'id': photo['id'],
+        });
+      }
+    } else {
+      final result = await Backend.call('/social/match/profile', {
+        'matchId': matchId,
       });
+      profile = Map<String, dynamic>.from(result['profile'] as Map);
+      items = [];
+      for (final id in profile['photoIds'] as List? ?? const []) {
+        if (id is! String) continue;
+        try {
+          items.add({
+            'id': id,
+            'main': id == profile['mainPhotoId'],
+            'cover': id == profile['coverPhotoId'],
+            'bytes': await Backend.image('/social/match/profile-photo', {
+              'matchId': matchId,
+              'id': id,
+            }),
+          });
+        } catch (_) {}
+      }
     }
     items.sort(
       (a, b) => (b['main'] == true ? 1 : 0) - (a['main'] == true ? 1 : 0),
     );
-    return items;
+    return _ProfilePreviewData(profile: profile, photos: items);
   }
 
   @override
@@ -315,18 +366,22 @@ class _ProfilePreviewState extends State<ProfilePreview> {
                 ],
               ),
             ),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: photos,
-              builder: (context, s) {
-                if (s.hasError) {
+            FutureBuilder<_ProfilePreviewData>(
+              future: preview,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
                   return Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       children: [
-                        const Text('No se pudieron cargar tus fotografías.'),
+                        Text(
+                          widget.matchId == null
+                              ? 'No se pudieron cargar tus fotografías.'
+                              : 'No se pudo cargar este perfil.',
+                        ),
                         TextButton(
                           onPressed: () => setState(() {
-                            photos = loadPhotos();
+                            preview = loadPreview();
                           }),
                           child: const Text('Reintentar'),
                         ),
@@ -334,34 +389,34 @@ class _ProfilePreviewState extends State<ProfilePreview> {
                     ),
                   );
                 }
-                if (!s.hasData) {
+                if (!snapshot.hasData) {
                   return const Padding(
                     padding: EdgeInsets.all(36),
                     child: CircularProgressIndicator(),
                   );
                 }
                 return PublicProfileCard(
-                  profile: widget.profile,
-                  photos: s.data!,
+                  profile: snapshot.data!.profile,
+                  photos: snapshot.data!.photos,
                 );
               },
             ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                widget.profile['visible'] == true
-                    ? 'Tu perfil está activado. Esta es una vista previa privada.'
-                    : 'Vista previa privada · Tu perfil no está visible. Para publicarlo debe estar completo, aprobado y activado por ti.',
-                style: Theme.of(context).textTheme.bodySmall,
+            if (widget.matchId == null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  widget.profile['visible'] == true
+                      ? 'Tu perfil está activado. Esta es una vista previa privada.'
+                      : 'Vista previa privada · Tu perfil no está visible. Para publicarlo debe estar completo, aprobado y activado por ti.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-            ),
           ],
         ),
       ),
     ),
   );
 }
-
 /// Explicit public allowlist: never renders arbitrary map entries, email, DOB or card.
 class PublicProfileCard extends StatefulWidget {
   const PublicProfileCard({
@@ -404,6 +459,13 @@ class _PublicProfileCardState extends State<PublicProfileCard> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  for (final value in (p['interests'] as List? ?? []))
+                    Chip(label: Text('Interés · $value')),
+                  for (final value
+                      in (p['careersOfInterest'] as List? ?? []))
+                    Chip(label: Text('Carrera de interés · $value')),
+                  for (final value in (p['intentions'] as List? ?? []))
+                    Chip(label: Text('Busca · $value')),
                   for (final value
                       in (affinity['sharedInterests'] as List? ?? []))
                     Chip(label: Text('Interés en común · $value')),

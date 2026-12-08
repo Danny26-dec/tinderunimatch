@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 
 import 'match_theme.dart';
 
+IconData passwordVisibilityIcon(bool hidden) => hidden
+    ? Icons.visibility_off_outlined
+    : Icons.visibility_outlined;
+
 class MatchPageBackground extends StatelessWidget {
   const MatchPageBackground({
     super.key,
@@ -25,6 +29,31 @@ class MatchPageBackground extends StatelessWidget {
       ),
     ),
     child: child,
+  );
+}
+
+/// Keeps selectable option groups readable when chips wrap on narrow screens.
+class MatchOptionWrap extends StatelessWidget {
+  const MatchOptionWrap({
+    super.key,
+    required this.children,
+    this.spacing = 8,
+    this.runSpacing = 8,
+    this.alignment = WrapAlignment.start,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final double runSpacing;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: alignment,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: spacing,
+    runSpacing: runSpacing,
+    children: children,
   );
 }
 
@@ -379,16 +408,10 @@ class MatchAuthShell extends StatelessWidget {
     builder: (context, box) {
       final theme = Theme.of(context);
       final dark = theme.brightness == Brightness.dark;
-      final wide = showIntro && box.maxWidth >= 820;
+      final wide = showIntro && box.maxWidth >= 920;
       final padding = EdgeInsets.symmetric(
         horizontal: wide ? 36 : 14,
         vertical: wide ? 28 : 16,
-      );
-      final art = Image.asset(
-        'assets/matchu-campus.png',
-        height: wide ? 245 : 118,
-        fit: BoxFit.contain,
-        excludeFromSemantics: true,
       );
       final form = Container(
         width: double.infinity,
@@ -400,13 +423,6 @@ class MatchAuthShell extends StatelessWidget {
             color: (dark ? MatchColors.luminous : MatchColors.selected)
                 .withValues(alpha: dark ? .34 : .15),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: MatchColors.selected.withValues(alpha: dark ? .23 : .13),
-              blurRadius: 36,
-              offset: const Offset(0, 12),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -428,75 +444,61 @@ class MatchAuthShell extends StatelessWidget {
                     MatchColors.night,
                     MatchColors.night,
                   ]
-                : const [
-                    MatchColors.pink,
-                    MatchColors.white,
-                    MatchColors.lilac,
-                  ],
+                : MatchColors.background(false, vivid: true),
           ),
         ),
-        child: MatchWaves(
-          intensity: dark ? .45 : .26,
-          child: SingleChildScrollView(
-            padding: padding,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: box.hasBoundedHeight
-                    ? math.max(0, box.maxHeight - padding.vertical)
-                    : 0,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: wide ? 1090 : 440),
-                  child: wide
-                      ? Row(
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 18,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (!dark) ...[
-                                      const MatchWordmark(size: 46),
-                                      const SizedBox(height: 23),
-                                    ],
-                                    Text(
-                                      'Conecta con alguien\nque te entienda.',
-                                      style: theme.textTheme.headlineLarge
-                                          ?.copyWith(
-                                            fontSize: 48,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: -1.7,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
-                                      style: theme.textTheme.bodyLarge,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Center(child: art),
+        child: SingleChildScrollView(
+          padding: padding,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: box.hasBoundedHeight
+                  ? math.max(0, box.maxHeight - padding.vertical)
+                  : 0,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: wide ? 1090 : 440),
+                child: wide
+                    ? Row(
+                        children: [
+                          Expanded(
+                            flex: 11,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (!dark) ...[
+                                    const MatchWordmark(size: 46),
+                                    const SizedBox(height: 23),
                                   ],
-                                ),
+                                  Text(
+                                    'Conecta con alguien\nque te entienda.',
+                                    style: theme.textTheme.headlineLarge
+                                        ?.copyWith(
+                                          fontSize: 48,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -1.7,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Un nuevo semestre. Nuevas personas.\nQuizás una conexión especial.',
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: 40),
-                            Expanded(flex: 10, child: form),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            form,
-                            if (showIntro) ...[const SizedBox(height: 10), art],
-                          ],
-                        ),
-                ),
+                          ),
+                          const SizedBox(width: 40),
+                          Expanded(flex: 10, child: form),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [form],
+                      ),
               ),
             ),
           ),

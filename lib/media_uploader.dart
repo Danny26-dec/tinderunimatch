@@ -8,6 +8,7 @@ import 'backend.dart';
 import 'camera_page.dart';
 import 'verification_status.dart';
 import 'profile_preview.dart';
+import 'match_visuals.dart';
 
 typedef MediaRequest = Future<Map<String, dynamic>> Function(
   String,
@@ -536,8 +537,7 @@ class PersonalPhotos extends StatelessWidget {
                         : 'Foto adicional ${i + 1}',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  Wrap(
-                    spacing: 4,
+                  MatchOptionWrap(
                     children: [
                       if (p['main'] == true)
                         const Chip(label: Text('Principal')),

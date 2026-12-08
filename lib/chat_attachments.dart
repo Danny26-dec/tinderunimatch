@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'attachment_data.dart';
 import 'backend.dart';
+import 'match_visuals.dart';
 import 'browser_media_stub.dart'
     if (dart.library.js_interop) 'browser_media_web.dart';
 
@@ -254,9 +255,8 @@ class _ComposerState extends State<ChatAttachmentComposer> {
           error!,
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
-      Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
+      MatchOptionWrap(
+        runSpacing: 6,
         children: [
           if (recording) Text('$seconds / 120 s'),
           if (pending != null && !busy)

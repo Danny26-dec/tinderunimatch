@@ -12,6 +12,7 @@ typedef AdminRequest = Future<Map<String, dynamic>> Function(
 );
 
 const adminPath = '/admin/stage2';
+final adminFirstRecordDay = DateTime(2026, 11, 14);
 const metricLabels = {
   'moderation': 'Bloqueos y Matches eliminados',
   'general': 'Informe general de MatchU',
@@ -42,7 +43,7 @@ const metricLabels = {
   'complaintActions': 'Medidas aplicadas',
   'conversationParticipation': 'Mensajes por participante',
   'verifications': 'Verificaciones',
-  'like': 'Intereses enviados',
+  'like': 'Matches enviados',
   'pass': 'PASS',
   'matches': 'Matches confirmados',
   'conversations': 'Conversaciones',
@@ -52,6 +53,27 @@ const metricLabels = {
   'complaints': 'Denuncias',
   'sanctions': 'Suspendidos o bloqueados',
   'activity': 'Actividad del equipo',
+};
+const metricDescriptions = {
+  'students': 'Cuentas incluidas en el período seleccionado.',
+  'accountStates': 'Estado actual de las cuentas incluidas.',
+  'universities': 'Estudiantes distribuidos por universidad.',
+  'careers': 'Estudiantes distribuidos por carrera.',
+  'departments': 'Estudiantes distribuidos por departamento.',
+  'gender': 'Perfiles distribuidos por género registrado.',
+  'ages': 'Perfiles distribuidos por edad registrada.',
+  'interests': 'Selecciones de intereses en las preferencias.',
+  'hobbies': 'Selecciones de hobbies en las preferencias.',
+  'zodiac': 'Perfiles distribuidos por signo registrado.',
+  'like': 'Solicitudes de Match enviadas en el período.',
+  'pendingInterests': 'Solicitudes que esperan respuesta.',
+  'pass': 'Decisiones Pass registradas en el período.',
+  'matches': 'Conexiones aceptadas mutuamente.',
+  'conversations': 'Conversaciones con mensajes en el período.',
+  'messages': 'Mensajes enviados en el período seleccionado.',
+  'verifications': 'Solicitudes distribuidas por estado.',
+  'complaints': 'Denuncias distribuidas por estado.',
+  'sanctions': 'Cuentas suspendidas o bloqueadas.',
 };
 const adminReportTypes = {
   'pendingInterests': 'Intereses pendientes',
@@ -65,7 +87,7 @@ const adminReportTypes = {
   'zodiac': 'Signos zodiacales',
   'hobbies': 'Hobbies',
   'verifications': 'Verificaciones',
-  'like': 'Intereses enviados',
+  'like': 'Matches enviados',
   'pass': 'PASS',
   'matches': 'Matches confirmados',
   'messages': 'Mensajes',
@@ -161,6 +183,20 @@ String adminActivityDate(dynamic value) {
   return '${pad(date.day)}/${pad(date.month)}/${date.year} — ${date.hour % 12 == 0 ? 12 : date.hour % 12}:${pad(date.minute)} ${date.hour < 12 ? 'a. m.' : 'p. m.'}';
 }
 
+List<String> adminActivityDateParts(dynamic value) {
+  final date = DateTime.tryParse(value?.toString() ?? '')
+      ?.toUtc()
+      .subtract(const Duration(hours: 4));
+  if (date == null) return const ['Fecha: No disponible', ''];
+  String pad(int i) => i.toString().padLeft(2, '0');
+  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+  final suffix = date.hour < 12 ? 'a. m.' : 'p. m.';
+  return [
+    'Fecha: ${pad(date.day)}/${pad(date.month)}/${date.year}',
+    'Hora: $hour:${pad(date.minute)} $suffix',
+  ];
+}
+
 String people(dynamic value) =>
     adminRows(value).map((m) => m['name']).join(' · ');
 
@@ -172,7 +208,7 @@ class AdminTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
-    runSpacing: 6,
+    runSpacing: 8,
     children: [
       for (final (index, option) in options.entries.indexed)
         ChoiceChip(
@@ -270,9 +306,7 @@ class AdminFilters extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 10.0;
-        final fieldWidth = box.maxWidth < 420
-            ? math.max(0.0, (box.maxWidth - gap) / 2)
-            : 195.0;
+        final fieldWidth = box.maxWidth < 520 ? box.maxWidth : 195.0;
         Widget select(String key, String label, Map<String, String> options) =>
             AdminSelect(
               label,
@@ -360,13 +394,34 @@ DateTime adminToday() {
 
 String adminDateInput(DateTime day) => day.toIso8601String().substring(0, 10);
 
+String adminDateDisplay(String value) {
+  final date = DateTime.tryParse(value);
+  if (date == null || adminDateInput(date) != value) return value;
+  String pad(int part) => part.toString().padLeft(2, '0');
+  return '${pad(date.day)}/${pad(date.month)}/${date.year}';
+}
+
 String? adminPeriodError(String from, String to) {
   final today = adminDateInput(adminToday());
-  if (from.compareTo(today) > 0 || to.compareTo(today) > 0) {
-    return 'La fecha no puede ser posterior a hoy.';
+  bool valid(String value) {
+    if (value.isEmpty) return true;
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+    final date = DateTime.tryParse(value);
+    return date != null && adminDateInput(date) == value;
+  }
+
+  if (!valid(from) || !valid(to)) return 'Selecciona una fecha válida.';
+  if (from.isNotEmpty &&
+          from.compareTo(adminDateInput(adminFirstRecordDay)) < 0 ||
+      to.isNotEmpty && to.compareTo(adminDateInput(adminFirstRecordDay)) < 0) {
+    return 'La fecha es anterior al inicio de los registros.';
+  }
+  if (from.isNotEmpty && from.compareTo(today) > 0 ||
+      to.isNotEmpty && to.compareTo(today) > 0) {
+    return 'No puedes seleccionar una fecha futura.';
   }
   if (from.isNotEmpty && to.isNotEmpty && from.compareTo(to) > 0) {
-    return 'La fecha Desde debe ser anterior o igual a Hasta.';
+    return 'La fecha Desde no puede ser posterior a la fecha Hasta.';
   }
   return null;
 }
@@ -387,13 +442,16 @@ class AdminDateFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
     icon: const Icon(Icons.calendar_today_outlined, size: 16),
-    label: Text(value.isEmpty ? label : '$label $value'),
+    label: Text(value.isEmpty ? label : '$label ${adminDateDisplay(value)}'),
     onPressed: () async {
       final today = adminToday();
       final end = maximum == null || maximum!.isAfter(today) ? today : maximum!;
-      final start = minimum == null || minimum!.isAfter(end)
-          ? DateTime(2020)
-          : minimum!;
+      final requestedStart = minimum ?? adminFirstRecordDay;
+      final start = requestedStart.isBefore(adminFirstRecordDay)
+          ? adminFirstRecordDay
+          : requestedStart.isAfter(end)
+          ? end
+          : requestedStart;
       final selected = DateTime.tryParse(value) ?? end;
       final result = await showDatePicker(
         context: context,
@@ -504,9 +562,9 @@ class AdminRecordList extends StatelessWidget {
                 ),
               for (final (index, record) in records.indexed)
                 Ink(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: box.maxWidth < 620 ? 12 : 14,
+                    vertical: box.maxWidth < 620 ? 11 : 7,
                   ),
                   decoration: BoxDecoration(
                     color: index.isEven
@@ -520,63 +578,76 @@ class AdminRecordList extends StatelessWidget {
                       bottom: BorderSide(color: colors.outlineVariant),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      if (wide) ...[
-                        Expanded(
-                          flex: 3,
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: Text(
+                  child: wide
+                      ? Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: Text(
+                                  record.title,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 5,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: Text(record.detail),
+                              ),
+                            ),
+                            if (withStatus)
+                              SizedBox(
+                                width: 118,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: record.status == null
+                                      ? null
+                                      : AdminStatusTag(record.status),
+                                ),
+                              ),
+                            SizedBox(
+                              width: 102,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                children: record.actions,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
                               record.title,
                               style: theme.textTheme.titleSmall,
                             ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 5,
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: Text(record.detail),
-                          ),
-                        ),
-                        if (withStatus)
-                          SizedBox(
-                            width: 118,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: record.status == null
-                                  ? null
-                                  : AdminStatusTag(record.status),
-                            ),
-                          ),
-                      ] else
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                record.title,
-                                style: theme.textTheme.titleSmall,
-                              ),
-                              if (record.detail.isNotEmpty) Text(record.detail),
-                              if (record.status != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 5),
-                                  child: AdminStatusTag(record.status),
-                                ),
+                            if (record.detail.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(record.detail),
                             ],
-                          ),
+                            if (record.status != null) ...[
+                              const SizedBox(height: 7),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: AdminStatusTag(record.status),
+                              ),
+                            ],
+                            if (record.actions.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: MatchOptionWrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: record.actions,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                      SizedBox(
-                        width: wide ? 102 : null,
-                        child: Wrap(
-                          alignment: WrapAlignment.end,
-                          children: record.actions,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
             ],
           ),
@@ -598,16 +669,16 @@ class AdminStatusTag extends StatelessWidget {
     final (background, foreground) = switch (status) {
       'active' || 'approved' || 'resolved' =>
         dark
-            ? (MatchColors.nightCard, MatchColors.lilac)
-            : (MatchColors.lilac, MatchColors.selected),
+            ? (const Color(0xFF174A37), const Color(0xFF8CE0B3))
+            : (const Color(0xFFE0F4E8), MatchColors.success),
       'pending' || 'in_review' =>
         dark
-            ? (MatchColors.plum, MatchColors.darkText)
-            : (MatchColors.pink, MatchColors.plum),
+            ? (const Color(0xFF5A4217), const Color(0xFFFFD66E))
+            : (const Color(0xFFFFF2CC), MatchColors.warning),
       'blocked' || 'suspended' || 'rejected' =>
         dark
-            ? (MatchColors.nightSurface, MatchColors.luminous)
-            : (MatchColors.white, MatchColors.rose),
+            ? (const Color(0xFF57243A), const Color(0xFFFFA1B6))
+            : (const Color(0xFFFCE4E8), MatchColors.alert),
       _ => (
         theme.colorScheme.surfaceContainerHigh,
         theme.colorScheme.onSurface,
@@ -755,7 +826,31 @@ class AdminChart extends StatelessWidget {
         ],
       );
     }
-    final colors = adminGraphColors(context);
+    final palette = adminGraphColors(context);
+    final colors = metric == 'accountStates'
+        ? [
+            for (final (index, row) in rows.indexed)
+              switch ('${row['label']}'.toLowerCase()) {
+                final value
+                    when value.contains('active') || value.contains('activa') =>
+                  MatchColors.success,
+                final value
+                    when value.contains('pending') ||
+                        value.contains('pendiente') ||
+                        value.contains('review') ||
+                        value.contains('revisi') =>
+                  MatchColors.warning,
+                final value
+                    when value.contains('reject') ||
+                        value.contains('rechaz') ||
+                        value.contains('block') ||
+                        value.contains('bloque') ||
+                        value.contains('suspend') =>
+                  MatchColors.alert,
+                _ => palette[index % palette.length],
+              },
+          ]
+        : palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

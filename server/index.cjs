@@ -94,20 +94,49 @@ async function route(path,b,i){
    check(!b.visible||eligible,'Necesitas perfil completo, fotos y carnet aprobado',400);tx.update(ref,{visible:b.visible,eligible,updatedAt:time()});
   });return {ok:true};
  }
- if(path==='/staff/list'){need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Cursor inválido',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};}
- if(path==='/staff/grant'||path==='/staff/revoke'){
-  check(fullAdministration(staff));check(typeof b.email==='string','Correo inválido',400);
-  let target;try{target=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('La cuenta debe registrarse con un correo válido antes de autorizarla.'),{status:400});throw error;}check(target.emailVerified&&!target.disabled,'El correo debe estar verificado',400);
-  const ref=db.doc('staff/'+target.uid);const old=(await ref.get()).data();check(!old?.owner&&!target.customClaims?.owner,'No se puede modificar el acceso de la propietaria');
-  const granting=path.endsWith('grant');const input=granting?staffInput(b):{role:'estudiante',permissions:[]};
-  // Deny access first; failure leaves the target safely inactive, never privileged by stale state.
-  await ref.set({active:false,updatedAt:time()},{merge:true});
-  const accessVersion=crypto.randomUUID();
-  await auth.setCustomUserClaims(target.uid,{...target.customClaims,role:input.role,owner:false,accessVersion});
-  await auth.revokeRefreshTokens(target.uid);
-  const batch=db.batch();batch.set(ref,{uid:target.uid,email:target.email,...input,accessVersion,owner:false,fullAdministration:false,active:granting,updatedAt:time()},{merge:true});batch.create(db.collection('auditLogs').doc(),audit(uid,granting?'staff_granted':'staff_revoked',target.uid));await batch.commit();return {ok:true};
+ if(path==='/staff/list'){
+  need('team');let q=db.collection('staff').orderBy('email').limit(25);if(b.cursor){check(typeof b.cursor==='string'&&!b.cursor.includes('/'),'Cursor inválido',400);const c=await db.doc('staff/'+b.cursor).get();check(c.exists,'Página inválida',400);q=q.startAfter(c);}const rows=await q.get();return {items:rows.docs.map(d=>({id:d.id,...d.data()})),cursor:rows.size===25?rows.docs.at(-1).id:null};
  }
- if(path==='/categories/seed'){
+ if(path==='/staff/lookup'){
+  check(fullAdministration(staff),'Operación no autorizada',403);check(typeof b.email==='string'&&b.email.trim().length>=3&&b.email.trim().length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()),'Escribe un correo válido.',400);
+  let account;try{account=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('No encontramos una cuenta con ese correo.'),{status:404});throw error;}
+  const [currentDoc,userDoc]=await db.getAll(db.doc('staff/'+account.uid),db.doc('users/'+account.uid));const current=currentDoc.data()??{},status=userDoc.data()?.status??'active';return {account:{email:account.email,displayName:account.displayName??'',emailVerified:account.emailVerified,disabled:account.disabled,active:status==='active',administrator:current.role==='administrador'&&current.active===true,owner:current.owner===true||account.customClaims?.owner===true}};
+ }
+ if(path==='/staff/grant'||path==='/staff/revoke'){
+  check(fullAdministration(staff),'Operación no autorizada',403);check(typeof b.email==='string'&&b.email.trim().length>=3&&b.email.trim().length<=254,'Correo inválido',400);
+  let target;try{target=await auth.getUserByEmail(b.email.trim());}catch(error){if(error.code==='auth/user-not-found'||error.code==='auth/invalid-email')throw Object.assign(new Error('La cuenta debe registrarse con un correo válido antes de autorizarla.'),{status:400});throw error;}
+  check(target.emailVerified&&!target.disabled,'El correo debe estar verificado y la cuenta activa.',400);check(target.uid!==i.uid,'No puedes quitarte el acceso desde esta pantalla.',403);check(target.customClaims?.owner!==true,'No se puede modificar el acceso de la cuenta propietaria.',403);
+  const granting=path.endsWith('grant'),input=granting?staffInput(b):{role:'estudiante',permissions:[]};
+  const targetRef=db.doc('staff/'+target.uid),actorRef=db.doc('staff/'+i.uid),actorAccountRef=db.doc('users/'+i.uid),targetAccountRef=db.doc('users/'+target.uid),guardRef=db.doc('adminControlLocks/administratorRoster'),accessVersion=crypto.randomUUID(),requestId=crypto.randomUUID();
+  async function assertOperator(tx){const [operator,operatorAccount]=await tx.getAll(actorRef,actorAccountRef);const data=operator.data();check(fullAdministration(data)&&i.token?.role==='administrador'&&(i.token.accessVersion??'initial')===(data.accessVersion??'initial')&&(operatorAccount.data()?.status??'active')==='active','Permiso revocado.',403);}
+  async function effectiveAdmins(tx){
+   const snapshot=await tx.get(db.collection('staff').where('active','==',true));const rows=snapshot.docs.filter(doc=>doc.data().role==='administrador');check(rows.length<=100,'No se pudo confirmar el equipo administrativo.',503);if(!rows.length)return [];
+   const accounts=await tx.getAll(...rows.map(doc=>db.doc('users/'+doc.id)));const authRows=await auth.getUsers(rows.map(doc=>({uid:doc.id}))),authByUid=new Map(authRows.users.map(user=>[user.uid,user]));
+   return rows.filter((doc,index)=>{const data=doc.data(),account=accounts[index].data(),user=authByUid.get(doc.id);return user?.emailVerified===true&&!user.disabled&&user.customClaims?.role==='administrador'&&(user.customClaims?.accessVersion??'initial')===(data.accessVersion??'initial')&&(account?.status??'active')==='active';}).map(doc=>doc.id);
+  }
+  const staged=await db.runTransaction(async tx=>{
+   const [guard,operator,operatorAccount,current,targetAccount]=await tx.getAll(guardRef,actorRef,actorAccountRef,targetRef,targetAccountRef);const staffData=operator.data(),old=current.data()??{};
+   check(fullAdministration(staffData)&&i.token?.role==='administrador'&&(i.token.accessVersion??'initial')===(staffData.accessVersion??'initial')&&(operatorAccount.data()?.status??'active')==='active','Permiso revocado.',403);
+   check(old.owner!==true,'No se puede modificar el acceso de la cuenta propietaria.',403);
+   check(old.fullAdministration!==true||staffData.owner===true,'Solo la cuenta propietaria puede modificar un administrador con acceso completo.',403);
+   if(granting)check((targetAccount.data()?.status??'active')==='active','La cuenta no está activa.',400);
+   const active=await effectiveAdmins(tx);
+   if(granting&&old.role==='administrador'&&old.active===true&&active.includes(target.uid))return {existing:true};
+   if(!granting&&old.role!=='administrador')return {existing:true};
+   if(!granting&&old.active===true&&active.includes(target.uid))check(active.length>1,'Debe quedar al menos un administrador activo.',409);
+   tx.set(guardRef,{actorUid:i.uid,action:granting?'grant':'revoke',requestId,updatedAt:time()},{merge:true});
+   if(granting)tx.set(targetRef,{uid:target.uid,email:target.email,role:'administrador',permissions:input.permissions,accessVersion,owner:false,fullAdministration:false,active:false,updatedAt:time()},{merge:true});
+   else{tx.set(targetRef,{uid:target.uid,email:target.email,role:'estudiante',permissions:[],accessVersion,owner:false,fullAdministration:false,active:false,updatedAt:time()},{merge:true});tx.create(db.collection('auditLogs').doc(),{...audit(i.uid,'staff_revoked',target.uid),requestId});}
+   return {existing:false};
+  });
+  if(staged.existing)return {ok:true,existing:true};
+  if(!granting){let claimsUpdated=true;try{await auth.setCustomUserClaims(target.uid,{...target.customClaims,role:'estudiante',owner:false,accessVersion});await auth.revokeRefreshTokens(target.uid);}catch(_){claimsUpdated=false;}return {ok:true,claimsRefreshPending:!claimsUpdated};}
+  try{
+   await auth.setCustomUserClaims(target.uid,{...target.customClaims,role:'administrador',owner:false,accessVersion});await auth.revokeRefreshTokens(target.uid);
+   await db.runTransaction(async tx=>{const [guard,operator,operatorAccount,current]=await tx.getAll(guardRef,actorRef,actorAccountRef,targetRef);const data=current.data();check(fullAdministration(operator.data())&&i.token?.role==='administrador'&&(i.token.accessVersion??'initial')===(operator.data()?.accessVersion??'initial')&&(operatorAccount.data()?.status??'active')==='active','Permiso revocado.',403);check(data?.role==='administrador'&&data.active===false&&data.accessVersion===accessVersion,'La autorización cambió. Vuelve a intentarlo.',409);tx.set(targetRef,{active:true,updatedAt:time()},{merge:true});tx.set(guardRef,{actorUid:i.uid,action:'grant',requestId,updatedAt:time()},{merge:true});tx.create(db.collection('auditLogs').doc(),{...audit(i.uid,'staff_granted',target.uid),requestId});});
+  }catch(error){await db.collection('auditLogs').add({...audit(i.uid,'staff_grant_failed',target.uid),requestId,outcome:'failed'}).catch(()=>{});throw error;}
+  return {ok:true};
+ } if(path==='/categories/seed'){
   need('categories');const entries=[...careers.map(label=>['career',label]),...['interests','hobbies','reportReason'].map(t=>[t,'Otros']),...['Amistad','Relación','Estudio'].map(l=>['intention',l])];
   await db.runTransaction(async tx=>{const refs=entries.map(([type,label])=>db.doc('categories/'+categoryId(type,label)));const docs=await tx.getAll(...refs);entries.forEach(([type,label],idx)=>{if(!docs[idx].exists)tx.create(refs[idx],{type,label,normalized:label.toLocaleLowerCase('es'),enabled:true,order:label==='Otros'?99999:idx,protected:label==='Otros',updatedAt:time()});});tx.create(db.collection('auditLogs').doc(),audit(uid,'categories_seeded','categories'));});return {ok:true};
  }

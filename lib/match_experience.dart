@@ -26,6 +26,15 @@ class MatchPortrait extends StatefulWidget {
 
 class _MatchPortraitState extends State<MatchPortrait> {
   late Future<Uint8List> image = load();
+
+  @override
+  void didUpdateWidget(covariant MatchPortrait oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.matchId != widget.matchId || oldWidget.side != widget.side) {
+      image = load();
+    }
+  }
+
   Future<Uint8List> load() => Backend.image('/social/match/photo', {
     'matchId': widget.matchId,
     'side': widget.side,
@@ -34,12 +43,20 @@ class _MatchPortraitState extends State<MatchPortrait> {
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
     future: image,
     builder: (_, s) => s.hasData
-        ? Image.memory(s.data!, fit: BoxFit.cover)
+        ? Image.memory(
+            s.data!,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Icon(
+              Icons.person_outline_rounded,
+              size: 42,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          )
         : s.hasError
-        ? IconButton(
-            onPressed: () => setState(() => image = load()),
-            tooltip: 'Reintentar fotografía',
-            icon: const Icon(Icons.refresh),
+        ? Icon(
+            Icons.person_outline_rounded,
+            size: 42,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           )
         : const Padding(
             padding: EdgeInsets.all(24),

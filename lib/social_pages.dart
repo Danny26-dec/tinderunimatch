@@ -125,9 +125,13 @@ class _SocialDiscoverState extends State<SocialDiscover> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 3),
-            content: Text(
-              '¡Interés enviado! ❤️\n'
-              'Si también le gustas, tendrán un Match y podrán empezar a conversar',
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Match enviado', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text('El otro usuario todavía no ha respondido'),
+              ],
             ),
           ),
         );
@@ -297,7 +301,7 @@ class _SocialDiscoverState extends State<SocialDiscover> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(112, 44),
                     ),
-                    onPressed: busy ? null : () => vote('like'),
+              onPressed: busy ? null : () => vote('match'),
                     icon: const Icon(Icons.favorite, size: 19),
                     label: const Text('MATCH'),
                   ),
@@ -535,7 +539,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Intereses y preferencias guardados en Firebase.'),
+          content: Text('Intereses y preferencias guardados.'),
         ),
       );
       Navigator.maybePop(context);
@@ -562,14 +566,9 @@ class _PreferencesPageState extends State<PreferencesPage> {
                     child: const Text('Reintentar carga'),
                   ),
                 ],
-                if (loaded)
+                if (loaded && !persistence.saving && !persistence.pending)
                   Text(
-                    persistence.error ??
-                        (persistence.saving
-                            ? 'Guardando en Firebase...'
-                            : persistence.pending
-                            ? 'Cambios pendientes de sincronización'
-                            : 'Preferencias guardadas'),
+                    'Preferencias guardadas',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 if (persistence.error != null)
@@ -719,8 +718,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                       const Text(
                         'Signos de interés (opcional; ninguno = todos)',
                       ),
-                      Wrap(
-                        spacing: 6,
+                      MatchOptionWrap(
                         children: [
                           for (final sign in zodiacSigns)
                             FilterChip(
@@ -787,22 +785,24 @@ class _PreferencesPageState extends State<PreferencesPage> {
       if (key == 'hobbies')
         const Text('¿Qué te gusta hacer en tu tiempo libre?'),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: selections[key]!
-            .map(
-              (v) => InputChip(
+      if (selections[key]!.isEmpty)
+        Text('Aún no has elegido opciones.', style: Theme.of(context).textTheme.bodySmall)
+      else
+        MatchOptionWrap(
+          runSpacing: 6,
+          children: [
+            for (final value in selections[key]!)
+              InputChip(
+                visualDensity: VisualDensity.compact,
                 selected: true,
                 showCheckmark: false,
-                label: Text(v),
+                label: Text(value),
                 onDeleted: busy
                     ? null
-                    : () => edit(() => selections[key]!.remove(v)),
+                    : () => edit(() => selections[key]!.remove(value)),
               ),
-            )
-            .toList(),
-      ),
+          ],
+        ),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: widget.categoryValues == null ? categoryStreams[type] : null,
         builder: (ctx, s) {
@@ -833,27 +833,45 @@ class _PreferencesPageState extends State<PreferencesPage> {
           Widget choices(
             Iterable<String> entries, {
             bool customOption = false,
-          }) => Wrap(
-            spacing: 6,
-            children: [
-              ...entries
-                  .where((n) => !selections[key]!.contains(n))
-                  .map(
-                    (n) => ActionChip(
-                      label: Text(n),
-                      onPressed: busy ? null : () => addSelection(key, n),
-                    ),
+            String? title,
+          }) {
+            final available = entries
+                .where((name) => !selections[key]!.contains(name))
+                .toList();
+            if (available.isEmpty && !customOption) return const SizedBox.shrink();
+            return ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              leading: const Icon(Icons.add_circle_outline, size: 18),
+              title: Text(title ?? 'Agregar opciones (${available.length})'),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: MatchOptionWrap(
+                    children: [
+                      for (final name in available)
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(name),
+                          onPressed: busy ? null : () => addSelection(key, name),
+                        ),
+                      if (customOption)
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(key == 'hobbies' ? 'Otros…' : 'Otros'),
+                          avatar: const Icon(Icons.add, size: 16),
+                          onPressed: busy ? null : () => custom(key),
+                        ),
+                    ],
                   ),
-              if (customOption)
-                ActionChip(
-                  label: Text(key == 'hobbies' ? 'Otros…' : 'Otros'),
-                  avatar: const Icon(Icons.add, size: 16),
-                  onPressed: busy ? null : () => custom(key),
                 ),
-            ],
-          );
+              ],
+            );
+          }
           if (key != 'interests' || widget.categoryValues != null) {
-            return choices(names, customOption: true);
+            return choices(names, customOption: true, title: 'Agregar opciones (${names.length})');
           }
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: categoryStreams['interestCategory'],
@@ -863,7 +881,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                       .where((d) => d.data()['enabled'] == true)
                       .toList() ??
                   [];
-              if (groups.isEmpty) return choices(names, customOption: true);
+              if (groups.isEmpty) return choices(names, customOption: true, title: 'Agregar opciones (${names.length})');
               groups.sort(
                 (a, b) =>
                     '${a.data()['label']}'.compareTo('${b.data()['label']}'),
@@ -885,7 +903,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
                 children: [
                   choices(
                     names.where((name) => !grouped.contains(name)),
-                    customOption: true,
+                    title: 'Sin categoría (${names.where((name) => !grouped.contains(name)).length})',
                   ),
                   for (final category in groups) ...[
                     const SizedBox(height: 8),
@@ -899,8 +917,14 @@ class _PreferencesPageState extends State<PreferencesPage> {
                           .map((d) => d['label'] as String)
                           .toList()
                         ..sort(),
+                      title: '${category.data()['label']}',
                     ),
                   ],
+                  choices(
+                    const <String>[],
+                    customOption: true,
+                    title: 'Agregar opción personalizada',
+                  ),
                 ],
               );
             },
@@ -1086,6 +1110,32 @@ class _SocialConnectionsState extends State<SocialConnections> {
               final name = (p['names'] as Map?)?[other] ?? 'Estudiante';
               final unread = widget.chats && hasUnreadChat(p, uid);
               final colors = Theme.of(context).colorScheme;
+              void openConversation() {
+                Navigator.push<void>(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => SocialChat(
+                      matchId: d.id,
+                      name: name,
+                      readOnly: p['deletedParticipant'] == true,
+                    ),
+                  ),
+                );
+              }
+              if (widget.chats) {
+                return _ChatConversationTile(
+                  matchId: d.id,
+                  uid: uid,
+                  otherUid: other,
+                  name: name,
+                  match: p,
+                  unread: unread,
+                  onTap: openConversation,
+                  onPortraitTap: p['deletedParticipant'] == true
+                      ? null
+                      : () => showMatchProfilePreview(ctx, d.id),
+                );
+              }
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 clipBehavior: Clip.antiAlias,
@@ -1094,13 +1144,31 @@ class _SocialConnectionsState extends State<SocialConnections> {
                     horizontal: 12,
                     vertical: 4,
                   ),
-                  leading: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: colors.surfaceContainerHighest,
-                    foregroundColor: colors.primary,
-                    child: Icon(
-                      widget.chats ? Icons.chat_bubble_outline : Icons.favorite,
-                      size: 18,
+                  leading: Tooltip(
+                    message: 'Ver perfil',
+                    child: InkWell(
+                      onTap: p['deletedParticipant'] == true
+                          ? null
+                          : () => showMatchProfilePreview(ctx, d.id),
+                      customBorder: const CircleBorder(),
+                      child: CircleAvatar(
+                        radius: 24,
+                        backgroundColor: colors.surfaceContainerHighest,
+                        child: ClipOval(
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: p['deletedParticipant'] == true
+                                ? Icon(
+                                    Icons.person_outline_rounded,
+                                    color: colors.onSurfaceVariant,
+                                  )
+                                : MatchPortrait(
+                                    matchId: d.id,
+                                    side: 'other',
+                                  ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   title: Row(
@@ -1108,25 +1176,21 @@ class _SocialConnectionsState extends State<SocialConnections> {
                       Expanded(
                         child: Text(
                           name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           style: unread
                               ? const TextStyle(fontWeight: FontWeight.w700)
                               : null,
                         ),
                       ),
-                      if (unread) const SocialUnreadDot(),
+                      if (unread) ...[
+                        const SizedBox(width: 8),
+                        const SocialUnreadDot(),
+                      ],
                     ],
                   ),
-                  subtitle: const Text('Conexión mutua · Abrir conversación'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => SocialChat(
-                        matchId: d.id,
-                        name: name,
-                        readOnly: p['deletedParticipant'] == true,
-                      ),
-                    ),
-                  ),
+                  subtitle: const Text('Conexión mutua · Abrir conversación', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  onTap: openConversation,
                   trailing: p['deletedParticipant'] == true
                       ? null
                       : IconButton(
@@ -1174,6 +1238,212 @@ class _SocialConnectionsState extends State<SocialConnections> {
               );
             }),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _ChatConversationTile extends StatelessWidget {
+  const _ChatConversationTile({
+    required this.matchId,
+    required this.uid,
+    required this.otherUid,
+    required this.name,
+    required this.match,
+    required this.unread,
+    required this.onTap,
+    required this.onPortraitTap,
+  });
+
+  final String matchId, uid, otherUid, name;
+  final Map<String, dynamic> match;
+  final bool unread;
+  final VoidCallback onTap;
+  final VoidCallback? onPortraitTap;
+
+  String _time(BuildContext context, Timestamp? stamp) {
+    if (stamp == null) return '';
+    final date = boliviaChatTime(stamp.toDate());
+    final now = boliviaChatTime(DateTime.now());
+    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+      return TimeOfDay.fromDateTime(date).format(context);
+    }
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final lastAt = match['lastMessageAt'] as Timestamp?;
+    final receivedAt = (match['lastReceivedAt'] as Map?)?[otherUid] as Timestamp?;
+    final mine = lastAt != null &&
+        receivedAt != null &&
+        receivedAt.compareTo(lastAt) >= 0;
+    final receipt = (match['receipts'] as Map?)?[otherUid] as Map?;
+    final readThrough = receipt?['readThrough'] as Timestamp?;
+    final deliveredThrough = receipt?['deliveredThrough'] as Timestamp?;
+    final seen = mine &&
+        readThrough != null &&
+        readThrough.compareTo(lastAt) >= 0;
+    final delivered = mine &&
+        deliveredThrough != null &&
+        deliveredThrough.compareTo(lastAt) >= 0;
+    final preview = (match['lastMessagePreview'] as String?)?.trim();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 7),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Tooltip(
+                message: 'Ver perfil',
+                child: InkWell(
+                  onTap: onPortraitTap,
+                  customBorder: const CircleBorder(),
+                  child: CircleAvatar(
+                    radius: 24,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    child: ClipOval(
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: match['deletedParticipant'] == true
+                            ? Icon(Icons.person_outline, color: colors.primary)
+                            : MatchPortrait(matchId: matchId, side: 'other'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: unread ? FontWeight.w800 : FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _time(context, lastAt),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: unread ? colors.primary : colors.onSurfaceVariant,
+                            fontWeight: unread ? FontWeight.w700 : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if (mine) ...[
+                          Tooltip(
+                            message: seen ? 'Leído' : delivered ? 'Entregado' : 'Enviado',
+                            child: Icon(
+                              delivered || seen ? Icons.done_all : Icons.done,
+                              size: 16,
+                              color: seen ? const Color(0xFF258D58) : colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            preview?.isNotEmpty == true
+                                ? preview!
+                                : 'Abre para ver tus mensajes',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: unread ? colors.onSurface : colors.onSurfaceVariant,
+                              fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (unread) ...[
+                          const SizedBox(width: 8),
+                          _UnreadMessagesBadge(matchId: matchId, uid: uid, readThrough: (match['receipts'] as Map?)?[uid] is Map ? ((match['receipts'] as Map)[uid] as Map)['readThrough'] as Timestamp? : null),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnreadMessagesBadge extends StatelessWidget {
+  const _UnreadMessagesBadge({
+    required this.matchId,
+    required this.uid,
+    required this.readThrough,
+  });
+
+  final String matchId, uid;
+  final Timestamp? readThrough;
+
+  @override
+  Widget build(BuildContext context) {
+    final query = FirebaseFirestore.instance
+        .collection('matches/$matchId/messages')
+        .orderBy('createdAt', descending: true)
+        .limit(100);
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: query.snapshots(),
+      builder: (context, snapshot) {
+        var count = 0;
+        if (snapshot.hasData) {
+          count = snapshot.data!.docs.where((message) {
+            final data = message.data();
+            final createdAt = data['createdAt'] as Timestamp?;
+            return data['senderUid'] != uid &&
+                createdAt != null &&
+                (readThrough == null || createdAt.compareTo(readThrough!) > 0) &&
+                !(data['hiddenBy'] as List? ?? const []).contains(uid);
+          }).length;
+        }
+        if (snapshot.hasError || !snapshot.hasData || count == 0) {
+          return const SocialUnreadDot();
+        }
+        final label = count >= 100 ? '99+' : '$count';
+        return Semantics(
+          label: '$count mensajes sin leer',
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Color(0xFF218B52),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         );
       },
     );
@@ -1285,6 +1555,9 @@ class _SocialChatState extends State<SocialChat> {
           portrait: widget.readOnly
               ? const Icon(Icons.person_outline)
               : MatchPortrait(matchId: widget.matchId, side: 'other'),
+          onPortraitTap: widget.readOnly
+              ? null
+              : () => showMatchProfilePreview(context, widget.matchId),
         ),
         actions: [
           if (!widget.readOnly)

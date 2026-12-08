@@ -10,6 +10,9 @@ test('Los rangos administrativos validan el día de Bolivia y su límite final',
   assert.throws(() => dateFilter({to: '2026-11-23'}, now), {status: 400});
   assert.throws(() => dateFilter({from: '2026-11-22', to: '2026-11-21'}, now), {status: 400});
   assert.throws(() => dateFilter({to: '2026-02-30'}, now), {status: 400});
+  assert.throws(() => dateFilter({from: '2026-11-13'}, now), {status: 400, message: 'La fecha es anterior al inicio de los registros.'});
+  assert.throws(() => dateFilter({from: '2026-11-24'}, now), {status: 400, message: 'No puedes seleccionar una fecha futura.'});
+  assert.throws(() => dateFilter({from: '2026-11-22', to: '2026-11-21'}, new Date('2026-11-24T02:00:00Z')), {status: 400, message: 'La fecha Desde no puede ser posterior a la fecha Hasta.'});
   const period = dateFilter({from: '2026-11-22', to: '2026-11-22'}, now);
   assert.equal(period('2026-11-23T03:59:59Z'), true);
   assert.equal(period('2026-11-23T04:00:00Z'), false);

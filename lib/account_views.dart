@@ -153,7 +153,7 @@ class _AccountViewsState extends State<AccountViews> {
                                 value: v,
                                 child: Text(switch (v) {
                                   'administrador' => 'Administrador',
-                                  _ => 'Usuario (Estudiante)',
+                                  _ => 'Usuario',
                                 }),
                               ),
                             )

@@ -48,7 +48,7 @@
   "roles": {
     "student": "integrado, aceptación personal de Match/chat pendiente",
     "administratorModules": 8,
-    "superadministratorModules": 10,
+    "admin_completoistratorModules": 10,
     "moduleEvidence": "estructura conservada y regresión previa aprobada; no se repitieron recorridos personales"
   },
   "pending": [

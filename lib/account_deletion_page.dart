@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import 'auth_service.dart';
 import 'backend.dart';
+import 'match_visuals.dart';
 
 class AccountDeletionPage extends StatefulWidget {
   const AccountDeletionPage({super.key});
@@ -174,9 +175,7 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
                           : 'Ocultar contraseña',
                       onPressed: () => setState(() => hidden = !hidden),
                       icon: Icon(
-                        hidden
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                        passwordVisibilityIcon(hidden),
                       ),
                     ),
                   ),

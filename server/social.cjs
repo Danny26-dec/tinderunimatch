@@ -5,7 +5,7 @@ const pairId=(a,b)=>crypto.createHash('sha256').update(JSON.stringify([a,b].sort
 const validUid=u=>typeof u==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(u);
 const normalize=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const isBlocked=s=>s.exists&&s.data()?.active!==false;
-const isLike=kind=>kind==='like'||kind==='superlike';
+const isLike=kind=>kind==='match'||kind==='like'||kind==='superlike';
 const validMatchId=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 const chatUnreadRef=(db,uid,matchId)=>db.doc('chatUnread/'+uid+'/conversations/'+matchId);
 function recordChatActivity(db,tx,matchRef,recipient,preview,stamp){
@@ -26,7 +26,7 @@ function preferences(b){
 function compatibility(a,b,p){const common=k=>(a[k]??[]).filter(x=>(b[k]??[]).some(y=>normalize(y)===normalize(x)));const sharedInterests=common('interests'),sharedHobbies=common('hobbies'),sharedIntentions=common('intentions'),careerMatch=(a.careers??[]).some(x=>normalize(x)===normalize(p.career??p.careerLabel));return {sharedInterests,sharedHobbies,sharedIntentions,careerMatch,score:Math.min(100,sharedInterests.length*20+sharedHobbies.length*10+sharedIntentions.length*20+(careerMatch?20:0))};}
 function distance(a,b){const rad=x=>x*Math.PI/180,dy=rad(b.latitude-a.latitude),dx=rad(b.longitude-a.longitude);const h=Math.sin(dy/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dx/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));}
 const hasLocation=p=>p.locationConsent===true&&Number.isFinite(p.location?.latitude)&&Number.isFinite(p.location?.longitude);
-const publicProfile=(id,p)=>({uid:id,displayName:p.displayName,firstName:p.firstName,age:p.age,career:p.career??p.careerLabel,careerLabel:p.careerLabel,hobbies:p.hobbies??[],semester:p.semester,city:p.city,bio:p.bio,gender:p.gender,photoIds:(p.photos??[]).map(a=>a.id),mainPhotoId:p.mainPhotoId,coverPhotoId:p.coverPhotoId});
+const publicProfile=(id,p,prefs={})=>({uid:id,displayName:p.displayName,firstName:p.firstName,age:p.age,university:p.university,career:p.career??p.careerLabel,careerLabel:p.careerLabel,interests:p.interests??prefs.interests??[],hobbies:p.hobbies??prefs.hobbies??[],intentions:p.intentions??prefs.intentions??[],careersOfInterest:p.careersOfInterest??prefs.careers??[],semester:p.semester,city:p.city,bio:p.bio,gender:p.gender,photoIds:(p.photos??[]).map(a=>a.id),mainPhotoId:p.mainPhotoId,coverPhotoId:p.coverPhotoId});
 function createSocial({db,F,media,auth}){
  if(process.env.MATCHU_ENV==='production'&&!auth)throw Error('Auth obligatorio para validar candidatos');
  const pairOperations=new Map();
@@ -41,6 +41,17 @@ function createSocial({db,F,media,auth}){
  const authUsers=async ids=>auth&&ids.length?new Map((await auth.getUsers(ids.map(uid=>({uid})))).users.map(u=>[u.uid,u])):new Map();
  const now=()=>F.serverTimestamp();
  const refs=(a,b)=>[db.doc('profiles/'+a),db.doc('profiles/'+b),db.doc('socialBlocks/'+pairId(a,b)),db.doc('users/'+a),db.doc('users/'+b)];
+ async function matchedProfile(uid,matchId){
+  check(validMatchId(matchId),'ConexiÃ³n invÃ¡lida.',400);
+  const match=(await db.doc('matches/'+matchId).get()).data();
+  check(match?.active===true&&match.members?.length===2&&match.members.includes(uid),'Perfil no disponible.',403);
+  const otherUid=match.members.find(member=>member!==uid);
+  const [block,ownAccount,targetAccount,targetProfile,ownPrefs,targetPrefs]=await db.getAll(db.doc('socialBlocks/'+matchId),db.doc('users/'+uid),db.doc('users/'+otherUid),db.doc('profiles/'+otherUid),db.doc('preferences/'+uid),db.doc('preferences/'+otherUid));
+  const accounts=await authUsers([uid,otherUid]);
+  const active=account=>(account.data()?.status??'active')==='active';
+  check(!isBlocked(block)&&active(ownAccount)&&active(targetAccount)&&accounts.get(uid)?.emailVerified===true&&!accounts.get(uid)?.disabled&&accounts.get(otherUid)?.emailVerified===true&&!accounts.get(otherUid)?.disabled&&targetProfile.exists,'Perfil no disponible.',403);
+  return {otherUid,ownAccount:ownAccount.data(),targetAccount:targetAccount.data(),targetProfile:targetProfile.data(),ownPrefs:ownPrefs.data()??{},targetPrefs:targetPrefs.data()??{}};
+ }
  function eligible(p,u,account){
   const age=ageFromDob(u?.dob)??p?.age;
   return (!auth||(account?.emailVerified===true&&!account.disabled))&&(age==null||age>=18)&&p?.visible===true&&p?.eligible===true&&p?.complete===true&&p?.moderationStatus!=='restricted'&&p?.verificationStatus==='approved'&&(u?.status===undefined||u?.status==='active')&&p?.photos?.length>=1&&p.photos.length<=4;
@@ -71,7 +82,7 @@ function createSocial({db,F,media,auth}){
    tx.set(celebration(member,ref.id),{createdAt:now()});
    const previous=notifications[index];
    if(!previous.exists&&notificationSettings(settings[index].data()).match){
-    tx.create(previous.ref,notice(member,'match','¡Tienes un Match!','El interés es mutuo. Ya pueden conversar.',ref.id));
+    tx.create(previous.ref,notice(member,'match','¡Es un Match!','Ambos quieren conocerse',ref.id));
    }
   }
   if(recovered)tx.create(db.collection('auditLogs').doc('match_recovered_'+ref.id),outcome('system','match_recovered',ref.id));
@@ -92,10 +103,9 @@ function createSocial({db,F,media,auth}){
    // A historical block is kept as a reason to skip automatic recovery after unblock.
    if(block.exists)return 'blocked';
    if(!ua.exists||!uc.exists||!eligible(a.data(),ua.data(),verified.get(uid))||!eligible(c.data(),uc.data(),verified.get(targetUid)))return 'ineligible';
-   if(!apply)return 'recoverable';
-   const prepared=await prepareMatch(tx,uid,targetUid,id);
-   createMatch(tx,matchRef,{[uid]:a.get('displayName')??'Estudiante',[targetUid]:c.get('displayName')??'Estudiante'},prepared,true);
-   return 'recovered';
+   // Historical one-way votes are not a current acceptance. Leave them intact
+   // and require the recipient to answer the incoming interest explicitly.
+   return 'needsResponse';
   };
   return apply?serializePair(id,()=>db.runTransaction(inspect)):db.runTransaction(inspect,{readOnly:true});
  }
@@ -104,7 +114,10 @@ function createSocial({db,F,media,auth}){
  if(path==='/social/preferences/save'){
   const values=preferences(b), profile=db.doc('profiles/'+uid);
   await db.runTransaction(async tx=>{
-   const current=await tx.get(profile);
+   const [current,prefs]=await tx.getAll(profile,db.doc('preferences/'+uid));
+   const previous=prefs.data()??{};
+   const unchanged=Object.keys(values).every(key=>JSON.stringify(previous[key]??null)===JSON.stringify(values[key]??null));
+   if(unchanged)return;
    tx.set(db.doc('preferences/'+uid),{...values,updatedAt:now()});
    if(current.exists)tx.update(profile,{hobbies:values.hobbies});
    tx.create(db.collection('auditLogs').doc(),{actorUid:uid,targetId:uid,action:'preferences_saved',timestamp:now(),outcome:'success'});
@@ -116,9 +129,9 @@ function createSocial({db,F,media,auth}){
  if(path==='/social/discover'){
   const [me,prefDoc]=await Promise.all([ready(uid,i.user),db.doc('preferences/'+uid).get()]);const pref=prefDoc.data()??{};
   let q=db.collection('profiles').where('visible','==',true).orderBy('__name__').limit(50);if(b.cursor){check(validUid(b.cursor),'Cursor inválido.',400);q=q.startAfter(b.cursor);}const page=await q.get(),candidates=page.docs.filter(d=>d.id!==uid&&d.data().eligible===true);
-  const related=candidates.length?await db.getAll(...candidates.flatMap(d=>[db.doc('socialBlocks/'+pairId(uid,d.id)),db.doc('votes/'+uid+'/targets/'+d.id),db.doc('votes/'+d.id+'/targets/'+uid),db.doc('users/'+d.id),db.doc('preferences/'+d.id)])):[];
+  const related=candidates.length?await db.getAll(...candidates.flatMap(d=>[db.doc('socialBlocks/'+pairId(uid,d.id)),db.doc('votes/'+uid+'/targets/'+d.id),db.doc('votes/'+d.id+'/targets/'+uid),db.doc('matchResponses/'+pairId(uid,d.id)+'_'+uid),db.doc('users/'+d.id),db.doc('preferences/'+d.id)])):[];
   const verifiedCandidates=await authUsers(candidates.map(d=>d.id));
-  const ranked=[];for(let index=0;index<candidates.length;index++){const d=candidates[index],[block,vote,reverse,user,theirPref]=related.slice(index*5,index*5+5),p={...d.data()};const currentAge=ageFromDob(user.data()?.dob);if(currentAge!==null)p.age=currentAge;if(!eligible(p,user.data(),verifiedCandidates.get(d.id))||isBlocked(block)||vote.exists)continue;
+  const ranked=[];for(let index=0;index<candidates.length;index++){const d=candidates[index],[block,vote,reverse,response,user,theirPref]=related.slice(index*6,index*6+6),p={...d.data()};const currentAge=ageFromDob(user.data()?.dob);if(currentAge!==null)p.age=currentAge;if(!eligible(p,user.data(),verifiedCandidates.get(d.id))||isBlocked(block)||vote.exists||response.exists)continue;
    // Incoming interest bypasses discovery preferences only after the eligibility gates.
    const incomingInterest=isLike(reverse.get('kind'));
    const targetPref=theirPref.data()??{};
@@ -136,7 +149,7 @@ function createSocial({db,F,media,auth}){
     if(km>pref.radiusKm){if(!incomingInterest)continue;}
     else distanceKmApprox=Math.ceil(km/5)*5;
    }
-   const item={...publicProfile(d.id,p),...publicBirth(me.user?.dob,user.data()?.dob,pref,targetPref),compatibility:compatibility(pref,targetPref,p),...(distanceKmApprox!==undefined?{distanceKmApprox}:{})};
+   const item={...publicProfile(d.id,p,targetPref),...publicBirth(me.user?.dob,user.data()?.dob,pref,targetPref),compatibility:compatibility(pref,targetPref,p),...(distanceKmApprox!==undefined?{distanceKmApprox}:{})};
    ranked.push({incomingInterest,item});
   }
   ranked.sort((a,b)=>Number(b.incomingInterest)-Number(a.incomingInterest)||b.item.compatibility.score-a.item.compatibility.score||a.item.uid.localeCompare(b.item.uid));
@@ -144,7 +157,24 @@ function createSocial({db,F,media,auth}){
   if(b.searchId!==undefined){check(typeof b.searchId==='string'&&/^[a-f0-9]{32}$/.test(b.searchId),'Búsqueda inválida.',400);const ref=db.doc('searchEvents/'+pairId(uid,b.searchId));await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid,candidateCount:items.length,filters:{city:pref.city??'',careers:pref.careers??[],minAge:pref.minAge??18,maxAge:pref.maxAge??100,gender:pref.gender??'Todos',locationConsent:pref.locationConsent===true,zodiacSigns:pref.zodiacSigns??[]},createdAt:now()});});}
   return {items,cursor:page.size===50?page.docs.at(-1).id:null};
  }
+ if(path==='/social/profile'){
+  check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);
+  const [[mine,other,block,user,target],accounts]=await Promise.all([db.getAll(...refs(uid,b.uid)),authUsers([uid,b.uid])]);
+  check(eligible(mine.data(),user.data(),accounts.get(uid))&&eligible(other.data(),target.data(),accounts.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);
+  return {profile:publicProfile(b.uid,other.data())};
+ }
  if(path==='/social/photo'){check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);const [[p,other,block,u,target],users]=await Promise.all([db.getAll(...refs(uid,b.uid)),authUsers([uid,b.uid])]);check(eligible(p.data(),u.data(),users.get(uid))&&eligible(other.data(),target.data(),users.get(b.uid))&&!isBlocked(block),'Perfil no disponible.',403);return media.readPhoto(b.uid,b.id);}
+ if(path==='/social/match/profile'){
+  const view=await matchedProfile(uid,b.matchId),profile=view.targetProfile;
+  const result=publicProfile(view.otherUid,profile,view.targetPrefs);
+  result.age=ageFromDob(view.targetAccount?.dob)??result.age;
+  return {profile:{...result,...publicBirth(view.ownAccount?.dob,view.targetAccount?.dob,view.ownPrefs,view.targetPrefs)}};
+ }
+ if(path==='/social/match/profile-photo'){
+  const view=await matchedProfile(uid,b.matchId),id=b.id;
+  check(typeof id==='string'&&view.targetProfile.photos?.some(photo=>photo.id===id),'FotografÃ­a no disponible.',404);
+  return media.readPhoto(view.otherUid,id);
+ }
  if(path==='/social/match/photo'){
   check(typeof b.matchId==='string'&&/^[a-f0-9]{64}$/.test(b.matchId)&&['self','other'].includes(b.side),'Conexión inválida.',400);
   const m=(await db.doc('matches/'+b.matchId).get()).data();check(m?.active===true&&m.members?.includes(uid),'Match no disponible.',403);const other=m.members.find(v=>v!==uid);
@@ -154,23 +184,43 @@ function createSocial({db,F,media,auth}){
  }
  if(path==='/social/vote'){
   check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);
-  check(['like','pass','superlike'].includes(b.kind),'Acción inválida.',400);
+  check(['match','pass'].includes(b.kind),'Acción inválida.',400);
   const targetUid=b.uid,id=pairId(uid,targetUid),verified=await authUsers([uid,targetUid]);
   return serializePair(id,()=>db.runTransaction(async tx=>{
-   const [a,c,block,ua,uc,vote,reverse,match]=await tx.getAll(...refs(uid,targetUid),db.doc('votes/'+uid+'/targets/'+targetUid),db.doc('votes/'+targetUid+'/targets/'+uid),db.doc('matches/'+id));
+   const [a,c,block,ua,uc,vote,incoming]=await tx.getAll(...refs(uid,targetUid),db.doc('votes/'+uid+'/targets/'+targetUid),db.doc('notifications/interest_'+id+'_'+targetUid+'_'+uid));
    const existing={ok:true,matched:false,matchId:null,existing:true};
-   if(vote.exists)return existing;
+   if(vote.exists)return {...existing,pending:b.kind==='match'&&isLike(vote.get('kind'))};
    check(eligible(a.data(),ua.data(),verified.get(uid))&&eligible(c.data(),uc.data(),verified.get(targetUid))&&!isBlocked(block),'Perfil no disponible.',403);
-   const matched=isLike(b.kind)&&isLike(reverse.get('kind'))&&!await existingPair(tx,uid,targetUid,match);
-   const prepared=matched?await prepareMatch(tx,uid,targetUid,id):null;
-   const targetSettings=b.kind==='superlike'?await tx.get(db.doc('notificationPreferences/'+targetUid)):null;
+   // Match in Descubrir always starts a pending request. Only /social/respond
+   // may create the connection after the recipient accepts it.
    tx.create(vote.ref,{uid,targetUid,kind:b.kind,createdAt:now()});
    tx.set(db.doc('interactionEvents/'+id+'_'+uid),{uid,targetUid,kind:b.kind,createdAt:now()});
-   if(prepared)createMatch(tx,match.ref,{[uid]:a.get('displayName')??'Estudiante',[targetUid]:c.get('displayName')??'Estudiante'},prepared,false);
-   if(targetSettings&&notificationSettings(targetSettings.data()).superlike){
-    tx.create(db.doc('notifications/superlike_'+id+'_'+targetUid+'_'+uid),notice(targetUid,'superlike','Has recibido un Superlike','Alguien ha expresado un interés especial en conocerte.',id));
+   const pending=b.kind==='match';
+   if(pending&&!incoming.exists){
+    const name=a.get('displayName')??a.get('firstName')??'Un estudiante';
+    tx.create(incoming.ref,notice(targetUid,'interest','¡Le interesas a alguien!',name+' quiere conectar contigo',uid));
    }
-   return {ok:true,matched,matchId:matched?id:null,existing:false,pending:isLike(b.kind)&&!isLike(reverse.get('kind'))};
+   return {ok:true,matched:false,matchId:null,existing:false,pending};
+  }));
+ }
+ if(path==='/social/respond'){
+  check(validUid(b.uid)&&b.uid!==uid,'Perfil inválido.',400);
+  check(['match','pass'].includes(b.action),'Acción inválida.',400);
+  const fromUid=b.uid,id=pairId(uid,fromUid),responseRef=db.doc('matchResponses/'+id+'_'+uid),matchRef=db.doc('matches/'+id),noticeRef=db.doc('notifications/interest_'+id+'_'+uid+'_'+fromUid),verified=await authUsers([uid,fromUid]);
+  return serializePair(id,()=>db.runTransaction(async tx=>{
+   const [response,request,block,me,them,meUser,themUser,match,incoming]=await tx.getAll(responseRef,db.doc('votes/'+fromUid+'/targets/'+uid),db.doc('socialBlocks/'+id),db.doc('profiles/'+uid),db.doc('profiles/'+fromUid),db.doc('users/'+uid),db.doc('users/'+fromUid),matchRef,noticeRef);
+   if(response.exists){const matched=response.get('action')==='match'&&match.get('active')===true;return {ok:true,existing:true,matched,matchId:matched?id:null};}
+   check(isLike(request.get('kind'))&&incoming.exists&&incoming.get('respondedAt')==null,'Este interés ya no está disponible.',404);
+   check(eligible(me.data(),meUser.data(),verified.get(uid))&&eligible(them.data(),themUser.data(),verified.get(fromUid))&&!isBlocked(block),'Perfil no disponible.',403);
+   const previous=await existingPair(tx,uid,fromUid,match);
+   if(previous)return {ok:true,existing:true,matched:previous.get('active')===true,matchId:previous.get('active')===true?id:null};
+   const prepared=b.action==='match'?await prepareMatch(tx,uid,fromUid,id):null;
+   tx.create(responseRef,{uid,fromUid,action:b.action,createdAt:now()});
+   tx.update(noticeRef,{respondedAt:now(),response:b.action});
+   tx.create(db.doc('interactionEvents/'+id+'_response_'+uid),{uid,targetUid:fromUid,kind:b.action,createdAt:now()});
+   if(b.action==='pass')return {ok:true,matched:false,matchId:null,existing:false};
+   createMatch(tx,matchRef,{[uid]:me.get('displayName')??me.get('firstName')??'Estudiante',[fromUid]:them.get('displayName')??them.get('firstName')??'Estudiante'},prepared,false);
+   return {ok:true,matched:true,matchId:id,existing:false};
   }));
  }
  if(path==='/social/match/celebrate'){

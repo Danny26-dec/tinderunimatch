@@ -23,3 +23,6 @@ Sprint 1 cerrado: 32/32 HU acreditadas. Avatar de 96 px publicado. La ampliació
 - [Preparación y pasos del backend público](docs/BACKEND_PUBLICO.md)
 
 Publicación de la web conectada a Render: `powershell -File tool/publish-web.ps1`. La versión de producción no necesita un servidor local.
+# Roles vigentes
+
+MatchU tiene exactamente dos roles: `estudiante` (Usuario) y `administrador`. Las reglas definitivas, incluido el rechazo de claims antiguos, estÃ¡n en [docs/ROLES_Y_AUTORIZACION.md](docs/ROLES_Y_AUTORIZACION.md).

@@ -229,6 +229,35 @@
         "industrial": "Ingeniería Industrial",
         "energia": "Ingeniería en Energía"
       }
+    },
+    {
+      "universityId": "univalle",
+      "departmentId": "la-paz",
+      "source": "https://www.univalle.edu/wp-content/uploads/2026/03/brochure-FINAL-1.pdf#page=11",
+      "careers": {
+        "medicina": "Medicina",
+        "odontologia": "Odontología",
+        "bioquimica-farmacia": "Bioquímica y Farmacia",
+        "fisioterapia": "Fisioterapia y Kinesiología",
+        "nutricion": "Nutrición y Dietética",
+        "comercial": "Ingeniería Comercial",
+        "comercio-internacional": "Ingeniería en Comercio Internacional",
+        "derecho": "Derecho y Ciencias Jurídicas",
+        "comunicacion": "Comunicación Estratégica y Digital",
+        "administracion": "Administración de Empresas",
+        "psicologia": "Psicología",
+        "financiera": "Ingeniería Financiera y de Riesgos",
+        "biomedica": "Ingeniería Biomédica",
+        "electronica": "Ingeniería Electrónica",
+        "sistemas": "Ingeniería de Sistemas Informáticos",
+        "arquitectura": "Arquitectura y Urbanismo",
+        "interiores": "Diseño de Interiores",
+        "diseno-grafico": "Diseño Gráfico y Comunicación Visual",
+        "gastronomia": "Ciencias Gastronómicas",
+        "civil": "Ingeniería Civil",
+        "mecanica": "Ingeniería Mecánica y de Automatización Industrial",
+        "industrial": "Ingeniería Industrial"
+      }
     }
   ],
   "hobbies": [

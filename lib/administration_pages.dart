@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'profile_preview.dart';
+import 'match_visuals.dart';
 
 import 'dart:math';
 
@@ -325,8 +326,7 @@ class _UsersState extends State<AdministrationUsers> {
           ],
         ),
       const SizedBox(height: 12),
-      Wrap(
-        spacing: 6,
+      MatchOptionWrap(
         children: [
           for (final e in {
             'all': 'Todos',

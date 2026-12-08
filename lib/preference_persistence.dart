@@ -98,9 +98,11 @@ class PreferencePersistence extends ChangeNotifier {
 
   Future<void> _drain() async {
     while (pending) {
-      final version = revision, data = clone(_latest!);
       try {
+        // Coalesce rapid edits (for example, selecting several chips) into one save.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
         await _disk;
+        final version = revision, data = clone(_latest!);
         await request('/social/preferences/save', data);
         savedRevision = version;
         error = null;

@@ -15,7 +15,7 @@ const admin = {uid:'stage2-qa-admin',staff,token:{role:'administrador'},user:{di
 const a = {uid:'stage2-qa-ana',staff:null,token:{},user:{displayName:'Ana Flores'}};
 const b = {uid:'stage2-qa-bruno',staff:null,token:{},user:{displayName:'Bruno Paz'}};
 const c = {uid:'stage2-qa-celia',staff:null,token:{},user:{displayName:'Celia Flores'}};
-const date = new Date('2026-05-17T14:30:00Z');
+const date = new Date('2026-11-17T14:30:00Z');
 const academics = {departmentId:'cochabamba',universityId:'univalle',careerId:'ingenieria-de-sistemas'};
 const call = (name,body={},actor=admin)=>stage.route('/admin/stage2/'+name,body,actor);
 const report = (name,body,actor=admin)=>reports.route('/reports/'+name,body,actor);
@@ -92,17 +92,17 @@ test('Universidades e Interacciones conservan identificadores y hacen visible el
  assert.deepEqual(detail.student.categories,[categoryLabel]);
 });
 
-test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido privado',async()=>{
- const like=await call('interactions',{type:'like',query:'bruno',from:'2026-05-17',to:'2026-05-17'});
+test('Matches enviados, Pass, conexiones y conversaciones usan eventos y excluyen contenido privado',async()=>{
+ const like=await call('interactions',{type:'like',query:'bruno',from:'2026-11-17',to:'2026-11-17'});
  assert.equal(like.total,1);assert.equal(like.items[0].sent,1);assert.equal(like.items[0].received,1);
  assert.equal((await call('interactions',{type:'pass',query:'celia'})).total,1);
  const matches=await call('interactions',{type:'matches',query:'ana'});
  assert.deepEqual(matches.overview,{matches:2,withConversation:1,withoutConversation:1,messages:2,average:2,percentage:50});
  const chat=await call('interactions',{type:'conversations',query:'ana'});
  assert.deepEqual(chat.items[0].participation.map(p=>p.count),[1,1]);
- assert.equal(chat.items[0].last,'2026-05-17T14:30:02.000Z');
+ assert.equal(chat.items[0].last,'2026-11-17T14:30:02.000Z');
  assert.ok(!JSON.stringify(chat).includes('CHAT PRIVADO QA'));
-  assert.equal((await call('interactions',{type:'matches',from:'2026-05-18',to:'2026-05-18'})).total,0);
+  assert.equal((await call('interactions',{type:'matches',from:'2026-11-18',to:'2026-11-18'})).total,0);
  assert.equal((await call('interactions',{type:'pendingInterests'})).total,0);
  const batch=db.batch();
  batch.set(db.doc('interactionEvents/stage2-qa-historical'),{uid:c.uid,targetUid:b.uid,kind:'superlike',createdAt:date});
@@ -112,7 +112,7 @@ test('Likes, Pass, Matches y conversaciones usan eventos y excluyen contenido pr
  try{
   const pending=await call('interactions',{type:'pendingInterests'});
   assert.equal(pending.total,1);
-  assert.equal(pending.items[0].kind,'like');
+  assert.equal(pending.items[0].kind,'match');
   assert.equal(pending.items[0].interestStatus,'pending');
   assert.equal((await call('interactions',{type:'like'})).total,2);
   assert.equal((await call('interactions',{type:'matches'})).total,2);
@@ -155,7 +155,7 @@ test('Detalle y PDF de estudiante reúnen el historial real con secciones vacía
  assert.ok(sections['INTERESES ENVIADOS'].some(r=>r.value.includes(b.uid+'@example.test')));
  assert.equal(sections['INTERESES RECIBIDOS'][0].value,'No tiene intereses recibidos.');
  assert.ok(!JSON.stringify(sections).includes('CHAT PRIVADO QA'));
- assert.ok(sections['MATCHES CONFIRMADOS'].some(r=>r.value.includes('Interés enviado')));
+ assert.ok(sections['MATCHES CONFIRMADOS'].some(r=>r.value.includes('Match enviado')));
  assert.ok(sections['MENSAJES Y CONVERSACIONES'].some(r=>r.value.includes('50.0 %')));
  const inactive=await call('detail',{uid:admin.uid});
  assert.equal(inactive.sections.find(s=>s.title==='MATCHES CONFIRMADOS').rows[0].value,'No tiene Matches.');

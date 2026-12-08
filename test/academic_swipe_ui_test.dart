@@ -43,16 +43,16 @@ void main() {
         final card = find.byType(DiscoverySwipe);
         await t.drag(card, const Offset(160, 0));
         await t.pump();
-        expect(votes, ['like']);
+        expect(votes, ['match']);
         await t.drag(card, const Offset(-160, 0));
         await t.pump();
-        expect(votes, ['like']);
+        expect(votes, ['match']);
         pending.complete();
         await t.pumpAndSettle();
         expect(find.text('Candidato recibido'), findsOneWidget);
         await t.drag(card, const Offset(-160, 0));
         await t.pumpAndSettle();
-        expect(votes, ['like', 'pass']);
+        expect(votes, ['match', 'pass']);
         await t.drag(card, const Offset(0, 140));
         await t.pumpAndSettle();
         expect(votes.length, 2);
@@ -144,7 +144,7 @@ void main() {
     expect(votes, isEmpty);
     await mouse.up();
     await t.pumpAndSettle();
-    expect(votes, ['like']);
+    expect(votes, ['match']);
     await mouse.removePointer();
   });
   testWidgets(
@@ -183,7 +183,7 @@ void main() {
       await t.pumpAndSettle();
       await t.drag(find.byType(PageView), const Offset(160, 0));
       await t.pumpAndSettle();
-      expect(votes, ['like']);
+      expect(votes, ['match']);
       await t.tap(find.byTooltip('Foto siguiente'));
       await t.pumpAndSettle();
       expect(votes.length, 1);

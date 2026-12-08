@@ -28,7 +28,7 @@ Referencia: `MatchU_Version_3.2_Web.docx`, leído directamente; 94 HU únicas, 3
 | HU-20 | Fotos personales | Aprobada | Carga pública confirmada; dos fotos reales con principal/portada persistidas. Cambiar/quitar, misma principal/portada y límite 1–4 cubiertos en pruebas aisladas. Cámara física no acreditada como prueba del agente. |
 | HU-21 | Carnet universitario | Aprobada | Carga, lectura privada y ciclo posterior reales; cámara/galería y confirmación previa implementadas y probadas en componentes. |
 | HU-22 | Listar verificaciones | Aprobada | Solicitudes reales utilizadas desde ambos roles; estados, vacío y paginación probados. |
-| HU-23 | Aprobar carnet | Aprobada | Aprobación Superadministrador confirmada personalmente; transacción y duplicados probados. No se repitió. |
+| HU-23 | Aprobar carnet | Aprobada | Aprobación rol histórico confirmada personalmente; transacción y duplicados probados. No se repitió. |
 | HU-24 | Rechazar carnet | Aprobada | Rechazo Administrador y motivo confirmados; reenvío y permisos probados. No se repitió. |
 | HU-25 | Estado de verificación | Aprobada | Estado real approved tras ciclo de rechazo/reenvío/aprobación; recepción de notificaciones confirmada. |
 | HU-26 | Editar perfil | Aprobada | Guardado corregido y dato real persistido; formulario aislado valida carrera propia sin guardar Otros. |

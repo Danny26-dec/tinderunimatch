@@ -1,4 +1,4 @@
-﻿# MatchU Sprint 1 · Puesta en marcha local
+# MatchU Sprint 1 · Puesta en marcha local
 
 Todo el código y configuración corresponde a base-af85d. No usar tinderuni.
 
@@ -17,7 +17,7 @@ La identidad administrativa usa Admin SDK; Firestore usa el cliente oficial de G
 
 - users, perfiles estudiantiles, staff y carnets están separados.
 - Los permisos administrativos requieren cuenta verificada, token válido no revocado y registro staff vigente. La versión de acceso evita usar tokens anteriores después de un cambio de permisos.
-- Asignar o revocar personal solo es posible desde el backend para superadministradores vigentes. La propietaria está protegida; no hay registro público de personal.
+- Asignar o revocar personal solo es posible desde el backend para rol_historicoes vigentes. La propietaria está protegida; no hay registro público de personal.
 - El campo role del documento users no concede permisos. Ningún cliente escribe staff, categorías, aprobaciones, auditoría o eventos de seguridad.
 - El backend no permite acceso general a chats. Las reglas son deny-by-default.
 - Cierre de sesión: se solicita registrar la salida, se ejecuta Firebase signOut y se recarga Web para vaciar memoria y listeners. Firestore tiene persistencia en disco desactivada. La preferencia del tema, que no contiene datos privados, permanece.
@@ -42,7 +42,7 @@ Las cuentas y marcadores de datos del emulador no son evidencia de usuarios o fo
 
 Cloudinary está configurado y respondió HTTP 200. .env.local está ignorado por Git y se lee solo en el backend: tres variables normalizadas, con precedencia sobre valores heredados. Fotos y carnets son authenticated; las URL temporales quedan en el servidor y el navegador recibe bytes mediante una ruta autorizada. La prueba de revisión vence en cinco minutos, está vinculada al revisor y se consume atómicamente. Hay cuotas, reserva concurrente e idempotencia por solicitud. No se borran archivos. Se comprobaron por lectura dos fotos y un carnet reales, entrega privada y rechazo 401 sin firma. Falta la QA manual de las nuevas acciones y el ciclo de revisión; no se fabricaron aprobaciones. El aviso legal ya incluye contacto interno pendiente, carnets 30 días y auditoría 12 meses; no hay eliminación automática.
 
-La app ofrece los ocho nombres de módulos administrativos y los diez de superadministración. Solo están activos los correspondientes al Sprint 1; los demás indican el Sprint posterior. No hay Descubrir, votos, Match ni chat implementados.
+La app ofrece los ocho nombres de módulos administrativos y los diez de admin_completoistración. Solo están activos los correspondientes al Sprint 1; los demás indican el Sprint posterior. No hay Descubrir, votos, Match ni chat implementados.
 
 ## Despliegue y reversión
 

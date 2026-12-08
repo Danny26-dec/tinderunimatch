@@ -18,6 +18,23 @@ void main() {
           tester.widget<TextField>(find.byType(TextField).first).obscureText,
           true,
         );
+        IconButton eye() =>
+            tester.widget<IconButton>(find.byType(IconButton).first);
+        expect((eye().icon as Icon).icon, Icons.visibility_off_outlined);
+        await tester.tap(find.byTooltip('Mostrar contraseña'));
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(find.byType(TextField).first).obscureText,
+          false,
+        );
+        expect((eye().icon as Icon).icon, Icons.visibility_outlined);
+        await tester.tap(find.byTooltip('Ocultar contraseña'));
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(find.byType(TextField).first).obscureText,
+          true,
+        );
+        expect((eye().icon as Icon).icon, Icons.visibility_off_outlined);
         await tester.ensureVisible(find.text('Confirmar eliminación'));
         await tester.tap(find.text('Confirmar eliminación'));
         await tester.pump();

@@ -16,7 +16,8 @@ const recovery=createMatchRecovery({db,social});
 const students=Array.from({length:18},()=>({uid:randomUUID(),password:randomUUID()}));
 const uid=index=>students[index].uid;
 const call=(index,path,body)=>social.route('/social/'+path,body,{uid:uid(index)});
-const vote=(from,to,kind)=>call(from,'vote',{uid:uid(to),kind});
+const vote=(from,to,kind)=>call(from,'vote',{uid:uid(to),kind:kind==='pass'?'pass':'match'});
+const makeMatch=async(from,to)=>{await vote(from,to,'match');return call(to,'respond',{uid:uid(from),action:'match'});};
 const id=(a,b)=>pairId(uid(a),uid(b));
 const pending=(index,match)=>db.doc('matchCelebrations/'+uid(index)+'/pending/'+match);
 const pairDocs=async (a,b)=>(await db.collection('matches').where('members','array-contains',uid(a)).get()).docs.filter(d=>d.get('members').includes(uid(b)));
@@ -38,17 +39,20 @@ before(async()=>{
 });
 after(()=>db.terminate());
 
-test('combinaciones entre estudiantes generados, votos simultáneos y reintentos',async()=>{
- const combinations=[[0,1,'like','like',true],[0,2,'like','pass',false],[1,2,'pass','like',false],
-  [1,3,'pass','pass',false],[2,3,'superlike','like',true],[3,4,'like','superlike',true]];
+test('Match queda pendiente hasta respuesta; Pass no crea conexión y reintentos no duplican',async()=>{
+ const combinations=[[0,1,'match','match',true],[0,2,'match','pass',false],[1,2,'pass','match',false],
+  [1,3,'pass','pass',false],[2,3,'match','match',true],[3,4,'match','match',true]];
  for(const [a,b,left,right,matched] of combinations){
-  const attempts=await Promise.all([vote(a,b,left),vote(b,a,right),vote(a,b,left),vote(b,a,right)]);
-  assert.equal(attempts.filter(r=>r.matched).length,Number(matched));
-  assert.equal(attempts.filter(r=>r.existing).length,2);
-  assert.equal((await pairDocs(a,b)).length,Number(matched));
-  assert.equal((await db.doc('votes/'+uid(a)+'/targets/'+uid(b)).get()).get('kind'),left);
+  const first=await vote(a,b,left),second=await vote(b,a,right);
+  assert.equal(first.matched,false);assert.equal(second.matched,false);
+  if(matched){const accepted=await call(b,'respond',{uid:uid(a),action:'match'});assert.equal(accepted.matched,true);}
+  else if(left==='match')await call(b,'respond',{uid:uid(a),action:'pass'});
+  else if(right==='match')await call(a,'respond',{uid:uid(b),action:'pass'});
+  const attempts=await Promise.all([vote(a,b,left),vote(b,a,right)]);
+  assert.equal(attempts.every(r=>r.existing),true);
+  assert.equal((await pairDocs(a,b)).filter(d=>d.get('active')===true).length,Number(matched));
  }
- await vote(4,5,'like');
+ await vote(4,5,'match');
  assert.equal((await pairDocs(4,5)).length,0);
  assert.equal((await call(4,'discover',{})).items.some(profile=>profile.uid===uid(5)),false);
 });
@@ -61,7 +65,7 @@ test('auditoría de solo lectura y recuperación paginada sin recrear pares cerr
  await db.collection('matches').add({members:[uid(14),uid(15)],active:false});
  await auth.updateUser(uid(16),{disabled:true});
  const baseline=await recovery.audit();
- assert.ok(baseline.recoverable>=1);
+ assert.ok(baseline.needsResponse>=1);
  assert.ok(baseline.closed>=2);
  assert.ok(baseline.blocked>=1);
  assert.ok(baseline.ineligible>=2);
@@ -71,18 +75,18 @@ test('auditoría de solo lectura y recuperación paginada sin recrear pares cerr
   social.reconcilePair(uid(6),uid(7),{apply:true}),
   social.reconcilePair(uid(7),uid(6),{apply:true}),
  ]);
- assert.deepEqual(attempts.sort(),['existingMatch','recovered']);
+ assert.deepEqual(attempts.sort(),['needsResponse','needsResponse']);
  await historical(0,7);
- let cursor=null,recovered=0;
+ let cursor=null,recovered=0,needsResponse=0;
  do{
   const result=await recovery.page(cursor,{apply:true});
   recovered+=result.counts.recovered??0;
+  needsResponse+=result.counts.needsResponse??0;
   cursor=result.cursor;
  }while(cursor);
- assert.equal(recovered,1);
- assert.equal((await pairDocs(0,7)).length,1);
- assert.ok((await pairDocs(6,7))[0].get('recoveredAt'));
- assert.equal((await db.doc('auditLogs/match_recovered_'+id(6,7)).get()).get('action'),'match_recovered');
+ assert.equal(recovered,0);assert.ok(needsResponse>=1);
+ assert.equal((await pairDocs(0,7)).length,0);
+ assert.equal((await db.doc('auditLogs/match_recovered_'+id(6,7)).get()).exists,false);
  for(const [a,b,expected] of [[8,9,1],[10,11,0],[12,13,0],[14,15,1],[16,17,0]]){
   assert.equal((await pairDocs(a,b)).length,expected);
  }
@@ -91,7 +95,7 @@ test('auditoría de solo lectura y recuperación paginada sin recrear pares cerr
 test('el participante desconectado encuentra su celebración sin notificación y la reclama una sola vez',async()=>{
  const match=id(4,5),student=students[5];
  await db.doc('notificationPreferences/'+student.uid).set({match:false});
- assert.equal((await vote(5,4,'like')).matched,true);
+ assert.equal((await call(5,'respond',{uid:uid(4),action:'match'})).matched,true);
  assert.equal((await db.doc('notifications/match_'+match+'_'+student.uid).get()).exists,false);
  const app=initializeApp({projectId:'demo-matchu',apiKey:'demo-key'},randomUUID());
  try{
@@ -114,6 +118,11 @@ test('el participante desconectado encuentra su celebración sin notificación y
 });
 
 test('chat, denuncia, bloqueo, desbloqueo y cierre conservan métricas sin duplicados',async()=>{
+ const admin=createAdminStage2({db,F});
+ const identity={uid:randomUUID(),staff:{active:true,owner:true,role:'administrador'},token:{role:'administrador'}};
+ await db.doc('staff/'+identity.uid).set(identity.staff);
+ const dashboardBaseline=await admin.route('/admin/stage2/dashboard',{},identity);
+ const moderationBaseline=dashboardBaseline.counts.moderation,complaintBaseline=dashboardBaseline.counts.complaints;
  const match=id(0,1);
  for(const author of [0,1]){
   const message={matchId:match,text:'Mensaje local',requestId:randomUUID()};
@@ -140,15 +149,13 @@ test('chat, denuncia, bloqueo, desbloqueo y cierre conservan métricas sin dupli
  assert.equal((await pairDocs(0,1))[0].get('active'),false);
  await call(3,'unmatch',{uid:uid(2)});
  await call(3,'unmatch',{uid:uid(2)});
- const admin=createAdminStage2({db,F});
- const identity={uid:randomUUID(),staff:{active:true,owner:true,role:'administrador'},token:{role:'administrador'}};
- await db.doc('staff/'+identity.uid).set(identity.staff);
+ admin.invalidate();
  const report=await admin.route('/admin/stage2/interactions',{type:'moderation'},identity);
  const related=report.items.filter(row=>row.members.some(member=>[uid(0),uid(1),uid(2),uid(3)].includes(member.id)));
  assert.deepEqual(related.map(row=>row.kind).sort(),['block','unblock','unmatch']);
  const dashboard=await admin.route('/admin/stage2/dashboard',{},identity);
- assert.equal(dashboard.counts.moderation,3);
- assert.equal(dashboard.counts.complaints,1);
+ assert.equal(dashboard.counts.moderation,moderationBaseline+3);
+ assert.equal(dashboard.counts.complaints,complaintBaseline+1);
 });
 
 test('interés recibido supera filtros opcionales sin revelar datos privados ni anular seguridad',async()=>{
@@ -160,17 +167,17 @@ test('interés recibido supera filtros opcionales sin revelar datos privados ni 
  await call(5,'preferences/save',{...prefs,showBirthday:false,showZodiac:false,
   location:{latitude:-17.4,longitude:-66.15}});
  assert.ok(!(await call(viewer,'discover',{})).items.some(p=>p.uid===uid(5)));
- const firstInterest=await vote(5,viewer,'superlike');
+ const firstInterest=await vote(5,viewer,'match');
  assert.equal(firstInterest.matched,false);
  assert.equal(firstInterest.pending,true);
  assert.equal((await vote(4,viewer,'pass')).pending,false);
- await vote(6,viewer,'like');
+ await vote(6,viewer,'match');
  await call(viewer,'block',{uid:uid(6)});
- await vote(11,viewer,'like');
+ await vote(11,viewer,'match');
  await db.doc('users/'+uid(11)).update({status:'suspended'});
- await vote(13,viewer,'like');
+ await vote(13,viewer,'match');
  await db.doc('profiles/'+uid(13)).update({verificationStatus:'pending'});
- await vote(15,viewer,'like');
+ await vote(15,viewer,'match');
  await db.doc('users/'+uid(15)).update({dob:F.delete()});
  await db.doc('profiles/'+uid(15)).update({age:17});
  const {items}=await call(viewer,'discover',{});
@@ -179,9 +186,9 @@ test('interés recibido supera filtros opcionales sin revelar datos privados ni 
  for(const field of ['zodiac','birthdayDayMonth','dob','distanceKmApprox','incomingInterest'])assert.equal(items[0][field],undefined);
  assert.equal((await pairDocs(viewer,5)).length,0);
  await assert.rejects(call(viewer,'message',{matchId:id(viewer,5),text:'Pendiente',requestId:randomUUID()}),{status:403});
- for(const excluded of [6,11,13,15])await assert.rejects(vote(viewer,excluded,'like'),{status:403});
- const result=await vote(viewer,5,'like');
- assert.equal(result.pending,false);
+ for(const excluded of [6,11,13,15])await assert.rejects(vote(viewer,excluded,'match'),{status:403});
+ const result=await call(viewer,'respond',{uid:uid(5),action:'match'});
+ assert.equal(result.pending,undefined);
  assert.equal(result.matchId,id(viewer,5));
  assert.ok((await pairDocs(viewer,5))[0].get('active'));
  assert.equal((await pending(viewer,result.matchId).get()).exists,true);

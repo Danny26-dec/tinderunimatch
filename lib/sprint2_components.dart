@@ -20,7 +20,7 @@ class _MatchCelebrationState extends State<MatchCelebration>
     with SingleTickerProviderStateMixin {
   late final controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
+    duration: const Duration(seconds: 1),
   )..forward();
   late final hearts = List.generate(22, (index) {
     final random = math.Random(989 + index * 181);
@@ -108,7 +108,7 @@ class _MatchCelebrationState extends State<MatchCelebration>
                 const Align(
                   alignment: Alignment.bottomCenter,
                   child: Text(
-                    'El interés es mutuo. Comiencen una nueva historia.',
+                    'Ambos quieren conocerse',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -125,7 +125,7 @@ class _MatchCelebrationState extends State<MatchCelebration>
       ),
       FilledButton(
         onPressed: widget.onChat,
-        child: const Text('Enviar mensaje'),
+        child: const Text('Iniciar conversación'),
       ),
     ],
   );
@@ -153,8 +153,26 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
     with SingleTickerProviderStateMixin {
   late final controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 3),
+    duration: const Duration(seconds: 5),
   )..repeat();
+  bool? motionAllowed;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final allowed = !MediaQuery.disableAnimationsOf(context);
+    if (motionAllowed != allowed) {
+      motionAllowed = allowed;
+      if (allowed) {
+        controller.repeat();
+      } else {
+        controller
+          ..stop()
+          ..value = 0;
+      }
+    }
+  }
+
   @override
   void dispose() {
     controller.dispose();
@@ -163,68 +181,95 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.all(16),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 210,
-          height: 210,
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (context, _) => Stack(
-              alignment: Alignment.center,
-              children: [
-                for (final size in [70.0, 130.0, 200.0])
-                  Container(
-                    width: size,
-                    height: size,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary
-                            .withValues(alpha: .35),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final size = math.min(constraints.maxWidth, 210.0);
+            final center = size / 2;
+            final primary = Theme.of(context).colorScheme.primary;
+            return SizedBox.square(
+              dimension: size,
+              child: AnimatedBuilder(
+                animation: controller,
+                builder: (context, _) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    for (var ring = 0; ring < 3; ring++)
+                      Builder(
+                        builder: (_) {
+                          final pulse = .5 + .5 * math.sin(
+                            (controller.value - ring * .27) * math.pi * 2,
+                          );
+                          final diameter = size * [.34, .63, .94][ring] + pulse * 3;
+                          return Container(
+                            width: diameter,
+                            height: diameter,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: primary.withValues(alpha: .22 + pulse * .18),
+                                width: 1.2,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    Transform.rotate(
+                      angle: controller.value * math.pi * 2,
+                      child: Container(
+                        width: size * .94,
+                        height: size * .94,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: SweepGradient(
+                            colors: [
+                              Colors.transparent,
+                              Colors.transparent,
+                              primary.withValues(alpha: .06),
+                              primary.withValues(alpha: .38),
+                              Colors.transparent,
+                            ],
+                            stops: const [0, .67, .78, .96, 1],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                Transform.rotate(
-                  angle: controller.value * math.pi * 2,
-                  child: Container(
-                    width: 200,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: SweepGradient(
-                        colors: [
-                          Colors.transparent,
-                          Theme.of(context).colorScheme.primary
-                              .withValues(alpha: .4),
-                        ],
+                    for (var heart = 0; heart < 5; heart++)
+                      Builder(
+                        builder: (_) {
+                          final angle = controller.value * math.pi * 2 +
+                              heart * math.pi * 2 / 5;
+                          final bob = .5 + .5 * math.sin(
+                            controller.value * math.pi * 4 + heart,
+                          );
+                          final heartSize = 17 + bob * 3;
+                          final radius = size * .34;
+                          return Positioned(
+                            left: center - heartSize / 2 + math.cos(angle) * radius,
+                            top: center - heartSize / 2 + math.sin(angle) * radius,
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              size: heartSize,
+                              color: primary.withValues(alpha: .8 + bob * .2),
+                            ),
+                          );
+                        },
                       ),
+                    Icon(
+                      Icons.school_outlined,
+                      size: 34,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
-                  ),
+                  ],
                 ),
-                for (var n = 0; n < 5; n++)
-                  Positioned(
-                    left:
-                        90 +
-                        math.cos(controller.value * math.pi * 2 + n * 1.25) *
-                            75,
-                    top:
-                        90 +
-                        math.sin(controller.value * math.pi * 2 + n * 1.25) *
-                            75,
-                    child: Icon(
-                      Icons.favorite,
-                      size: 22,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                const Icon(Icons.school_outlined, size: 35),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         const Text(
           'Buscando estudiantes compatibles...',
           textAlign: TextAlign.center,
@@ -233,7 +278,6 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
     ),
   );
 }
-
 class MatchRadar extends StatelessWidget {
   const MatchRadar({
     super.key,

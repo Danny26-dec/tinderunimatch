@@ -1,4 +1,4 @@
-﻿PROYECTO DE SISTEMAS IPLANTILLA DE DEFINICIÓN, ALCANCE Y ORGANIZACIÓN DEL PROYECTO
+PROYECTO DE SISTEMAS IPLANTILLA DE DEFINICIÓN, ALCANCE Y ORGANIZACIÓN DEL PROYECTO
 Documento actualizado del proyecto individual – Versión 3.2
 1. Datos generales del proyecto
 Título del proyecto
@@ -44,7 +44,7 @@ Administrador
 Encargado de supervisar y moderar funciones administrativas.
 Ocho módulos: panel, usuarios, denuncias, verificaciones, categorías, seguridad, equipo/auditoría y reportes.
 Acceso administrativo según los permisos asignados.
-Superadministrador
+rol histórico
 
 Con acceso administrativo superior para la gestión controlada de privilegios.
 Hereda módulos administrativos; estadísticas, reportes avanzados, PDF, roles y permisos privados.
@@ -131,7 +131,7 @@ Proyecto individual: la responsable asume todas las funciones Scrum y técnicas,
 Acceso e inicio
 Registro con correo y contraseña; verificación mediante enlace de Firebase, inicio de sesión, recuperación de contraseña. Inicio con saludo por primer nombre, botones Descubrir personas y Editar mi perfil. Barra inferior fija: Inicio, Descubrir, Match, Chats, Perfil. Campana y engranaje arriba a la derecha.
 Perfil y carnet
-Nombre, apellido, fecha de nacimiento mediante calendario, edad calculada (mínimo 18 años), género Mujer/Hombre/Prefiero no decirlo, carrera, semestre, ciudad y biografía. De una a cuatro fotos personales por cámara o galería; elegir principal y portada (una puede cumplir ambos roles). Carnet estudiantil separado y privado; pendiente, aprobado o rechazado con motivo y reenvío. Aprobar por administrador O superadministrador. Vista previa del perfil y control activo/inactivo; solo perfiles aprobados, completos y activos se muestran.
+Nombre, apellido, fecha de nacimiento mediante calendario, edad calculada (mínimo 18 años), género Mujer/Hombre/Prefiero no decirlo, carrera, semestre, ciudad y biografía. De una a cuatro fotos personales por cámara o galería; elegir principal y portada (una puede cumplir ambos roles). Carnet estudiantil separado y privado; pendiente, aprobado o rechazado con motivo y reenvío. Aprobar por administrador O rol_historico. Vista previa del perfil y control activo/inactivo; solo perfiles aprobados, completos y activos se muestran.
 Intereses, hobbies y preferencias
 Sección unificada con intereses y hobbies seleccionables en chips de colores y opción Otros con texto libre. Carreras de interés: desplegable con flecha, opciones Medicina, Arquitectura, Filosofía, Derecho, Psicología, Ingeniería de Sistemas, Ingeniería Civil, Ingeniería Industrial, Enfermería, Odontología, Bioquímica y Farmacia, Administración, Veterinaria, Nutrición, Fisioterapia y al FINAL Otros. Nunca preseleccionar Otros; solo al elegirlo aparece un campo para escribir y agregar. Debajo aparecen todas las carreras seleccionadas, removibles con X. Ejemplo: Medicina, Arquitectura y Arte (escrita en Otros). Preferencias de edad 18–100, género, ciudad/distancia con permiso, carreras de interés e intenciones de amistad, relación o estudio. Compatibilidad por cumpleaños, signo, intereses, hobbies y carrera; tratar coincidencias como prioridad, no filtros obligatorios salvo preferencias explícitas.
 Descubrir y Match
@@ -157,14 +157,14 @@ Inicios exitosos, intentos fallidos, cierres y accesos no autorizados; fecha, ho
 Dos pestañas: integrantes autorizados, propietario, correo privado, rol y permisos de administración/moderación; registro de acciones y cambios con fecha/hora. Administrador no asigna roles.
 8. Reportes
 Generar y consultar reportes operativos, buscar por nombre/correo/tipo y filtrar fechas, estados y categorías. Usuarios registrados, activos, suspendidos, bloqueados, perfiles visibles, verificaciones, denuncias, matches, seguridad y actividad del equipo.
-3. Superadministrador — 10 módulos
+3. rol histórico — 10 módulos
 Hereda los ocho módulos anteriores con permisos ampliados. Reportes pasa a Reportes avanzados; añade Estadísticas y gráficos e Informes PDF.
 Equipo, acceso privado y modo Usuario
-Acceso administrativo separado, sin registro público. La propietaria se configura mediante Firebase Admin SDK; el correo se mantiene privado y no se publica en Descubrir. Invitar por correo verificado, asignar administrador o superadministrador, gestionar permisos y revocarlos. Proteger a la propietaria contra eliminación de acceso. Moderador es un permiso, no un cuarto rol. El cambio a modo Usuario no cambia los permisos ni expone el perfil administrativo; para matches reales requiere perfil estudiantil independiente, aprobado y activo. Usar cuentas de prueba para QA.
+Acceso administrativo separado, sin registro público. La propietaria se configura mediante Firebase Admin SDK; el correo se mantiene privado y no se publica en Descubrir. Invitar por correo verificado, asignar administrador o rol_historico, gestionar permisos y revocarlos. Proteger a la propietaria contra eliminación de acceso. Moderador es un permiso, no un cuarto rol. El cambio a modo Usuario no cambia los permisos ni expone el perfil administrativo; para matches reales requiere perfil estudiantil independiente, aprobado y activo. Usar cuentas de prueba para QA.
 Buscador global e historial individual
 Buscar nombre, correo o ID; consultar registro, edad, género, carrera, ciudad, estado, inicios de sesión, búsquedas, likes/pass/superlikes, matches con fecha y hora, cantidades de mensajes y reportes por tipo/fecha. No acceso indiscriminado al contenido privado de chats ni contraseñas.
 Estadísticas, reportes avanzados e informes PDF
-Filtros por periodo, ciudad, carrera y criterios pertinentes. Gráficos de registros por ciudad, género y edad, matches por periodo, interacciones, carreras de interés, hobbies, búsquedas y compatibilidad. Métricas de mensajes por tipo, verificaciones, denuncias, bloqueos, seguridad y equipo. Reportes generales o individuales; vista previa con tablas, gráficos, periodo, responsable y fecha/hora. Exportar PDF confidencial y registrar generación y exportación en auditoría. El administrador consulta reportes operativos; exportación avanzada reservada al superadministrador.
+Filtros por periodo, ciudad, carrera y criterios pertinentes. Gráficos de registros por ciudad, género y edad, matches por periodo, interacciones, carreras de interés, hobbies, búsquedas y compatibilidad. Métricas de mensajes por tipo, verificaciones, denuncias, bloqueos, seguridad y equipo. Reportes generales o individuales; vista previa con tablas, gráficos, periodo, responsable y fecha/hora. Exportar PDF confidencial y registrar generación y exportación en auditoría. El administrador consulta reportes operativos; exportación avanzada reservada al rol_historico.
 4. Tecnología, seguridad y reglas
 Flutter/Dart, Firebase Authentication, Cloud Firestore, Security Rules e índices, Custom Claims, Admin SDK y backend seguro (Cloud Functions u otra alternativa). Cloudinary es el proveedor seleccionado para fotografías, carnets y multimedia. Validar configuración y plan; las cargas sensibles requieren autorización del backend y entrega privada con enlaces temporales. El API secret permanece exclusivamente en el servidor. FL Chart, pdf y printing son propuestas. Los eventos de seguridad fiables requieren captura desde backend o fuente autorizada; no asumir que Firebase registra todos automáticamente. Usar timestamps de servidor, reglas por rol y mínimo privilegio. Los carnets son privados, no forman parte de fotos públicas. No almacenar contraseñas ni credenciales en código. Definir retención de auditoría y datos personales.
 Colecciones propuestas: users, profiles, verificationRequests, categories, preferences, votes, matches, chats/messages, blocks, reports, notifications, staff, auditLogs, securityEvents y agregados estadísticos. Validar nombres existentes antes de cambiar esquemas. No borrar datos ni migrar a Supabase.
@@ -215,9 +215,9 @@ Votos: LIKE/SUPERLIKE son positivos, PASS no. Dos positivos recíprocos generan 
 Chat: solo participantes de match vigente y habilitados pueden escribir. Historial cronológico con paginación y hora servidor. Unmatch o bloqueo detiene nuevos mensajes inmediatamente; desbloquear no restaura match. Propuesta: impedir rematch automático y conservar historial de unmatch en solo lectura; tras bloqueo, ocultar conversación ordinaria y conservar evidencia restringida para denuncias.
 Multimedia: máximo 4 fotos personales; 5 MB por imagen, PDF 10 MB, audio 2 minutos/10 MB como límites iniciales. Validar tipo real y tamaño en backend/almacenamiento; prohibir ejecutables, eliminar metadatos de ubicación, restringir rutas y usar enlaces temporales. Permisos cámara/micrófono y fallback galería; mostrar progreso, fallo y reintento sin duplicar.
 Administración: aprobar/rechazar una sola vez; denuncia pendiente → revisión → resuelta, no suspender automáticamente por denuncia. Motivo obligatorio en sanciones; impedir acciones contra propietario. Categorías normalizadas sin duplicados, deshabilitar sin romper datos históricos; Otros siempre último y no preseleccionado.
-Acceso privado: el propietario se configura mediante Admin SDK por UID, sin correo o contraseña hardcodeados. Sin registro público de personal. Moderador es permiso; administrador no asigna roles. Superadmin invita por correo verificado, revoca permisos y no puede eliminar la cuenta propietaria. Vista previa usuario sin efectos y QA con cuenta estudiantil independiente; no impersonar usuarios reales.
+Acceso privado: el propietario se configura mediante Admin SDK por UID, sin correo o contraseña hardcodeados. Sin registro público de personal. Moderador es permiso; administrador no asigna roles. Administrador con permisos completos invita por correo verificado, revoca permisos y no puede eliminar la cuenta propietaria. Vista previa usuario sin efectos y QA con cuenta estudiantil independiente; no impersonar usuarios reales.
 Privacidad: no mostrar correo, carnet, fecha de nacimiento completa ni ubicación precisa en radar. No acceso general a conversaciones administrativas; solo evidencia aportada para denuncia. Antes de producción acordar retención, eliminación de cuenta/datos y excepciones justificadas; propuesta: eliminar carnet tras revisión y plazo de apelación aprobado, conservar únicamente resultado. No registrar contraseñas ni tokens.
-Reportes: registrados = cuentas estudiantiles únicas; visibles = elegibles con visibilidad activa; matches históricos = pares creados; activos = vigentes; mensajes = documentos válidos por tipo; búsquedas = solicitud registrada con ID, sin duplicar reintentos. Registrar eventos desde Sprint 1/2. Mostrar periodo, zona America/La_Paz, última actualización y fuente. No presentar eventos de login fallido como exhaustivos si la fuente no los registra. PDF solo superadmin, sin carnets, secretos ni chats; auditar exportación.
+Reportes: registrados = cuentas estudiantiles únicas; visibles = elegibles con visibilidad activa; matches históricos = pares creados; activos = vigentes; mensajes = documentos válidos por tipo; búsquedas = solicitud registrada con ID, sin duplicar reintentos. Registrar eventos desde Sprint 1/2. Mostrar periodo, zona America/La_Paz, última actualización y fuente. No presentar eventos de login fallido como exhaustivos si la fuente no los registra. PDF solo admin_completo, sin carnets, secretos ni chats; auditar exportación.
 Ruta lógica
 Campos principales (tipo)
 Acceso y restricciones
@@ -264,14 +264,14 @@ activityEvents / statistics / reportHistory
 eventId, type, uid, period, counters, actorUid, timestamp
 Backend; acceso agregado o avanzado según rol.
 Product Backlog consolidado
-94 historias: 48 Usuario, 23 Administrador y 23 Superadministrador. Numeración consecutiva por Sprint: 32, 35 y 27. Los identificadores anteriores se sustituyen por esta numeración. Prioridad Alta o Media según la funcionalidad.
+94 historias: 48 Usuario, 23 Administrador y 23 rol histórico. Numeración consecutiva por Sprint: 32, 35 y 27. Los identificadores anteriores se sustituyen por esta numeración. Prioridad Alta o Media según la funcionalidad.
 Sprint 1 — Fundamentos, autenticación, perfiles y seguridad
 ID / rol
 Historia / función
 Prioridad
 Criterio de aceptación
 Sprint
-HU-01Superadmin
+HU-01Administrador con permisos completos
 Acceso propietario
 Alta
 Configurar cuenta propietaria privada y protegida.
@@ -286,12 +286,12 @@ Permisos de moderación
 Alta
 Restringir operaciones según permisos.
 1
-HU-04Superadmin
+HU-04Administrador con permisos completos
 Invitar equipo
 Alta
 Autorizar correo verificado y asignar rol seguro.
 1
-HU-05Superadmin
+HU-05Administrador con permisos completos
 Gestionar permisos
 Alta
 Revocar privilegios y sesiones, proteger propietario; validar en backend.
@@ -384,7 +384,7 @@ Mostrar pendientes, aprobadas, rechazadas y estado vacío.
 HU-23Admin
 Aprobar carnet
 Alta
-Aprobación atómica por admin O superadmin; notificar; sin aprobación doble.
+Aprobación atómica por admin O admin_completo; notificar; sin aprobación doble.
 1
 HU-24Admin
 Rechazar carnet
@@ -645,7 +645,7 @@ Estados de lectura
 Media
 Mostrar entrega/lectura según soporte.
 3
-HU-72Superadmin
+HU-72Administrador con permisos completos
 Cambiar modo Usuario
 Alta
 Vista previa sin escrituras; pruebas reales con cuenta independiente.
@@ -656,67 +656,67 @@ Historia / función
 Prioridad
 Criterio de aceptación
 Sprint
-HU-73Superadmin
+HU-73Administrador con permisos completos
 Buscador global
 Alta
 Buscar estudiante por nombre, correo o ID.
 3
-HU-74Superadmin
+HU-74Administrador con permisos completos
 Historial individual
 Alta
 Consultar actividad autorizada con fecha y hora.
 3
-HU-75Superadmin
+HU-75Administrador con permisos completos
 Detalle de matches
 Alta
 Mostrar conexiones y fechas sin exponer chats.
 3
-HU-76Superadmin
+HU-76Administrador con permisos completos
 Detalle de actividad
 Alta
 Consultar cantidades de mensajes, accesos y búsquedas.
 3
-HU-77Superadmin
+HU-77Administrador con permisos completos
 Estadísticas generales
 Alta
 Mostrar indicadores agregados.
 3
-HU-78Superadmin
+HU-78Administrador con permisos completos
 Estadísticas por ciudad
 Alta
 Comparar registros y matches por ciudad.
 3
-HU-79Superadmin
+HU-79Administrador con permisos completos
 Estadísticas demográficas
 Alta
 Distribuir por edad y género.
 3
-HU-80Superadmin
+HU-80Administrador con permisos completos
 Estadísticas académicas
 Alta
 Mostrar carreras registradas y de interés.
 3
-HU-81Superadmin
+HU-81Administrador con permisos completos
 Estadísticas de intereses
 Alta
 Mostrar hobbies, intereses y compatibilidad.
 3
-HU-82Superadmin
+HU-82Administrador con permisos completos
 Estadísticas de búsquedas
 Alta
 Contar búsquedas, filtros y resultados.
 3
-HU-83Superadmin
+HU-83Administrador con permisos completos
 Estadísticas de interacciones
 Alta
 Contar likes/pass/superlikes y matches.
 3
-HU-84Superadmin
+HU-84Administrador con permisos completos
 Estadísticas de mensajería
 Alta
 Contar mensajes por tipo sin revelar contenido.
 3
-HU-85Superadmin
+HU-85Administrador con permisos completos
 Estadísticas operativas
 Alta
 Ver denuncias, verificaciones y seguridad.
@@ -742,32 +742,32 @@ Filtros de reportes
 Alta
 Filtrar fechas, categorías y estados.
 3
-HU-89Superadmin
+HU-89Administrador con permisos completos
 Reportes avanzados
 Alta
 Generar reportes detallados exclusivos.
 3
-HU-90Superadmin
+HU-90Administrador con permisos completos
 Vista previa
 Alta
 Mostrar tablas y gráficos antes de exportar.
 3
-HU-91Superadmin
+HU-91Administrador con permisos completos
 Exportar PDF general
 Alta
 PDF con periodo, tablas, gráficos y responsable; autorización y auditoría.
 3
-HU-92Superadmin
+HU-92Administrador con permisos completos
 Exportar PDF individual
 Alta
 Exportar historial permitido con responsable y fecha.
 3
-HU-93Superadmin
+HU-93Administrador con permisos completos
 Historial de reportes
 Media
 Guardar tipo, periodo, responsable, fecha y resultado sin contenido sensible.
 3
-HU-94Superadmin
+HU-94Administrador con permisos completos
 Auditoría completa
 Alta
 Consultar acciones del equipo y cambios de permisos.
@@ -789,7 +789,7 @@ La funcionalidad fue revisada por la responsable del proyecto.
 La interfaz funciona correctamente en las pruebas realizadas. 
 La información almacenada corresponde a los datos ingresados por el usuario. 
 Los permisos de acceso fueron comprobados según el tipo de usuario. 
-Cada HU cumple criterios positivos y negativos, reglas de seguridad y pruebas automatizadas cuando corresponda; código revisado, integrado y documentado, sin defectos críticos. Ejecutar flutter pub get, flutter analyze, flutter test, flutter build web y flutter build apk --debug únicamente en la fase móvil posterior; pruebas de integración y emuladores para reglas/backend. Validar con 20 estudiantes sintéticos, 2 admins y 1 superadmin en QA; pruebas finales con correos independientes autorizados, sin contaminar producción.
+Cada HU cumple criterios positivos y negativos, reglas de seguridad y pruebas automatizadas cuando corresponda; código revisado, integrado y documentado, sin defectos críticos. Ejecutar flutter pub get, flutter analyze, flutter test, flutter build web y flutter build apk --debug únicamente en la fase móvil posterior; pruebas de integración y emuladores para reglas/backend. Validar con 20 estudiantes sintéticos, 2 admins y 1 admin_completo en QA; pruebas finales con correos independientes autorizados, sin contaminar producción.
 Despliegue: verificar proyecto destino, reglas e índices, variables y secretos, almacenamiento, dominios Auth y permisos. Versionar configuración sin claves privadas. Respaldar datos autorizados y probar restauración; documentar rollback de código/reglas y migraciones reversibles. No borrar datos existentes. Registrar evidencias de despliegue y prueba de humo.
 Decisiones pendientes de validación inicial: configuración y plan de Cloudinary/backend, enlaces reales, capacidad y duración de Sprints, distancia aproximada, política de retención/eliminación y límites finales. La eliminación de cuenta se incorpora como requisito transversal de HU-44, sin incrementar el total de historias.
 22. Uso de Inteligencia Artificial

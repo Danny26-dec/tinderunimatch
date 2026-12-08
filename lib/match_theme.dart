@@ -7,6 +7,8 @@ abstract final class MatchColors {
   static const lightText = Color(0xFF3E243C);
   static const darkText = Color(0xFFFCECF8);
   static const lilac = Color(0xFFE8DAF5), pink = Color(0xFFF5DCE9);
+  static const vividLilac = Color(0xFFC99BE0), vividPink = Color(0xFFF095BE);
+  static const vividFuchsia = Color(0xFFE987BC), warmGlow = Color(0xFFF2B477);
   static const white = Color(0xFFFFFFFF),
       purple = Color(0xFFA13BAA),
       rose = Color(0xFFC33278);
@@ -17,6 +19,9 @@ abstract final class MatchColors {
       nightPurple = Color(0xFF963AB5),
       nightRose = Color(0xFFC52C79),
       luminous = Color(0xFFF68CC3);
+  static const success = Color(0xFF238653),
+      warning = Color(0xFF9A6200),
+      alert = Color(0xFFB3264D);
   static List<Color> actions(bool dark) =>
       dark ? [nightPurple, nightRose] : [selected, purple, rose];
   static List<Color> background(bool dark, {bool vivid = false}) => dark
@@ -25,10 +30,17 @@ abstract final class MatchColors {
           night,
           Color.lerp(night, plum, .18)!,
         ]
+      : vivid
+      ? [
+          vividPink,
+          vividFuchsia,
+          vividLilac,
+          warmGlow,
+        ]
       : [
-          Color.lerp(white, lilac, vivid ? .88 : .66)!,
-          Color.lerp(white, pink, .28)!,
-          Color.lerp(white, pink, vivid ? .92 : .68)!,
+          Color.lerp(white, lilac, .72)!,
+          Color.lerp(white, pink, .34)!,
+          Color.lerp(white, pink, .62)!,
         ];
   static Color sessionExit(bool dark) => dark ? nightPurple : plum;
 
@@ -38,7 +50,9 @@ abstract final class MatchColors {
 
 ThemeData matchTheme(bool dark, {bool administration = false}) {
   final ink = dark ? MatchColors.darkText : MatchColors.lightText;
-  final surface = dark ? MatchColors.nightSurface : MatchColors.white;
+  final surface = dark
+      ? MatchColors.nightSurface
+      : Color.lerp(MatchColors.white, MatchColors.lilac, .12)!;
   final colors = ColorScheme(
     brightness: dark ? Brightness.dark : Brightness.light,
     primary: dark ? MatchColors.luminous : MatchColors.purple,
@@ -63,7 +77,7 @@ ThemeData matchTheme(bool dark, {bool administration = false}) {
     surfaceContainerLowest: dark ? MatchColors.night : MatchColors.white,
     surfaceContainerLow: dark
         ? MatchColors.nightSurface
-        : Color.lerp(MatchColors.white, MatchColors.lilac, .18),
+        : Color.lerp(MatchColors.white, MatchColors.lilac, .34),
     surfaceContainer: dark ? MatchColors.nightCard : MatchColors.pink,
     surfaceContainerHigh: dark ? MatchColors.nightCard : MatchColors.lilac,
     surfaceContainerHighest: dark ? MatchColors.nightCard : MatchColors.lilac,

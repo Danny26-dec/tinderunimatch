@@ -6,6 +6,31 @@ import 'package:tinderunimatch/admin_stage2_widgets.dart';
 import 'package:tinderunimatch/match_theme.dart';
 
 void main() {
+  testWidgets('Los filtros administrativos dejan de apretarse en móvil', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AdminFilters(
+            catalog: const {},
+            values: const {},
+            change: (_, _) {},
+            department: true,
+            academic: true,
+            studentStatus: true,
+          ),
+        ),
+      ),
+    );
+    final selects = tester.widgetList<AdminSelect>(find.byType(AdminSelect));
+    expect(selects, hasLength(4));
+    expect(selects.map((select) => select.width), everyElement(320));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final dark in [false, true]) {
     for (final width in [320.0, 960.0]) {
       testWidgets(
@@ -46,12 +71,26 @@ void main() {
           );
           await tester.tap(find.byTooltip('Ver detalle'));
           expect(opened, isTrue);
+          if (width < 620) {
+            expect(
+              tester.getTopLeft(find.byTooltip('Ver detalle')).dy,
+              greaterThan(
+                tester
+                    .getBottomLeft(
+                      find.text(
+                        'Registro académico · Carrera y universidad verificadas',
+                      ),
+                    )
+                    .dy,
+              ),
+            );
+          }
           expect(tester.takeException(), isNull);
         },
       );
     }
     for (final width in [320.0, 380.0, 768.0, 1260.0]) {
-      testWidgets('Los siete módulos se renderizan ($dark, $width)', (
+      testWidgets('Los módulos administrativos se renderizan ($dark, $width)', (
         tester,
       ) async {
         await tester.binding.setSurfaceSize(Size(width, 850));
@@ -142,6 +181,7 @@ void main() {
             .toList();
         expect(bars.map((bar) => bar.value), [0.8, 0.2]);
         expect(bars.every((bar) => bar.color != bar.backgroundColor), isTrue);
+        expect(tester.takeException(), isNull, reason: 'Dashboard inicial');
         for (final (index, module) in adminModules.indexed.skip(1)) {
           if (width >= 805) {
             await tester.tap(find.widgetWithText(ListTile, module));
@@ -157,14 +197,15 @@ void main() {
             2 => 'Universidad de prueba',
             3 => 'Sin solicitudes pendientes',
             5 => 'Sin denuncias en este período',
+            7 => 'Administradores activos',
             _ => 'Tipo de reporte',
           };
           expect(find.text(label), findsOneWidget);
           if (index == 6) {
-            if (width < 420) {
+            if (width < 520) {
               expect(
-                tester.getTopLeft(find.text('Departamento')).dy,
                 tester.getTopLeft(find.text('Universidad')).dy,
+                greaterThan(tester.getTopLeft(find.text('Departamento')).dy),
               );
             }
             for (final action in [
@@ -189,7 +230,11 @@ void main() {
               isNull,
             );
           }
-          expect(tester.takeException(), isNull);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Desbordamiento al abrir $module a $width px.',
+          );
         }
       });
     }

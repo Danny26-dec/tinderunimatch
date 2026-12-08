@@ -24,18 +24,18 @@ El plazo de las 20:00 ya transcurrió antes de completar esta consolidación. No
 | 42 | Denunciar | I/E; base publicada | Motivo, Otros, evidencia privada opcional, idempotencia y estado; suite previa de denuncias conservada. | Denuncia legítima/autorizada; no se fabricó una en producción. |
 | 43 | Descubrir | I/E; base publicada | Exclusión de propio, votados, bloqueados, no elegibles, Auth deshabilitado/no verificado; batch de lecturas y estados vacío/error. | Resultados con varios estudiantes reales elegibles y activos. |
 | 44 | Radar | I/E | Corazones de candidatos recibidos, selección y nueva búsqueda; no simula ubicación GPS ni borra votos. | Elegir perfiles reales y volver a buscar. |
-| 45 | LIKE | I/E; base publicada | Un voto por par dirigido; reintentos no lo duplican. | Votar entre cuentas reales autorizadas. |
+| 45 | Match en Descubrir | I/E; corrección local | Solicitud pendiente y aviso al otro usuario; no crea conexión. | Aceptación real en dos sesiones, solo con autorización. |
 | 46 | PASS | I/E; base publicada | Descarte persistente, exclusión y ausencia de match. | Ver exclusión después de recargar. |
-| 47 | SUPERLIKE | I/E; base publicada | Voto positivo especial único y aviso idempotente según preferencias. | Recepción real por la otra cuenta. |
-| 48 | Match | I/E; base publicada | Dos positivos recíprocos, transacción/ID único, bloqueo y avisos sin duplicados. | Reciprocidad real en dos sesiones. |
-| 49 | Animación Match | I/E | Corazones ascendentes de un segundo, chat/continuar; no se repite por respuesta existing. | Aparición al crear un match real. |
+| 47 | Responder interés recibido | I/E; corrección local | Pass cierra la solicitud; Match crea una única conexión en transacción. | Pass y aceptación en emulador; luego recorrido personal. |
+| 48 | Match | I/E; corrección local | Solo la aceptación explícita habilita conexión y chat; avisos idempotentes para ambos. | Comprobar aceptación real en dos sesiones. |
+| 49 | Animación Match | I/E | Celebración de un segundo, con Iniciar conversación o Seguir descubriendo. | Aparición tras aceptación mutua. |
 | 50 | Lista de matches | I/E; base publicada | Conexiones activas separadas de conversaciones iniciadas; paginación de 50 con prueba de 51 relaciones; historial anonimizado de cuenta eliminada solo en Chats. | Contrastar listas con conexiones reales. |
 | 51 | Chat texto | I/E; base publicada | Dos clientes Auth/Firestore independientes reciben texto en tiempo real; permisos, bloqueo, idempotencia y Auth vigente. | Conversación entre cuentas reales; no se enviaron mensajes artificiales en producción. |
 | 52 | Historial chat | I/E | 107 mensajes paginados en dos páginas, sin duplicados; orden con nanosegundos, separadores y hora. | Persistencia/reconexión del historial real. |
 | 53 | Emojis | I/E | Selector e inserción en texto; Unicode enviado por sesiones del emulador. | Emoji enviado/recibido por usuarios reales. |
 | 54 | Unmatch | I/E; base publicada | Conexión inactiva y nuevos mensajes detenidos; no se borran documentos. | Finalizar una conexión real de prueba autorizada. |
 | 55 | Lista de bloqueados | I/E | Lista propia y paginación; quitar solo bloqueo propio, conservar bloqueo contrario y no restaurar match. | Desbloquear una relación real autorizada. |
-| 56 | Gestionar notificaciones | I/E | Leídas/no leídas previas; preferencias privadas de match/mensaje/superlike y respeto en transacciones. | Guardar preferencias y comprobar avisos reales. |
+| 56 | Gestionar notificaciones | I/E | Avisos pendientes, Matches confirmados y mensajes; se conservan preferencias previas y se respetan al confirmar. | Comprobar recepción real. |
 | 57 | Panel general | I/E | Recuentos Firestore reales por SDK comprobados: 3 usuarios, 1 perfil visible y 0 matches en esa consulta; interfaz sin ceros ficticios durante error. | Verificación HTTP del backend nuevo y visual del panel publicado. |
 | 58 | Actualizar panel | I/E | Actualización explícita de contadores y actividad del equipo; prueba de dos solicitudes de refresco. | Actualizar después de un evento real. |
 | 59 | Buscar usuarios | I/E | Prefijo normalizado/correo exacto, consulta acotada; tres registros reales enriquecidos solo con metadatos derivados. | Consultar desde el panel publicado. |
@@ -71,7 +71,7 @@ Comprobaciones finales: build/sprint2-verified-analysis.log limpio; build/sprint
 
 Corrección final HU-50: páginas de 50 conexiones con Anterior/Siguiente y consulta en tiempo real por página, sin ocultar activas posteriores a 50 registros históricos. Prueba aislada con 51 relaciones aprobada; análisis limpio y build release correcto (64,4 s), artefacto fa7f474639c98b5b. No requiere otro despliegue de Render porque el ajuste es de interfaz.
 
-Publicacion recuperada: Hosting fa7f474639c98b5b, HTTP 200 y SHA-256 correcto. La paginacion final esta publicada. Reauditoria del documento oficial: HU-44 incluye eliminacion de cuenta transversal; su aceptacion esta pendiente y no se considera I/E completa hasta resolverla. QA requiere expresamente 20 estudiantes, 2 administradores y 1 superadministrador.
+Publicacion recuperada: Hosting fa7f474639c98b5b, HTTP 200 y SHA-256 correcto. La paginacion final esta publicada. Reauditoria del documento oficial: HU-44 incluye eliminacion de cuenta transversal; su aceptacion esta pendiente y no se considera I/E completa hasta resolverla. QA requiere expresamente 20 estudiantes, 2 administradores y 1 rol_historico.
 
 ## Recuperación y ampliación verificada
 
@@ -83,4 +83,4 @@ Publicación posterior confirmada: Render 72e1ea2de1b4 y Hosting 6b039e30a1aa9cc
 Render f4548e1dd867 comprobado con sprint2-academic-v2. Hosting 07870366918513fb publicado: HTTP 200, SHA-256 identico al artefacto preparado y Cache-Control no-cache. Evidencia: build/published-academic-verification.json. La publicacion ya no esta pendiente; las referencias anteriores a espera de Render son historicas. Aceptacion personal pendiente; Sprint 2 abierto y Sprint 3 no iniciado. Enlace: https://base-af85d.web.app/?matchu_release=07870366918513fb
 
 ## Revision personal: fotos aprobadas, buscador y carreras
-La responsable confirmo la carga real de fotografias de la segunda cuenta; solucion global por UID y QA previo con 20 cuentas nuevas. Buscador superior derecho de Admin/Superadmin y desplegable multiple Carreras de interes corregidos sin tocar carrera propia. Evidencia y dos comprobaciones pendientes en SPRINT2_BUSCADOR_CARRERAS.md. Build ea1e4e2c4a5faa6a listo; API sprint2-user-search-v3 pendiente de despliegue agrupado. Sprint 2 abierto, Sprint 3 no iniciado.
+La responsable confirmo la carga real de fotografias de la segunda cuenta; solucion global por UID y QA previo con 20 cuentas nuevas. Buscador superior derecho de Admin/Administrador con permisos completos y desplegable multiple Carreras de interes corregidos sin tocar carrera propia. Evidencia y dos comprobaciones pendientes en SPRINT2_BUSCADOR_CARRERAS.md. Build ea1e4e2c4a5faa6a listo; API sprint2-user-search-v3 pendiente de despliegue agrupado. Sprint 2 abierto, Sprint 3 no iniciado.

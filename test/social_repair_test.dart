@@ -62,7 +62,7 @@ void main() {
     final p = PreferencePersistence('ordered', api);
     await p.read();
     p.update(data(1));
-    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     p.update(data(2));
     p.update(data(3));
     first.complete();
@@ -135,6 +135,8 @@ void main() {
           ),
         );
         await tester.pumpWidget(page(p));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Agregar opciones (1)').first);
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ActionChip, 'Arte'));
         await tester.pumpAndSettle();

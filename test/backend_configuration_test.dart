@@ -39,5 +39,34 @@ void main() {
       ),
       'http://127.0.0.1:8787',
     );
+    expect(
+      resolveBackendBase(
+        'http://127.0.0.1:8788',
+        Uri.parse('http://localhost:64091'),
+      ),
+      'http://127.0.0.1:8788',
+    );
+    expect(
+      resolveBackendBase('/api', Uri.parse('http://127.0.0.1:64101')),
+      'http://127.0.0.1:64101/api',
+    );
+    expect(
+      resolveBackendBase('/api', Uri.parse('http://localhost:64101')),
+      'http://localhost:64101/api',
+    );
+    expect(
+      () => resolveBackendBase('/api', published),
+      throwsA(isA<ApiException>()),
+    );
+  });
+  test('los errores técnicos se sustituyen por mensajes breves', () {
+    expect(
+      userMessage(const ApiException('Firebase Firestore HTTP 503 requestId: x')),
+      'No se pudo completar. Inténtalo de nuevo.',
+    );
+    expect(
+      userMessage(const ApiException('No se pudo guardar. Inténtalo de nuevo.')),
+      'No se pudo guardar. Inténtalo de nuevo.',
+    );
   });
 }

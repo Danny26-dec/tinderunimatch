@@ -142,9 +142,7 @@ class _PasswordPageState extends State<PasswordPage> {
                             onPressed: () =>
                                 setState(() => hideCurrent = !hideCurrent),
                             icon: Icon(
-                              hideCurrent
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                              passwordVisibilityIcon(hideCurrent),
                             ),
                           ),
                         ),
@@ -166,9 +164,7 @@ class _PasswordPageState extends State<PasswordPage> {
                                 : 'Ocultar nueva contraseña',
                             onPressed: () => setState(() => hideNew = !hideNew),
                             icon: Icon(
-                              hideNew
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                              passwordVisibilityIcon(hideNew),
                             ),
                           ),
                         ),
@@ -241,7 +237,7 @@ class LegalPage extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SelectableText(
-                'Los datos de cuenta y perfiles se almacenan en Firebase; las imágenes se gestionan mediante Cloudinary. El correo, la fecha de nacimiento completa, el carnet y la ubicación precisa no forman parte de la información pública de descubrimiento. Las imágenes del carnet solo pueden ser consultadas por su titular y personal con permiso vigente de verificación.\n\nEl acceso administrativo depende de roles y permisos autorizados. El sistema no habilita acceso administrativo indiscriminado a conversaciones privadas ni a contraseñas. Las contraseñas son gestionadas por Firebase Authentication y no se guardan en texto plano por MatchU.',
+                'Los datos de cuenta y perfil se guardan de forma protegida, y las imágenes se almacenan por separado. El correo, la fecha de nacimiento completa, el carnet y la ubicación precisa no forman parte de la información pública de Descubrir. Las imágenes del carnet solo pueden ser consultadas por su titular y por personal autorizado para la verificación.\n\nEl acceso administrativo depende de roles y permisos autorizados. El personal no tiene acceso indiscriminado a conversaciones privadas ni a contraseñas. Los servicios de acceso gestionan las credenciales; MatchU no guarda contraseñas en texto plano.',
               ),
               const SizedBox(height: 24),
               Text(

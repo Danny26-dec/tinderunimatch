@@ -19,8 +19,8 @@ function studentSections(source,detail,u,p,pref){
  const person=m=>[m.email,m.university,m.career].map(value).join(' · ');
  const photo=m=>m.photoId?m:null;
  const event=r=>row(value(other(r).name),person(other(r))+'\n'+date(r.date),photo(other(r)));
- const sent=votes.filter(r=>r.kind==='like'&&r.members[0].id===id);
- const received=votes.filter(r=>r.kind==='like'&&r.members[1].id===id);
+ const sent=votes.filter(r=>['match','like'].includes(r.kind)&&r.members[0].id===id);
+ const received=votes.filter(r=>['match','like'].includes(r.kind)&&r.members[1].id===id);
  const signal=r=>row(value(other(r).name),[person(other(r)),date(r.date),
   r.interestStatus==='pending'?'Interés pendiente':'Interés registrado'].join('\n'),photo(other(r)));
  const passes=votes.filter(r=>r.kind==='pass'&&r.members[0].id===id);
@@ -41,7 +41,7 @@ function studentSections(source,detail,u,p,pref){
   ...[...source.audit,...source.security].filter(a=>a.actorUid===id||a.targetId===id)
    .map(source.auditEvent).map(a=>({...a,title:a.action})),
   ...source.searches.filter(a=>a.uid===id).map(a=>({title:'Búsqueda',date:a.createdAt?.toDate?.().toISOString(),reason:`${a.candidateCount??'No disponible'} resultados`})),
-  ...votes.map(r=>({title:({pass:'PASS',like:r.interestStatus==='pending'?'Interés pendiente':'Interés enviado',block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]??'Interacción registrada',date:r.date,reason:value(other(r).name)})),
+  ...votes.map(r=>({title:({pass:'PASS',match:r.interestStatus==='pending'?'Match pendiente':'Match enviado',like:r.interestStatus==='pending'?'Match pendiente':'Match enviado',block:'Bloqueo',unblock:'Desbloqueo',unmatch:'Eliminación de Match'})[r.kind]??'Interacción registrada',date:r.date,reason:value(other(r).name)})),
   ...matches.map(r=>({title:'Match confirmado',date:r.date,reason:value(other(r).name)})),
   ...(pref?.updatedAt?[{title:'Última actualización de preferencias guardada',date:pref.updatedAt.toDate?.().toISOString()}]:[]),
  ]);
@@ -82,7 +82,7 @@ function studentSections(source,detail,u,p,pref){
   section('MATCHES CONFIRMADOS',matches.length?total(matches.length,matches.map(r=>{
    const peer=other(r),before=e=>e.date&&r.date&&e.date<=r.date&&other(e).id===peer.id;
    return row(value(peer.name),
-    `${person(peer)} · Edad: ${value(peer.age)}\nInterés enviado: ${date(sent.find(before)?.date)} · Interés recibido: ${date(received.find(before)?.date)}\nMatch: ${date(r.date)} · ${r.active==null?'Estado no disponible':r.active?'Activo':'Inactivo'}\nConversación: ${r.messages||r.last?'Sí':'Sin registro'} · Inició: ${value(r.startedBy)} · Fin del Match: ${date(r.end)}`,photo(peer));
+    `${person(peer)} · Edad: ${value(peer.age)}\nMatch enviado: ${date(sent.find(before)?.date)} · Match recibido: ${date(received.find(before)?.date)}\nMatch: ${date(r.date)} · ${r.active==null?'Estado no disponible':r.active?'Activo':'Inactivo'}\nConversación: ${r.messages||r.last?'Sí':'Sin registro'} · Inició: ${value(r.startedBy)} · Fin del Match: ${date(r.end)}`,photo(peer));
   })):[],'No tiene Matches.'),
   section('MENSAJES Y CONVERSACIONES',[
    ...entries({Conversaciones:conversations.length||'No tiene conversaciones.','Mensajes enviados':sentMessages,
@@ -104,7 +104,7 @@ function studentSections(source,detail,u,p,pref){
   ]),
   section('SANCIONES',sanctions,'No tiene sanciones registradas.'),
   section('ESTADÍSTICAS INDIVIDUALES',[
-   ...entries({'Intereses enviados':sent.length,'Intereses recibidos':received.length,'Intereses pendientes':sent.filter(r=>r.interestStatus==='pending').length,Pass:passes.length,Matches:matches.length,
+   ...entries({'Matches enviados':sent.length,'Intereses recibidos':received.length,'Matches pendientes':sent.filter(r=>r.interestStatus==='pending').length,Pass:passes.length,Matches:matches.length,
     'Intereses con Match confirmado':sent.length?`${converted} de ${sent.length} (${(100*converted/sent.length).toFixed(1)} %)`:'No disponible',
     Conversaciones:conversations.length,'Mensajes enviados':sentMessages,'Mensajes recibidos':messageCount-sentMessages,
     'Denuncias realizadas':complaints.filter(r=>r.members[0].id===id).length,'Denuncias recibidas':complaints.filter(r=>r.members[1].id===id).length,

@@ -7,7 +7,7 @@ Fecha: 16/11/2026. Sprint 2 **abierto**. La responsable detectó el fallo de fot
 | SUP-S2-FOTOS | Regresión HU-20; requisitos de HU-21 a 25 conservados | Fotografías antes de guardar datos académicos, en borrador privado; máximo cuatro; sustitución, principal, portada y eliminación conservados. Carnet continúa exigiendo datos guardados. | Código y QA aislado aprobados; pendiente desplegar y confirmar foto real de la segunda cuenta. |
 | SUP-S2-ACADEMIA | HU-33 a 37, 40, 43, 44 | Carrera propia única independiente; múltiples carreras de interés con buscador sin tildes, Otros al final, chips X y deduplicación. Filtros y afinidad del backend usados por Descubrir y Radar. | Código y QA aprobados; revisión personal pendiente. |
 | SUP-S2-PRIVACIDAD | HU-38 y 39 | Edad vigente y signo derivados de DOB; filtro opcional de signos; mostrar signo y cumpleaños son decisiones privadas independientes, desactivadas por defecto. | Código y QA aprobados; revisión personal pendiente. |
-| SUP-S2-GESTOS | HU-43 a 49 | Derecha Like, izquierda Pass; indicadores y animación, touch/mouse, umbral contra arrastres cortos, bloqueo de pulsaciones repetidas y recuperación de error. Botones/Superlike y match existente reutilizados. | Código y QA aprobados; revisión personal pendiente. |
+| SUP-S2-GESTOS | HU-43 a 49 | Match a la derecha y Pass a la izquierda; indicadores y animación, touch/mouse, umbral contra arrastres cortos, bloqueo de pulsaciones repetidas y recuperación de error. El Match queda pendiente hasta la respuesta del destinatario. | Corrección local en revisión; aceptación personal pendiente. |
 
 ## Causa real de fotografías
 
@@ -25,7 +25,7 @@ La edad se calcula con calendario America/La_Paz y DOB privado; se actualiza al 
 
 ## Gestos
 
-Se requiere recorrido horizontal suficiente antes de emitir un voto; el desplazamiento corto o vertical no vota. Durante el envío se bloquean gestos y botones repetidos; la tarjeta solo se retira tras respuesta exitosa del servidor. Si falla, permanece y se muestra error. Se conserva la transacción e ID determinista del match, sin caminos paralelos de escritura. Cuando se agota una página se solicita la siguiente disponible. En Descubrir, las fotos se recorren con flechas/indicadores para reservar el arrastre de la tarjeta a Like/Pass; el carrusel táctil de otras vistas permanece intacto.
+Se requiere recorrido horizontal suficiente antes de enviar Match o Pass; el desplazamiento corto o vertical no vota. Durante el envío se bloquean gestos y botones repetidos; la tarjeta solo se retira tras respuesta exitosa del servidor. Si falla, permanece y se muestra un mensaje breve. El Match en Descubrir queda pendiente y genera una notificación con nombre real, consulta de perfil y acciones Pass/Match. Solo una respuesta Match crea una conexión; Pass no envía aviso de rechazo. Cuando se agota una página se solicita la siguiente disponible. En Descubrir, las fotos se recorren con flechas/indicadores; el carrusel táctil de otras vistas permanece intacto.
 
 ## Evidencias
 
@@ -52,7 +52,7 @@ Después de publicar, único recorrido afectado:
 1. **B, segunda cuenta:** en Editar perfil, antes de guardar datos si todavía faltan, elegir una foto real desde galería, revisar y confirmar. Añadir una segunda desde cámara si está disponible. Probar principal/portada, incluida una misma imagen para ambas, sustituir o quitar solamente una foto de prueba propia. Recargar y volver a entrar una vez: fotos y selección deben persistir. El borrador no debe aparecer públicamente por haber subido imágenes.
 2. **A y B:** conservar una carrera propia; en preferencias buscar varias carreras, usar Otros con texto, quitar un chip y guardar. Confirmar persistencia de intereses, hobbies e intención. Para encontrarse, incluir la carrera real de la otra cuenta y usar filtros compatibles.
 3. **Antes de votar:** B elige mostrar u ocultar signo y cumpleaños; A actualiza Descubrir y comprueba la decisión, sin año ni DOB completo. Probar filtro opcional del signo autorizado y retirarlo antes de continuar. No cambiar fechas reales para fabricar coincidencias.
-4. **Par sin votos previos:** probar arrastre corto que vuelve sin votar; A desliza derecha para Like y B completa con Superlike mediante botón. Un solo match y animación; abrir chat y confirmar recepción. Touch o mouse según dispositivo. El Pass completo y los casos concurrentes ya se comprobaron aisladamente; no se requiere un tercer perfil artificial. Si el par ya fue votado, informar su estado sin restablecer datos.
+4. **Par de prueba aislado:** probar arrastre corto que vuelve sin votar; A pulsa Match y B recibe el aviso con perfil y elige Pass o Match. Pass no crea conexión ni habilita chat. Match crea una conexión, dos avisos de confirmación y una celebración de un segundo; iniciar conversación. Probar en ambos temas. No usar cuentas reales para generar interacciones durante QA automático.
 
 No repetir carnet, contraseña, notificaciones del Sprint 1 ni casos ya confirmados que no resultaron afectados. Los casos del checklist anterior que aún no se hayan informado siguen pendientes; no se convierten automáticamente en aprobados. Se solicita respuesta agrupada antes de cerrar Sprint 2 y comenzar Sprint 3.
 

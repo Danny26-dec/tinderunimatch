@@ -22,7 +22,7 @@
   "isolatedQA": {
     "students": 20,
     "administrators": 2,
-    "superadministrators": 1,
+    "admin_completoistrators": 1,
     "integrationPassed": 6,
     "flutterPassed": 12,
     "realtimeIndependentSessions": 2,

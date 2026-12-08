@@ -6,7 +6,7 @@ Estado: preparada; no ejecutada. No crear cuentas ni usar perfiles de estudiante
 
 - Usar ocho cuentas existentes, verificadas y autorizadas expresamente para esta aceptación. La responsable coordina a sus titulares; no compartir contraseñas ni tokens.
 - Abrir ocho sesiones independientes (una por cuenta), en cuatro pares acordados: A–B, C–D, E–F y G–H. Confirmar antes que cada perfil ya está completo, visible y con foto autorizada. No cambiar preferencias ni fotos para forzar resultados.
-- Acordar con cada par el Like recíproco y dos mensajes inocuos de aceptación. Limitar la actividad a esos ocho participantes y sus cuatro pares.
+- No realizar interacciones en cuentas reales para las pruebas automáticas. La aceptación mutua se comprueba con perfiles sintéticos en el emulador; la revisión real queda a cargo de la usuaria desde la versión local.
 
 ## Recorrido
 

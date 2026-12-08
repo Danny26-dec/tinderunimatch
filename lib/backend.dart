@@ -8,7 +8,20 @@ class ApiException implements Exception {
   const ApiException(this.message);
   final String message;
   @override
-  String toString() => message;
+  String toString() => userMessage(this);
+}
+
+String userMessage(Object error, {String fallback = 'No se pudo completar. Inténtalo de nuevo.'}) {
+  if (error is! ApiException) return fallback;
+  final message = error.message.trim();
+  if (message.isEmpty ||
+      RegExp(
+        r'firebase|firestore|cloudinary|\bapi\b|backend|http|status|c[oó]digo|colecci[oó]n|\bdocumentos?\b|permission[-_ ]denied|invalid[-_ ]argument|stack|exception|\b\d{3}\b|requestid',
+        caseSensitive: false,
+      ).hasMatch(message)) {
+    return fallback;
+  }
+  return message;
 }
 
 String resolveBackendBase(String configured, Uri page) {
@@ -18,6 +31,24 @@ String resolveBackendBase(String configured, Uri page) {
     return 'https://tinderunimatch.onrender.com';
   }
   final url = Uri.tryParse(configured.trim());
+  if (url != null &&
+      configured.trim().startsWith('/') &&
+      !configured.trim().startsWith('//')) {
+    if (!localPage ||
+        !url.path.startsWith('/api') ||
+        url.hasQuery ||
+        url.hasFragment) {
+      throw const ApiException(
+        'La dirección del servicio seguro no es válida.',
+      );
+    }
+    return Uri(
+      scheme: page.scheme,
+      host: page.host,
+      port: page.hasPort ? page.port : null,
+      path: url.path,
+    ).toString().replaceFirst(RegExp(r'/+$'), '');
+  }
   final host = url?.host.toLowerCase() ?? '';
   final privateHost =
       host == 'localhost' ||
@@ -60,9 +91,9 @@ class Backend {
             'No se pudo abrir la imagen privada. Actualiza e inténtalo nuevamente.';
         try {
           final data = jsonDecode(response.body) as Map<String, dynamic>;
-          message = data['error'] as String? ?? message;
-          if (data['requestId'] != null) {
-            message += ' (Referencia: ${data['requestId']})';
+          final supplied = data['error'];
+          if (supplied is String) {
+            message = userMessage(ApiException(supplied), fallback: message);
           }
         } catch (_) {}
         throw ApiException(message);
@@ -102,8 +133,14 @@ class Backend {
           .timeout(const Duration(seconds: 110));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode != 200) {
+        final supplied = data['error'];
         throw ApiException(
-          data['error'] as String? ?? 'La carga fue rechazada.',
+          supplied is String
+              ? userMessage(
+                  ApiException(supplied),
+                  fallback: 'No se pudo guardar la foto. Inténtalo de nuevo.',
+                )
+              : 'No se pudo guardar la foto. Inténtalo de nuevo.',
         );
       }
       return data;
@@ -139,11 +176,14 @@ class Backend {
           .timeout(const Duration(seconds: 90));
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode != 200) {
+        final supplied = body['error'];
         throw ApiException(
-          (body['error'] as String? ?? 'Operación rechazada.') +
-              (body['requestId'] == null
-                  ? ''
-                  : ' (Referencia: ${body['requestId']})'),
+          supplied is String
+              ? userMessage(
+                  ApiException(supplied),
+                  fallback: 'No se pudo completar. Inténtalo de nuevo.',
+                )
+              : 'No se pudo completar. Inténtalo de nuevo.',
         );
       }
       return body;

@@ -21,7 +21,7 @@ class _DiscoverySwipeState extends State<DiscoverySwipe> {
   Future<void> finish() async {
     if (sending || !widget.enabled) return;
     final kind = offset >= 90
-        ? 'like'
+        ? 'match'
         : offset <= -90
         ? 'pass'
         : null;
@@ -31,7 +31,7 @@ class _DiscoverySwipeState extends State<DiscoverySwipe> {
     }
     setState(() {
       sending = true;
-      offset = kind == 'like' ? 220 : -220;
+      offset = kind == 'match' ? 220 : -220;
     });
     try {
       await widget.onVote(kind);

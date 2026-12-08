@@ -8,9 +8,199 @@ import 'package:tinderunimatch/match_theme.dart';
 import 'package:tinderunimatch/sprint2_components.dart';
 import 'package:tinderunimatch/administration_pages.dart';
 import 'package:tinderunimatch/social_settings_pages.dart';
+import 'package:tinderunimatch/match_experience.dart';
+import 'package:tinderunimatch/match_visuals.dart';
+import 'package:tinderunimatch/admin_stage2_widgets.dart';
+import 'package:tinderunimatch/admin_data_pages.dart';
 
 // Isolated request fixtures. These are never production counters, matches or reports.
 void main() {
+  test(
+    'Los filtros administrativos respetan el inicio real y el día de Bolivia',
+    () {
+      expect(adminDateDisplay('2026-11-14'), '14/11/2026');
+      expect(
+        adminPeriodError('2026-11-13', ''),
+        'La fecha es anterior al inicio de los registros.',
+      );
+      expect(
+        adminPeriodError('2026-02-30', ''),
+        'Selecciona una fecha válida.',
+      );
+      final tomorrow = adminDateInput(
+        adminToday().add(const Duration(days: 1)),
+      );
+      expect(
+        adminPeriodError(tomorrow, ''),
+        'No puedes seleccionar una fecha futura.',
+      );
+      expect(
+        adminPeriodError('2026-11-22', '2026-11-21'),
+        'La fecha Desde no puede ser posterior a la fecha Hasta.',
+      );
+      expect(adminPeriodError('2026-11-22', '2026-11-22'), isNull);
+    },
+  );
+  for (final dark in [false, true]) {
+    for (final width in [320.0, 768.0, 1280.0]) {
+      testWidgets(
+        'Radar de búsqueda y grupos de opciones se adaptan ($dark, $width)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 800));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: matchTheme(dark),
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: width,
+                    child: const SearchingStudentsRadar(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          final hearts = find.byIcon(Icons.favorite_rounded);
+          expect(hearts, findsNWidgets(5));
+          final before = tester.getTopLeft(hearts.first);
+          await tester.pump(const Duration(milliseconds: 900));
+          expect(tester.getTopLeft(hearts.first), isNot(before));
+          expect(
+            find.text('Buscando estudiantes compatibles...'),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: matchTheme(dark),
+              home: Scaffold(
+                body: MatchOptionWrap(
+                  children: [
+                    for (var i = 0; i < 12; i++)
+                      FilterChip(
+                        label: Text('Opción ${i + 1}'),
+                        selected: i.isEven,
+                        onSelected: (_) {},
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          final wrap = tester.widget<Wrap>(find.byType(Wrap));
+          expect(wrap.spacing, 8);
+          expect(wrap.runSpacing, 8);
+          expect(find.byType(FilterChip), findsNWidgets(12));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  for (final dark in [false, true]) {
+    for (final width in [360.0, 1280.0]) {
+      testWidgets(
+        'Vista previa de reportes navega y se adapta ($dark, $width)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 900));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          var generated = false;
+          Future<Map<String, dynamic>> request(
+            String path,
+            Map<String, dynamic> body,
+          ) async {
+            if (path.endsWith('/preview')) {
+              generated = true;
+              return {
+                'title': 'Informe general de MatchU',
+                'actor': 'Administradora de prueba',
+                'date': '2026-12-02T14:30:00Z',
+                'period': {'from': null, 'to': null},
+                'filters': <String>[],
+                'counts': {'students': 2},
+                'overview': null,
+                'charts': {
+                  'students': [
+                    {'label': 'Activa', 'count': 2, 'percent': 100.0},
+                  ],
+                  'matches': [
+                    {'label': 'Confirmado', 'count': 1, 'percent': 100.0},
+                  ],
+                  'gender': [
+                    {'label': 'Mujer', 'count': 1, 'percent': 100.0},
+                  ],
+                  'verifications': [
+                    {'label': 'Aprobada', 'count': 1, 'percent': 100.0},
+                  ],
+                },
+                'sections': <String, dynamic>{},
+                'items': <Map<String, dynamic>>[],
+                'snapshotId': 'snapshot-fixture',
+              };
+            }
+            throw StateError('Solicitud inesperada');
+          }
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: matchTheme(dark),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: AdminReportsPage(request: request, catalog: const {}),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Buscar'));
+          await tester.pumpAndSettle();
+          expect(generated, isTrue);
+          expect(find.text('Vista previa del informe'), findsNothing);
+          await tester.tap(find.text('Vista previa'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Sección 1 de 4'), findsOneWidget);
+          expect(
+            find.textContaining('Usuarios y universidades'),
+            findsOneWidget,
+          );
+          await tester.tap(find.byTooltip('Sección siguiente'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Sección 2 de 4'), findsOneWidget);
+          await tester.tap(find.byTooltip('Cerrar vista previa'));
+          await tester.pumpAndSettle();
+          expect(find.text('Vista previa del informe'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('Tus matches usa foto circular y avatar alternativo ($dark)', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(360, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: matchTheme(dark),
+          home: const Scaffold(
+            body: SizedBox.square(
+              dimension: 48,
+              child: ClipOval(
+                child: MatchPortrait(matchId: 'fixture-match', side: 'other'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final dark in [false, true]) {
     testWidgets(
       'Radar adaptable muestra solo perfiles recibidos y selecciona/busca, oscuro=$dark',
@@ -61,6 +251,7 @@ void main() {
         ),
       );
       expect(find.text('¡Es un Match!'), findsOneWidget);
+      expect(find.text('Ambos quieren conocerse'), findsOneWidget);
       expect(find.byKey(const Key('foto-propia')), findsOneWidget);
       expect(find.byKey(const Key('foto-del-match')), findsOneWidget);
       final initial = tester.getTopLeft(
@@ -71,7 +262,7 @@ void main() {
         tester.getTopLeft(find.byIcon(Icons.favorite_rounded).first).dy,
         lessThan(initial.dy),
       );
-      await tester.tap(find.text('Enviar mensaje'));
+      await tester.tap(find.text('Iniciar conversación'));
       expect(chat, 1);
       await tester.tap(find.text('Seguir descubriendo'));
       expect(continued, 1);

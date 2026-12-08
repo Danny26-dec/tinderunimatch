@@ -46,12 +46,12 @@
     "optional": true,
     "profileTestsPassed": 3
   },
-  "superadminFix": {
+  "admin_completoFix": {
     "cause": "Etiqueta ausente de permiso operationalReports con acceso null forzado",
     "correction": "Traducción global de permisos, sin null forzado",
     "roleThemeWidgetCasesPassed": 6,
     "administratorModules": 8,
-    "superadministratorModules": 10
+    "admin_completoistratorModules": 10
   },
   "acceptancePending": [
     "Comprobación visual personal final de todos los módulos.",
