@@ -12,7 +12,8 @@
     "firebase-tools": "^15.0.0"
   },
   "overrides": {
-    "@grpc/grpc-js": "1.13.6"
+    "@grpc/grpc-js": "1.13.6",
+    "websocket-driver": "0.8.3"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",
