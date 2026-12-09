@@ -19,9 +19,8 @@ class AdminSettingsPage extends StatefulWidget {
 class _AdminSettingsPageState extends State<AdminSettingsPage> {
   final email = TextEditingController();
   List<Map<String, dynamic>> administrators = [];
-  Map<String, dynamic>? account;
-  String? cursor, error;
-  bool loading = true, searching = false, saving = false;
+  String? cursor, error, notice;
+  bool loading = true, saving = false;
 
   @override
   void initState() {
@@ -44,14 +43,24 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       final result = await widget.request('/staff/list', {
         if (next && cursor != null) 'cursor': cursor,
       });
-      final rows = List<Map<String, dynamic>>.from(
-        (result['items'] as List? ?? []).map(
-          (item) => Map<String, dynamic>.from(item as Map),
-        ),
-      ).where((row) => row['role'] == 'administrador' && row['active'] == true);
+      final rows =
+          List<Map<String, dynamic>>.from(
+                (result['items'] as List? ?? []).map(
+                  (item) => Map<String, dynamic>.from(item as Map),
+                ),
+              )
+              .where(
+                (row) =>
+                    row['role'] == 'administrador' && row['active'] == true,
+              )
+              .toList()
+            ..sort(
+              (a, b) =>
+                  (b['owner'] == true ? 1 : 0) - (a['owner'] == true ? 1 : 0),
+            );
       if (!mounted) return;
       setState(() {
-        administrators = next ? [...administrators, ...rows] : rows.toList();
+        administrators = next ? [...administrators, ...rows] : rows;
         cursor = result['cursor'] as String?;
       });
     } catch (_) {
@@ -63,96 +72,59 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     }
   }
 
-  Future<void> searchAccount() async {
+  Future<void> addAdministrator() async {
     final value = email.text.trim();
-    if (value.isEmpty || searching || saving) return;
+    if (value.isEmpty || saving) return;
     setState(() {
-      searching = true;
-      account = null;
+      saving = true;
       error = null;
+      notice = null;
     });
     try {
-      final result = await widget.request('/staff/lookup', {'email': value});
-      if (mounted) {
-        setState(
-          () => account = Map<String, dynamic>.from(result['account'] as Map),
-        );
+      final result = await widget.request('/staff/grant', {'email': value});
+      if (!mounted) return;
+      if (result['existing'] == true) {
+        await loadAdministrators();
+        if (mounted) setState(() => notice = 'La cuenta ya es Administrador.');
+      } else {
+        email.clear();
+        await loadAdministrators();
+        if (mounted) setState(() => notice = 'Administrador agregado');
       }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'No encontramos una cuenta con ese correo.');
+        setState(
+          () => error = 'No se pudo agregar. Verifica el correo y la cuenta.',
+        );
       }
     } finally {
-      if (mounted) setState(() => searching = false);
+      if (mounted) setState(() => saving = false);
     }
   }
 
-  Future<void> changeAccess({required bool grant}) async {
-    final selected = account;
-    if (selected == null || saving || selected['owner'] == true) return;
-    if (!grant) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('¿Quitar permisos administrativos?'),
-          content: Text(
-            '${selected['email']} conservará su cuenta como Usuario. No se eliminarán sus datos.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Quitar permisos'),
-            ),
-          ],
-        ),
-      );
-      if (confirm != true || !mounted) return;
-    }
+  Future<void> removeAdministrator(Map<String, dynamic> admin) async {
+    if (admin['owner'] == true || saving) return;
+    final submittedReason = await showDialog<String>(
+      context: context,
+      builder: (_) => const _RevokeAdministratorDialog(),
+    );
+    if (submittedReason == null || !mounted) return;
     setState(() {
       saving = true;
       error = null;
     });
     try {
-      final result = await widget.request(
-        grant ? '/staff/grant' : '/staff/revoke',
-        {
-          'email': selected['email'],
-          if (grant) 'role': 'administrador',
-          if (grant) 'permissions': ['team'],
-        },
-      );
+      await widget.request('/staff/revoke', {
+        'email': admin['email'],
+        'reason': submittedReason,
+      });
       if (!mounted) return;
-      final pending = result['claimsRefreshPending'] == true;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            grant
-                ? result['existing'] == true
-                      ? 'La cuenta ya tiene permisos de Administrador.'
-                      : 'Permisos de Administrador añadidos.'
-                : pending
-                ? 'Permisos retirados. La sesión de la cuenta se actualizará pronto.'
-                : 'Permisos retirados. La cuenta conserva sus datos.',
-          ),
-        ),
-      );
-      if (grant) {
-        email.clear();
-        setState(() => account = null);
-      } else {
-        setState(() => account = {...selected, 'administrator': false});
-      }
       await loadAdministrators();
+      if (mounted)
+        setState(() => notice = 'Permisos administrativos retirados');
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => error = 'No se pudo actualizar el acceso. Inténtalo de nuevo.',
-        );
-      }
+      if (mounted)
+        setState(() => error = 'No se pudieron retirar los permisos.');
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -180,98 +152,44 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Administradores', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 6),
-                const Text(
-                  'Busca una cuenta registrada para añadir o quitar permisos.',
+                Text(
+                  'Agregar administrador',
+                  style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: email,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          labelText: 'Correo electrónico',
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                        onSubmitted: (_) => searchAccount(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: 'Buscar cuenta',
-                      onPressed: searching || saving ? null : searchAccount,
-                      icon: searching
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.search),
-                    ),
-                  ],
+                TextField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Correo electrónico',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  onSubmitted: (_) => addAdministrator(),
                 ),
-                if (account case final result?) ...[
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.person_outline),
-                    ),
-                    title: Text(
-                      (result['displayName'] as String?)?.trim().isNotEmpty ==
-                              true
-                          ? result['displayName'] as String
-                          : result['email'] as String? ?? 'Cuenta registrada',
-                    ),
-                    subtitle: Text(
-                      '${result['email'] ?? ''} · ${result['administrator'] == true ? 'Administrador' : 'Usuario'}',
-                    ),
-                  ),
-                  if (result['owner'] == true)
-                    const Text('La cuenta propietaria está protegida.')
-                  else if (result['disabled'] == true ||
-                      result['active'] != true)
-                    const Text('La cuenta no está activa.')
-                  else if (result['emailVerified'] != true)
-                    const Text(
-                      'La cuenta debe verificar su correo antes de recibir permisos.',
-                    )
-                  else
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.tonalIcon(
-                        onPressed: saving
-                            ? null
-                            : () => changeAccess(
-                                grant: result['administrator'] != true,
-                              ),
-                        icon: Icon(
-                          result['administrator'] == true
-                              ? Icons.person_remove_outlined
-                              : Icons.admin_panel_settings_outlined,
-                        ),
-                        label: Text(
-                          result['administrator'] == true
-                              ? 'Quitar permisos'
-                              : 'Añadir Administrador',
-                        ),
-                      ),
-                    ),
-                ],
-                if (error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    error!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: saving ? null : addAdministrator,
+                  icon: saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.person_add_alt_1),
+                  label: const Text('Agregar administrador'),
+                ),
               ],
             ),
           ),
         ),
+        if (notice != null) ...[
+          const SizedBox(height: 8),
+          Text(notice!, style: TextStyle(color: theme.colorScheme.primary)),
+        ],
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
         const SizedBox(height: 16),
         Row(
           children: [
@@ -293,27 +211,34 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
-              child: Text('No hay más administradores para mostrar.'),
+              child: Text('No hay administradores activos.'),
             ),
           ),
         for (final admin in administrators)
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              leading: const CircleAvatar(
-                child: Icon(Icons.admin_panel_settings_outlined),
+              leading: CircleAvatar(
+                child: Icon(
+                  admin['owner'] == true
+                      ? Icons.lock_outline
+                      : Icons.admin_panel_settings_outlined,
+                ),
               ),
               title: Text(
                 (admin['displayName'] as String?)?.trim().isNotEmpty == true
                     ? admin['displayName'] as String
                     : admin['email'] as String? ?? 'Administrador',
               ),
-              subtitle: Text(
-                '${admin['email'] ?? ''}${admin['owner'] == true ? ' · Propietario' : ''}',
-              ),
+              subtitle: Text(admin['email'] as String? ?? ''),
               trailing: admin['owner'] == true
-                  ? const Icon(Icons.lock_outline)
-                  : Text('Administrador'),
+                  ? const Text('Propietario')
+                  : TextButton(
+                      onPressed: saving
+                          ? null
+                          : () => removeAdministrator(admin),
+                      child: const Text('Quitar'),
+                    ),
             ),
           ),
         if (cursor != null)
@@ -328,4 +253,59 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       ],
     );
   }
+}
+
+class _RevokeAdministratorDialog extends StatefulWidget {
+  const _RevokeAdministratorDialog();
+
+  @override
+  State<_RevokeAdministratorDialog> createState() =>
+      _RevokeAdministratorDialogState();
+}
+
+class _RevokeAdministratorDialogState
+    extends State<_RevokeAdministratorDialog> {
+  final reason = TextEditingController();
+
+  @override
+  void dispose() {
+    reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Quitar administrador'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          '\u00BFEst\u00E1 seguro de quitar los permisos administrativos de esta cuenta?',
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: reason,
+          minLines: 2,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: 'Motivo'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      ListenableBuilder(
+        listenable: reason,
+        builder: (context, _) => FilledButton(
+          onPressed: reason.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, reason.text.trim()),
+          child: const Text('Confirmar'),
+        ),
+      ),
+    ],
+  );
 }

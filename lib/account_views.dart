@@ -23,8 +23,9 @@ Set<String> allowedViews(Map<String, dynamic> claims, bool verified) {
 }
 
 class AccountViews extends StatefulWidget {
-  const AccountViews({super.key, required this.user});
+  const AccountViews({super.key, required this.user, this.onViewChanged});
   final User user;
+  final void Function(String view, bool canManageAdministrators)? onViewChanged;
   @override
   State<AccountViews> createState() => _AccountViewsState();
 }
@@ -79,6 +80,8 @@ class _AccountViewsState extends State<AccountViews> {
               'role': data['role'],
               'permissions': data['permissions'],
               'version': data['accessVersion'],
+              'owner': data['owner'],
+              'fullAdministration': data['fullAdministration'],
             });
             final previous = staffSignature;
             staffSignature = signature;
@@ -87,6 +90,7 @@ class _AccountViewsState extends State<AccountViews> {
                 selected = 'estudiante';
                 session = monitoredRefresh();
               });
+              widget.onViewChanged?.call('estudiante', false);
             }
           },
           onError: (Object error) {
@@ -95,6 +99,7 @@ class _AccountViewsState extends State<AccountViews> {
                 selected = 'estudiante';
                 session = monitoredRefresh();
               });
+              widget.onViewChanged?.call('estudiante', false);
             }
           },
         );
@@ -158,7 +163,15 @@ class _AccountViewsState extends State<AccountViews> {
                               ),
                             )
                             .toList(),
-                        onChanged: (v) => setState(() => selected = v!),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() => selected = v);
+                          widget.onViewChanged?.call(
+                            v,
+                            v == 'administrador' &&
+                                s.data!['fullAdministration'] == true,
+                          );
+                        },
                       ),
                     ),
                   IconButton(

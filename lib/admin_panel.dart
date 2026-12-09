@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'admin_catalog_page.dart';
 import 'admin_data_pages.dart';
 import 'admin_moderation_pages.dart';
-import 'admin_settings_page.dart';
 import 'admin_stage2_widgets.dart';
 import 'auth_service.dart';
 import 'backend.dart';
@@ -20,7 +19,6 @@ const adminModules = [
   'Interacciones',
   'Denuncias',
   'Reportes',
-  'Configuración',
 ];
 const _icons = [
   Icons.dashboard_outlined,
@@ -30,7 +28,6 @@ const _icons = [
   Icons.swap_horiz,
   Icons.flag_outlined,
   Icons.description_outlined,
-  Icons.settings_outlined,
 ];
 const _permissions = [
   'dashboard',
@@ -40,7 +37,6 @@ const _permissions = [
   'dashboard',
   'reports',
   'operationalReports',
-  'team',
 ];
 const _academic = {
   'university': 'Universidades',
@@ -88,12 +84,11 @@ class _AdminPanelState extends State<AdminPanel> {
 
   bool has(String p) =>
       widget.fullAdministration || widget.permissions.contains(p);
-  bool allowed(int n) =>
-      n == 4
-          ? has('dashboard') || has('categories')
-          : n == 7
-          ? widget.fullAdministration
-          : has(_permissions[n]);
+  bool allowed(int n) => adminModuleAllowed(
+    n,
+    fullAdministration: widget.fullAdministration,
+    permissions: widget.permissions,
+  );
 
   @override
   void initState() {
@@ -313,10 +308,6 @@ class _AdminPanelState extends State<AdminPanel> {
             request: widget.request,
             catalog: catalog,
             canViewIndividual: has('users'),
-          ),
-          7 => AdminSettingsPage(
-            request: widget.request,
-            fullAdministration: widget.fullAdministration,
           ),
           _ => const SizedBox.shrink(),
         },
@@ -567,4 +558,18 @@ class _AdminPanelState extends State<AdminPanel> {
       );
     },
   );
+}
+
+bool adminModuleAllowed(
+  int index, {
+  required bool fullAdministration,
+  Set<String> permissions = const {},
+}) {
+  if (index < 0 || index >= adminModules.length) return false;
+  if (fullAdministration) return true;
+  if (index == 4) {
+    return permissions.contains('dashboard') ||
+        permissions.contains('categories');
+  }
+  return permissions.contains(_permissions[index]);
 }

@@ -200,17 +200,25 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
                     for (var ring = 0; ring < 3; ring++)
                       Builder(
                         builder: (_) {
-                          final pulse = .5 + .5 * math.sin(
-                            (controller.value - ring * .27) * math.pi * 2,
-                          );
-                          final diameter = size * [.34, .63, .94][ring] + pulse * 3;
+                          final pulse =
+                              .5 +
+                              .5 *
+                                  math.sin(
+                                    (controller.value - ring * .27) *
+                                        math.pi *
+                                        2,
+                                  );
+                          final diameter =
+                              size * [.34, .63, .94][ring] + pulse * 3;
                           return Container(
                             width: diameter,
                             height: diameter,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: primary.withValues(alpha: .22 + pulse * .18),
+                                color: primary.withValues(
+                                  alpha: .22 + pulse * .18,
+                                ),
                                 width: 1.2,
                               ),
                             ),
@@ -240,16 +248,25 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
                     for (var heart = 0; heart < 5; heart++)
                       Builder(
                         builder: (_) {
-                          final angle = controller.value * math.pi * 2 +
-                              heart * math.pi * 2 / 5;
-                          final bob = .5 + .5 * math.sin(
-                            controller.value * math.pi * 4 + heart,
-                          );
+                          final phase = heart * math.pi * 2 / 5;
+                          final drift = controller.value * math.pi * 2 + phase;
+                          final bob =
+                              .5 +
+                              .5 *
+                                  math.sin(
+                                    controller.value * math.pi * 4 + heart,
+                                  );
                           final heartSize = 17 + bob * 3;
-                          final radius = size * .34;
+                          final radius = size * .29;
+                          final x =
+                              math.cos(phase) * radius +
+                              math.sin(drift) * size * .085;
+                          final y =
+                              math.sin(phase) * radius +
+                              math.sin(drift * .72) * size * .035;
                           return Positioned(
-                            left: center - heartSize / 2 + math.cos(angle) * radius,
-                            top: center - heartSize / 2 + math.sin(angle) * radius,
+                            left: center - heartSize / 2 + x,
+                            top: center - heartSize / 2 + y,
                             child: Icon(
                               Icons.favorite_rounded,
                               size: heartSize,
@@ -278,6 +295,7 @@ class _SearchingStudentsRadarState extends State<SearchingStudentsRadar>
     ),
   );
 }
+
 class MatchRadar extends StatelessWidget {
   const MatchRadar({
     super.key,

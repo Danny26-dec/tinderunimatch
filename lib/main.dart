@@ -17,6 +17,7 @@ import 'backend.dart';
 import 'settings_pages.dart';
 import 'theme_store.dart';
 import 'notifications_menu.dart';
+import 'admin_settings_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,6 +105,8 @@ class _AccessPageState extends State<AccessPage> {
       name = TextEditingController(),
       confirm = TextEditingController();
   String page = 'login', message = '';
+  String activeAccountView = 'estudiante';
+  bool canManageAdministrators = false;
   bool busy = false, hidden = true;
   @override
   void dispose() {
@@ -158,12 +161,23 @@ class _AccessPageState extends State<AccessPage> {
     });
   }
 
+  void setAccountView(String view, bool canManage) {
+    if (activeAccountView == view && canManageAdministrators == canManage)
+      return;
+    setState(() {
+      activeAccountView = view;
+      canManageAdministrators = canManage;
+    });
+  }
+
   void closeSession() => action(() async {
     await service.logout();
     password.clear();
     confirm.clear();
     name.clear();
     email.clear();
+    activeAccountView = 'estudiante';
+    canManageAdministrators = false;
     navigate('welcome');
   });
 
@@ -267,7 +281,8 @@ class _AccessPageState extends State<AccessPage> {
                 ),
               );
             }
-            if (v == 'notifications') {
+            if (v == 'notifications' &&
+                notificationPreferencesAvailable(activeAccountView)) {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -279,6 +294,27 @@ class _AccessPageState extends State<AccessPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(builder: (_) => const PasswordPage()),
+              );
+            }
+            if (v == 'administrators' &&
+                activeAccountView == 'administrador' &&
+                canManageAdministrators) {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Administradores')),
+                    body: SafeArea(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: AdminSettingsPage(
+                          fullAdministration: true,
+                          request: Backend.call,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               );
             }
             if (v == 'legal') {
@@ -299,6 +335,14 @@ class _AccessPageState extends State<AccessPage> {
                   Icons.lock_outline,
                 ),
               ),
+            if (activeAccountView == 'administrador' && canManageAdministrators)
+              const PopupMenuItem(
+                value: 'administrators',
+                child: SettingsMenuLabel(
+                  'Agregar administrador',
+                  Icons.admin_panel_settings_outlined,
+                ),
+              ),
             if (FirebaseAuth.instance.currentUser?.emailVerified == true) ...[
               const PopupMenuItem(
                 value: 'blocked',
@@ -307,13 +351,14 @@ class _AccessPageState extends State<AccessPage> {
                   Icons.block_outlined,
                 ),
               ),
-              const PopupMenuItem(
-                value: 'notifications',
-                child: SettingsMenuLabel(
-                  'Preferencias de notificaciones',
-                  Icons.notifications_outlined,
+              if (notificationPreferencesAvailable(activeAccountView))
+                const PopupMenuItem(
+                  value: 'notifications',
+                  child: SettingsMenuLabel(
+                    'Preferencias de notificaciones',
+                    Icons.notifications_outlined,
+                  ),
                 ),
-              ),
             ],
             const PopupMenuItem(
               value: 'legal',
@@ -349,7 +394,11 @@ class _AccessPageState extends State<AccessPage> {
           final user = snapshot.data;
           final signed = user != null;
           if (signed && user.emailVerified) {
-            return AccountViews(key: ValueKey(user.uid), user: user);
+            return AccountViews(
+              key: ValueKey(user.uid),
+              user: user,
+              onViewChanged: setAccountView,
+            );
           }
           return MatchAuthShell(
             showIntro: !signed,
@@ -520,3 +569,5 @@ class _AccessPageState extends State<AccessPage> {
     ),
   );
 }
+
+bool notificationPreferencesAvailable(String view) => view == 'estudiante';
